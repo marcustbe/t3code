@@ -5,7 +5,7 @@ import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
 
 import * as DesktopEnvironment from "../../app/DesktopEnvironment.ts";
-import { getDesktopUrl } from "../../electron/ElectronProtocol.ts";
+import { getDesktopPetUrl } from "../../electron/ElectronProtocol.ts";
 import * as ElectronWindow from "../../electron/ElectronWindow.ts";
 import { GhostPetWindow } from "../../ghostPet/GhostPetWindow.ts";
 import { GHOST_PET_COMMAND_CHANNEL, SET_GHOST_PET_CHANNEL } from "../channels.ts";
@@ -46,7 +46,7 @@ export const installGhostPet = Effect.fn("desktop.ipc.installGhostPet")(function
 
   const pet = new GhostPetWindow({
     preload: path.join(environment.dirname, "ghost-pet-preload.cjs"),
-    url: `${getDesktopUrl(environment.isDevelopment)}pet.html`,
+    url: getDesktopPetUrl(environment.isDevelopment),
     initialCenter: Option.getOrNull(initialCenter),
     // The position is a convenience; failing to save it only resets the Ghost to its corner.
     saveCenter: (center) =>

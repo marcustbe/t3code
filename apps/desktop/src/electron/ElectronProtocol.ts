@@ -13,6 +13,9 @@ import * as Scope from "effect/Scope";
 import * as Electron from "electron";
 
 export const DESKTOP_HOST = "app";
+// Chromium keeps zoom per host, so the Ghost pet gets its own host instead of inheriting the app's.
+const DESKTOP_PET_HOST = "pet";
+const servesHost = (host: string) => host === DESKTOP_HOST || host === DESKTOP_PET_HOST;
 const DESKTOP_PRODUCTION_SCHEME = "t3code";
 const DESKTOP_DEVELOPMENT_SCHEME = "t3code-dev";
 
@@ -26,6 +29,10 @@ function getDesktopOrigin(isDevelopment: boolean): string {
 
 export function getDesktopUrl(isDevelopment: boolean): string {
   return `${getDesktopOrigin(isDevelopment)}/`;
+}
+
+export function getDesktopPetUrl(isDevelopment: boolean): string {
+  return `${getDesktopScheme(isDevelopment)}://${DESKTOP_PET_HOST}/pet.html`;
 }
 
 export class ElectronProtocolRegistrationError extends Schema.TaggedError<ElectronProtocolRegistrationError>()(
@@ -163,7 +170,7 @@ const proxyRequest = Effect.fn("desktop.protocol.proxyRequest")(function* (
   contentSecurityPolicy: string,
 ) {
   const requestUrl = new URL(request.url);
-  if (requestUrl.host !== DESKTOP_HOST) {
+  if (!servesHost(requestUrl.host)) {
     return new Response(null, { status: 404 });
   }
 
@@ -212,7 +219,7 @@ const serveDesktopAsset = Effect.fn("desktop.protocol.serveAsset")(function* (
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const url = new URL(request.url);
-  if (url.host !== DESKTOP_HOST) return new Response(null, { status: 404 });
+  if (!servesHost(url.host)) return new Response(null, { status: 404 });
   if (request.method !== "GET" && request.method !== "HEAD") {
     return new Response(null, { status: 405 });
   }

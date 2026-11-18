@@ -58,6 +58,9 @@ describe("ElectronProtocol", () => {
       assert.equal(yield* Effect.promise(() => script.text()), "export default 1;");
       assert.include(script.headers.get("content-type") ?? "", "javascript");
 
+      const petScript = yield* Effect.promise(() => handler!(new Request("t3code://pet/app.js")));
+      assert.equal(yield* Effect.promise(() => petScript.text()), "export default 1;");
+
       assert.equal((yield* request("/missing.js")).status, 404);
       assert.equal((yield* request("/%2e%2e%2fsecret.txt")).status, 404);
       assert.equal((yield* request("/%invalid")).status, 400);

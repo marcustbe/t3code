@@ -341,6 +341,29 @@ export const setTheme = DesktopIpc.makeIpcMethod({
 const WindowTranslucencyInput = Schema.Struct({
   enabled: Schema.Boolean,
   blurRadius: Schema.Number,
+  appleMaterial: Schema.optionalKey(Schema.Boolean),
+});
+
+export const setSidebarGlass = DesktopIpc.makeIpcMethod({
+  channel: IpcChannels.SET_SIDEBAR_GLASS_CHANNEL,
+  payload: Schema.Struct({
+    side: Schema.optionalKey(Schema.Literals(["left", "right"])),
+    width: Schema.Number,
+    color: Schema.Number,
+  }),
+  result: Schema.Void,
+  handler: Effect.fn("desktop.ipc.window.setSidebarGlass")(function* (input, event) {
+    const environment = yield* DesktopEnvironment.DesktopEnvironment;
+    if (environment.platform !== "darwin" || event === undefined) return;
+    yield* Effect.annotateCurrentSpan({
+      side: input.side ?? "left",
+      width: input.width,
+      color: input.color,
+    });
+    const contents = Electron.webContents.fromId(event.sender.id);
+    const window = contents ? Electron.BrowserWindow.fromWebContents(contents) : null;
+    if (window) DesktopWindow.setSidebarGlassFrame(window, input);
+  }),
 });
 
 export const setWindowTranslucent = DesktopIpc.makeIpcMethod({

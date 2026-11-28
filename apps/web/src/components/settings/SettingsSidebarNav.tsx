@@ -39,7 +39,6 @@ import { useLocation, useNavigate } from "@tanstack/react-router";
 import { T, useGT, useMessages } from "gt-react";
 
 import { Button } from "../ui/button";
-import { Kbd } from "../ui/kbd";
 import {
   SidebarContent,
   SidebarGroup,
@@ -61,6 +60,7 @@ import {
 import { useAvailableSettingsSearchItems } from "./useAvailableSettingsSearchItems";
 import { handleSettingsSectionKeyDown } from "./settingsSectionNavigation";
 import { cn } from "../../lib/utils";
+import { useClientSettings } from "../../hooks/useSettings";
 import { workspaceAreaProps } from "../../lib/workspaceFocus";
 
 const SnapShotIcon = createLucideIcon("snap-shot", [
@@ -109,35 +109,34 @@ const SETTINGS_SECTION_ICONS: Readonly<
   "/settings/archived": ArchiveIcon,
 };
 
-// Each section's icon sits on a coloured tile, like macOS System Settings: a top-to-bottom
-// gradient a step lighter and darker than the base colour.
+// Each section's icon sits on a coloured tile, like macOS System Settings. The hue names a
+// shade trio in index.css (`[data-tile-hue]`); the chosen icon style decides how it is drawn.
 // "/settings/account" is the T3 Connect Account row (no page of its own), tiled like a section.
 const SETTINGS_SECTION_TILES: Readonly<Record<SettingsPath | "/settings/account", string>> = {
-  // oxlint-disable-next-line shadcn/no-raw-colors -- tile colours mirror macOS System Settings, like the rows below
-  "/settings/account": "bg-linear-to-b from-cyan-400 to-cyan-600",
-  "/settings/general": "bg-linear-to-b from-zinc-400 to-zinc-600",
-  "/settings/diagnostics": "bg-linear-to-b from-zinc-400 to-zinc-600",
-  "/settings/voice": "bg-linear-to-b from-rose-400 to-rose-600",
-  "/settings/appearance": "bg-linear-to-b from-blue-400 to-blue-600",
-  "/settings/chat": "bg-linear-to-b from-green-400 to-green-600",
-  "/settings/diffs": "bg-linear-to-b from-orange-400 to-orange-600",
-  "/settings/projects": "bg-linear-to-b from-indigo-400 to-indigo-600",
-  "/settings/keybindings": "bg-linear-to-b from-zinc-400 to-zinc-600",
-  "/settings/snap-shot": "bg-linear-to-b from-pink-400 to-pink-600",
-  "/settings/providers": "bg-linear-to-b from-violet-400 to-violet-600",
-  "/settings/threads": "bg-linear-to-b from-teal-400 to-teal-600",
-  "/settings/browser": "bg-linear-to-b from-sky-400 to-sky-600",
-  "/settings/devices": "bg-linear-to-b from-zinc-400 to-zinc-600",
-  "/settings/scheduled-tasks": "bg-linear-to-b from-red-400 to-red-600",
-  "/settings/source-control": "bg-linear-to-b from-orange-500 to-orange-700",
-  "/settings/worktrees": "bg-linear-to-b from-amber-400 to-amber-600",
-  "/settings/connections": "bg-linear-to-b from-blue-500 to-blue-700",
-  "/settings/access": "bg-linear-to-b from-green-500 to-green-700",
-  "/settings/secrets": "bg-linear-to-b from-yellow-400 to-yellow-600",
-  "/settings/maintenance": "bg-linear-to-b from-zinc-400 to-zinc-600",
-  "/settings/labs": "bg-linear-to-b from-purple-400 to-purple-600",
-  "/settings/about": "bg-linear-to-b from-zinc-300 to-zinc-500",
-  "/settings/archived": "bg-linear-to-b from-stone-400 to-stone-600",
+  "/settings/account": "cyan",
+  "/settings/general": "zinc",
+  "/settings/diagnostics": "zinc",
+  "/settings/voice": "rose",
+  "/settings/appearance": "blue",
+  "/settings/chat": "green",
+  "/settings/diffs": "orange",
+  "/settings/projects": "indigo",
+  "/settings/keybindings": "zinc",
+  "/settings/snap-shot": "pink",
+  "/settings/providers": "violet",
+  "/settings/threads": "teal",
+  "/settings/browser": "sky",
+  "/settings/devices": "zinc",
+  "/settings/scheduled-tasks": "red",
+  "/settings/source-control": "orange-deep",
+  "/settings/worktrees": "amber",
+  "/settings/connections": "blue-deep",
+  "/settings/access": "green-deep",
+  "/settings/secrets": "yellow",
+  "/settings/maintenance": "zinc",
+  "/settings/labs": "purple",
+  "/settings/about": "zinc-light",
+  "/settings/archived": "stone",
 };
 
 // Detail pages without a nav entry highlight the page that links to them.
@@ -151,35 +150,32 @@ function scrollResultIntoView(row: HTMLElement | null) {
   row?.scrollIntoView({ block: "nearest" });
 }
 
-function AccountTile() {
+function SettingsTile({
+  hue,
+  icon: Icon,
+}: {
+  hue: string;
+  icon: ComponentType<{ className?: string }>;
+}) {
+  const style = useClientSettings((settings) => settings.settingsIconStyle);
   return (
     <span
       aria-hidden
-      data-settings-tile=""
-      className={cn(
-        "flex size-icon-tile shrink-0 items-center justify-center rounded-md text-white",
-        SETTINGS_SECTION_TILES["/settings/account"],
-      )}
+      data-settings-tile={style}
+      data-tile-hue={hue}
+      className="flex size-icon-tile shrink-0 items-center justify-center rounded-md"
     >
-      <UserRoundIcon className="size-icon-sm" />
+      <Icon className={style === "glyph" ? "size-icon-lg" : "size-icon-sm"} />
     </span>
   );
 }
 
+function AccountTile() {
+  return <SettingsTile hue={SETTINGS_SECTION_TILES["/settings/account"]} icon={UserRoundIcon} />;
+}
+
 function SettingsSectionIcon({ to }: { to: SettingsPath }) {
-  const Icon = SETTINGS_SECTION_ICONS[to];
-  return (
-    <span
-      aria-hidden
-      data-settings-tile=""
-      className={cn(
-        "flex size-icon-tile shrink-0 items-center justify-center rounded-md text-white",
-        SETTINGS_SECTION_TILES[to],
-      )}
-    >
-      <Icon className="size-icon-sm" />
-    </span>
-  );
+  return <SettingsTile hue={SETTINGS_SECTION_TILES[to]} icon={SETTINGS_SECTION_ICONS[to]} />;
 }
 
 export function SettingsSidebarNav({ pathname }: { pathname: string }) {
@@ -306,11 +302,18 @@ export function SettingsSidebarNav({ pathname }: { pathname: string }) {
     >
       <SidebarContent
         className="overflow-x-hidden"
+        // The sections scroll under the glass search field and end one corner radius below its top
+        // edge, so nothing shows outside its rounded top corners.
+        glassHeader
+        scrollUnderHeader="calc(2rem - var(--control-radius))"
         // The search field stays put while the sections scroll under it.
         fixedHeader={
-          <div className="px-(--sidebar-side-inset) pt-(--sidebar-content-inset)">
-            {/* A field, so it keeps a fill at rest (the open row's grey) and a faint stroke, darker while hovered. */}
-            <div className="flex h-8 items-center gap-2 rounded-(--control-radius) bg-sidebar-row-hover ring-1 ring-foreground/6 ring-inset focus-within:ring-foreground/15 px-(--sidebar-row-content-inset) py-1.5 text-sm font-medium text-sidebar-muted-foreground focus-within:bg-sidebar-row-selected hover:bg-sidebar-row-selected hover:text-sidebar-foreground">
+          <div className="px-(--sidebar-side-inset) pt-(--sidebar-content-inset) [contain:inline-size]">
+            {/* A glass field (index.css): the sections blur under it; it keeps the row grey at rest and a faint stroke. */}
+            <div
+              data-settings-search-field=""
+              className="flex h-8 items-center gap-2 rounded-(--control-radius) ring-1 ring-foreground/6 ring-inset focus-within:ring-foreground/15 px-(--sidebar-row-content-inset) py-1.5 text-sm font-medium text-sidebar-muted-foreground hover:text-sidebar-foreground"
+            >
               <SearchIcon className="size-4 shrink-0 text-(--sidebar-icon-color)" />
               {/* Native search inputs clear on Escape even during IME composition. */}
               <SidebarInput
@@ -350,15 +353,14 @@ export function SettingsSidebarNav({ pathname }: { pathname: string }) {
                 >
                   <XIcon className="size-3" />
                 </Button>
-              ) : (
-                <Kbd>/</Kbd>
-              )}
+              ) : null}
             </div>
           </div>
         }
       >
         <SidebarGroup>
-          <div className="flex flex-col gap-2">
+          {/* Clear of the search field, so a hovered row's grey never touches it. */}
+          <div className="flex flex-col gap-2 pt-3">
             {isSearching && results.length === 0 ? (
               <p
                 role="status"
@@ -369,6 +371,8 @@ export function SettingsSidebarNav({ pathname }: { pathname: string }) {
             ) : null}
             {isSearching ? (
               <SidebarMenu
+                // Results never widen the column; it keeps the section names' width.
+                className="[contain:inline-size]"
                 id={hasResults ? "settings-search-results" : undefined}
                 role={hasResults ? "listbox" : undefined}
                 aria-label={hasResults ? gt("Settings search results") : undefined}
@@ -403,50 +407,56 @@ export function SettingsSidebarNav({ pathname }: { pathname: string }) {
                   </SidebarMenuItem>
                 ))}
               </SidebarMenu>
-            ) : (
-              <div className="flex flex-col gap-4">
-                {/* The T3 Connect account leads the sections, like the Apple Account in System Settings. */}
+            ) : null}
+            {/* Hidden, not removed, while searching: the column is as wide as its longest section name. */}
+            <div
+              aria-hidden={isSearching || undefined}
+              inert={isSearching}
+              className={cn("flex flex-col gap-4", isSearching && "invisible h-0 overflow-hidden")}
+            >
+              {/* The T3 Connect account leads the sections, like the Apple Account in System Settings. */}
+              <div className="[contain:inline-size]">
                 <Suspense fallback={null}>
                   <T3ConnectSettingsAccountRow tile={<AccountTile />} />
                 </Suspense>
-                <div onKeyDown={handleSettingsSectionKeyDown} className="flex flex-col gap-4">
-                  {SETTINGS_NAV_GROUPS.map((group, index) => (
-                    <div key={group.heading} className="flex flex-col gap-1">
-                      <h3
-                        id={`settings-nav-group-${index}`}
-                        className={cn(
-                          "px-2 text-xs font-medium text-sidebar-muted-foreground/80",
-                          group.headingHidden && "sr-only",
-                        )}
-                      >
-                        {m(group.heading)}
-                      </h3>
-                      {/* The heading stays outside the group it names so NVDA does not read the name twice. */}
-                      <div role="group" aria-labelledby={`settings-nav-group-${index}`}>
-                        <SidebarMenu>
-                          {group.paths.map((to) => {
-                            const isActive = activePath === to || activePath.startsWith(`${to}/`);
-                            return (
-                              <SidebarMenuItem key={to}>
-                                <SidebarMenuButton
-                                  data-settings-section={to}
-                                  aria-current={isActive ? "page" : undefined}
-                                  isActive={isActive}
-                                  onClick={() => handleSectionClick(to)}
-                                >
-                                  <SettingsSectionIcon to={to} />
-                                  <span className="truncate">{m(SETTINGS_NAV_LABELS[to])}</span>
-                                </SidebarMenuButton>
-                              </SidebarMenuItem>
-                            );
-                          })}
-                        </SidebarMenu>
-                      </div>
-                    </div>
-                  ))}
-                </div>
               </div>
-            )}
+              <div onKeyDown={handleSettingsSectionKeyDown} className="flex flex-col gap-4">
+                {SETTINGS_NAV_GROUPS.map((group, index) => (
+                  <div key={group.heading} className="flex flex-col gap-1">
+                    <h3
+                      id={`settings-nav-group-${index}`}
+                      className={cn(
+                        "px-2 text-xs font-medium text-sidebar-muted-foreground/80",
+                        group.headingHidden && "sr-only",
+                      )}
+                    >
+                      {m(group.heading)}
+                    </h3>
+                    {/* The heading stays outside the group it names so NVDA does not read the name twice. */}
+                    <div role="group" aria-labelledby={`settings-nav-group-${index}`}>
+                      <SidebarMenu>
+                        {group.paths.map((to) => {
+                          const isActive = activePath === to || activePath.startsWith(`${to}/`);
+                          return (
+                            <SidebarMenuItem key={to}>
+                              <SidebarMenuButton
+                                data-settings-section={to}
+                                aria-current={isActive ? "page" : undefined}
+                                isActive={isActive}
+                                onClick={() => handleSectionClick(to)}
+                              >
+                                <SettingsSectionIcon to={to} />
+                                <span className="truncate">{m(SETTINGS_NAV_LABELS[to])}</span>
+                              </SidebarMenuButton>
+                            </SidebarMenuItem>
+                          );
+                        })}
+                      </SidebarMenu>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
         </SidebarGroup>
       </SidebarContent>

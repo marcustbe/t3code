@@ -935,6 +935,54 @@ it.effect("resolves an explicit checkpoint fork to its source run", () =>
   }).pipe(Effect.provide(forkCases[0]!.layer)),
 );
 
+it.effect(
+  "a latest_stable fork of a project without checkpoints uses its latest finished run",
+  () =>
+    Effect.gen(function* () {
+      const orchestrator = yield* Orchestrator.OrchestratorV2;
+      const parentId = ThreadId.make("no-checkpoint-fork-parent");
+      const childId = ThreadId.make("no-checkpoint-fork-child");
+      const finishedRunId = RunId.make("no-checkpoint-fork-finished-run");
+      yield* createParent(parentId);
+      yield* writeParentRun({
+        threadId: parentId,
+        runId: RunId.make("no-checkpoint-fork-earlier-run"),
+        ordinal: 1,
+        status: "completed",
+        text: "Earlier work",
+      });
+      yield* writeParentRun({
+        threadId: parentId,
+        runId: finishedRunId,
+        ordinal: 2,
+        status: "completed",
+        text: "Finished work",
+      });
+      yield* writeParentRun({
+        threadId: parentId,
+        runId: RunId.make("no-checkpoint-fork-running-run"),
+        ordinal: 3,
+        status: "running",
+        text: "Work in progress",
+      });
+      yield* orchestrator.dispatch({
+        type: "thread.fork",
+        commandId: CommandId.make("no-checkpoint-fork"),
+        sourceThreadId: parentId,
+        targetThreadId: childId,
+        sourcePoint: { type: "latest_stable" },
+        createdBy: "user",
+        creationSource: "web",
+      });
+      const child = yield* orchestrator.getThreadShell(childId);
+      assert.deepEqual(child?.forkedFrom, {
+        type: "run",
+        threadId: parentId,
+        runId: finishedRunId,
+      });
+    }).pipe(Effect.provide(forkCases[0]!.layer)),
+);
+
 it.effect("a side chat of a busy parent points history recovery at the parent", () =>
   Effect.gen(function* () {
     const orchestrator = yield* Orchestrator.OrchestratorV2;

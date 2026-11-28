@@ -18,6 +18,7 @@ import { cn } from "~/lib/utils";
 
 import { PREVIEW_WHITE_SURFACE_CLASS } from "./previewConstants";
 import { RightPanelResizeHandle } from "./RightPanelResizeHandle";
+import { useSidebarGlass } from "../useSidebarGlass";
 
 export type PreviewPanelMode = "inline" | "sheet" | "sidebar" | "embedded";
 
@@ -104,12 +105,33 @@ function PreviewPanelShellFrame(
     });
   }
   const suppressWidthTransition = collapsible && !widthTransition.enabled;
+  // The panel mounts open, and its content's first layout is heavy enough that a slide
+  // starting in that frame showed up most of the way open. Paint the content at width 0
+  // first, then slide.
+  const [entering, setEntering] = useState(false);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- holds a freshly mounted panel at width 0 until its content has painted once, so the open slide starts after that frame
+  useLayoutEffect(() => {
+    const host = hostRef.current;
+    if (!host || !collapsible || !open) return;
+    const animations = host.closest("[data-panel-animations]");
+    if (animations?.getAttribute("data-panel-animations") !== "true") return;
+    setEntering(true);
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => setEntering(false));
+    });
+    return () => cancelAnimationFrame(frame);
+    // Mount only: later opens and closes animate from the current width.
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies
+  }, []);
+  const panelGlass = useSidebarGlass("right");
   const attachHost = (host: HTMLDivElement) => {
     hostRef.current = host;
     const stopObservingRow = observeRow(host);
+    const stopGlass = isInline ? panelGlass?.(host) : undefined;
     return () => {
       hostRef.current = null;
       stopObservingRow();
+      stopGlass?.();
     };
   };
   // React focus events, unlike a listener added in attachHost, also see content that focuses
@@ -172,8 +194,7 @@ function PreviewPanelShellFrame(
               "shrink-0 border-l-(length:--separator-width) border-sidebar-separator"
           : "w-full",
         collapsible &&
-          "[[data-panel-animations=true]_&]:transition-[width] [[data-panel-animations=true]_&]:duration-(--panel-animation-duration) [[data-panel-animations=true]_&]:ease-out",
-        collapsible && open && "[[data-panel-animations=true]_&]:starting:w-0!",
+          "[[data-panel-animations=true]_&]:transition-[width] [[data-panel-animations=true]_&]:duration-(--panel-animation-duration) [[data-panel-animations=true]_&]:ease-(--sidebar-ease)",
         collapsible && !open && "pointer-events-none",
       )}
       style={
@@ -182,10 +203,10 @@ function PreviewPanelShellFrame(
               [RESIZABLE_WIDTH_PROPERTY]: `${width}px`,
               width: maximized
                 ? "100%"
-                : collapsible && !open
+                : collapsible && (!open || entering)
                   ? "0px"
                   : `var(${RESIZABLE_WIDTH_PROPERTY})`,
-              transitionDuration: suppressWidthTransition ? "0ms" : undefined,
+              transitionDuration: suppressWidthTransition || entering ? "0ms" : undefined,
             } as CSSProperties)
           : undefined
       }
@@ -209,7 +230,9 @@ function PreviewPanelShellFrame(
           )}
           style={
             collapsible && !maximized
-              ? { width: `calc(var(${RESIZABLE_WIDTH_PROPERTY}) - 1px)` }
+              ? // The left border is the separator width (2/3px), not 1px: a 1px allowance left a
+                // sliver of panel tint between the line and the content that read as a second line.
+                { width: `calc(var(${RESIZABLE_WIDTH_PROPERTY}) - var(--separator-width))` }
               : undefined
           }
         >

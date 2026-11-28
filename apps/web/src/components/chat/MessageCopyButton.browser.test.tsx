@@ -21,10 +21,10 @@ it("explains a denied clipboard write and lets the same message be copied again"
   await copy.click();
 
   await expect.element(page.getByText("Failed to copy text to the clipboard.")).toBeVisible();
-  await expect.element(copy).toBeEnabled();
+  await expect.element(copy).not.toHaveAttribute("aria-disabled");
   await page.getByRole("button", { name: "Dismiss notification" }).click();
   await copy.click();
 
   await expect.element(page.getByText("Copied!", { exact: true })).not.toBeInTheDocument();
-  await expect.element(copy).toBeDisabled();
+  await expect.element(copy).toHaveAttribute("aria-disabled", "true");
 });

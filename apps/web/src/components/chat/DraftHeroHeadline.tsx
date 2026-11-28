@@ -5,15 +5,10 @@ import { scopedProjectKey, scopeProjectRef } from "@t3tools/client-runtime/envir
 import { isScratchProject } from "@t3tools/client-runtime/state/projects";
 import { T, useGT, Var } from "gt-react";
 import { CheckIcon, FolderPlusIcon, MessageSquareDashedIcon } from "lucide-react";
-import { useAtomValue } from "@effect/atom-react";
-import { useRef, useState } from "react";
+import { useRef } from "react";
 
 import { openCommandPalette } from "~/commandPaletteBus";
-import { shortcutLabelForCommand } from "~/keybindings";
-import { primaryServerKeybindingsAtom } from "~/state/server";
 import { useNewThreadHandler } from "~/hooks/useHandleNewThread";
-import { useOrderWhileOpen } from "~/hooks/useOrderWhileOpen";
-import { useProjectPin } from "~/hooks/useProjectGroupUpdate";
 import { useScratchProject } from "~/hooks/useScratchProject";
 import { isTriagePrompt } from "@t3tools/shared/triagePrompt";
 import { useClientSettings } from "~/hooks/useSettings";
@@ -32,32 +27,14 @@ import { useProjects } from "~/state/entities";
 import { useEnvironments, usePrimaryEnvironmentId } from "~/state/environments";
 import { ProjectEnvironmentBadge } from "../ProjectEnvironmentBadge";
 import { ProjectFavicon } from "../ProjectFavicon";
-import { isProjectPinShortcut, ProjectPinButton } from "../ProjectPinButton";
 import { useSortedProjectGroups } from "../CommandPaletteLookups";
-import {
-  Combobox,
-  ComboboxEmpty,
-  ComboboxItem,
-  ComboboxList,
-  ComboboxPopup,
-  ComboboxSearchInput,
-  ComboboxTrigger,
-  useComboboxFilter,
-} from "../ui/combobox";
+import { Menu, MenuItem, MenuPopup, MenuSeparator, MenuTrigger } from "../ui/menu";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { InlineButton } from "../ui/button";
 import { DraftProjectName } from "./DraftProjectName";
 import { GhostModel } from "../ghost/GhostModel";
 import { DraftHeroProjectHeading } from "./DraftHeroProjectHeading";
 import { TriageDraftHero } from "./TriageDraftHero";
-
-const ADD_PROJECT_VALUE = "add-project";
-const NO_PROJECT_VALUE = "no-project";
-
-interface PickerItem {
-  readonly value: string;
-  readonly label: string;
-}
 
 interface DraftHeroHeadlineProps {
   readonly draftId: DraftId | null;
@@ -89,12 +66,6 @@ export function DraftHeroHeadline({
   const openAddProject = () => openCommandPalette({ open: "add-project" });
   const { scratchEnvironmentId, scratchWorkspaceRootFor, openScratchProject } = useScratchProject();
   const openProjectDraft = useNewThreadHandler();
-  const [pickerOpen, setPickerOpen] = useState(false);
-  const keybindings = useAtomValue(primaryServerKeybindingsAtom);
-  const [pickerQuery, setPickerQuery] = useState("");
-  const pickerFilter = useComboboxFilter();
-  const highlightedPickerValueRef = useRef<string | null>(null);
-  const { canPinProjectGroup, toggleProjectGroupPin } = useProjectPin();
 
   const environmentLabelById = new Map(
     environments.map((environment) => [environment.environmentId, environment.label] as const),
@@ -114,9 +85,6 @@ export function DraftHeroHeadline({
     groups: pickableProjectGroups(projectGroups),
     preferredProjectRef: activeProjectRef,
   });
-  const projectEntryByKey = new Map(
-    projectPickerEntries.map((entry) => [entry.group.projectKey, entry] as const),
-  );
   const activeProjectGroup =
     activeProjectRef === null
       ? null
@@ -129,10 +97,13 @@ export function DraftHeroHeadline({
   const hasResolvedProject = activeProjectTitle !== null;
   const canChooseProject = projectPickerEntries.length > 0;
   const shouldShowProjectMenu = canChooseProject;
-  const menuEntries = projectPickerEntries.filter(
-    ({ targetProject }) =>
-      !isScratchProject(targetProject, scratchWorkspaceRootFor(targetProject.environmentId)),
-  );
+  // Oldest first: the reverse of the sidebar's order.
+  const menuEntries = projectPickerEntries
+    .filter(
+      ({ targetProject }) =>
+        !isScratchProject(targetProject, scratchWorkspaceRootFor(targetProject.environmentId)),
+    )
+    .reverse();
   const activeProject =
     activeProjectRef === null
       ? null
@@ -146,30 +117,6 @@ export function DraftHeroHeadline({
   const isScratchDraft =
     activeProject !== null &&
     isScratchProject(activeProject, scratchWorkspaceRootFor(activeProject.environmentId));
-
-  // Pinning from a row keeps rows in place while the picker is open.
-  const pickerItems: readonly PickerItem[] = useOrderWhileOpen(
-    [
-      ...menuEntries.map(({ group }) => ({ value: group.projectKey, label: group.displayName })),
-      ...(scratchWorkspaceRoot !== null
-        ? [{ value: NO_PROJECT_VALUE, label: gt("No project") }]
-        : []),
-      { value: ADD_PROJECT_VALUE, label: gt("Add project") },
-    ],
-    (item) => item.value,
-    pickerOpen,
-  );
-  const pickerSearch = pickerQuery.trim();
-  const filteredPickerItems =
-    pickerSearch.length === 0
-      ? pickerItems
-      : pickerItems.filter(
-          (item) =>
-            item.value !== ADD_PROJECT_VALUE &&
-            pickerFilter.contains(item, pickerSearch, (candidate) => candidate.label),
-        );
-  const selectedPickerValue = isScratchDraft ? NO_PROJECT_VALUE : activeProjectKey;
-  const selectedPickerItem = pickerItems.find((item) => item.value === selectedPickerValue) ?? null;
 
   // The picker can change the draft's target while the no-project home is
   // still being opened; a stale continuation must not retarget it again. Picking
@@ -214,47 +161,11 @@ export function DraftHeroHeadline({
   };
 
   const projectSelector = shouldShowProjectMenu ? (
-    <Combobox
-      items={pickerItems}
-      filteredItems={filteredPickerItems}
-      autoHighlight
-      itemToStringLabel={(item) => item.label}
-      isItemEqualToValue={(a, b) => a.value === b.value}
-      open={pickerOpen}
-      onItemHighlighted={(item) => {
-        highlightedPickerValueRef.current = item?.value ?? null;
-      }}
-      onOpenChange={(open) => {
-        setPickerOpen(open);
-        setPickerQuery("");
-      }}
-      value={selectedPickerItem}
-      onValueChange={(item) => {
-        if (!item) return;
-        setPickerOpen(false);
-        if (item.value === ADD_PROJECT_VALUE) {
-          openAddProject();
-          return;
-        }
-        if (item.value === NO_PROJECT_VALUE) {
-          void startScratch().then((started) => {
-            if (started) {
-              document.querySelector<HTMLElement>("[data-draft-project-trigger]")?.focus();
-            }
-          });
-          return;
-        }
-        const entry = projectEntryByKey.get(item.value);
-        if (!entry || item.value === activeProjectKey) {
-          return;
-        }
-        selectProject(entry.targetProject, entry.group.projectKey);
-      }}
-    >
+    <Menu>
       <Tooltip>
         <TooltipTrigger
           render={
-            <ComboboxTrigger
+            <MenuTrigger
               render={<InlineButton tone={isScratchDraft ? "picker-text" : "picker"} />}
               data-draft-project-trigger=""
               // The name sits on the heading's baseline (centred, it rode 3px high beside the
@@ -280,68 +191,60 @@ export function DraftHeroHeadline({
           <TooltipPopup side="top">{activeProjectTitle}</TooltipPopup>
         ) : null}
       </Tooltip>
-      <ComboboxPopup align="center" className="w-72 overflow-hidden">
-        <ComboboxSearchInput
-          aria-label={gt("Search projects")}
-          placeholder={gt("Search projects...")}
-          value={pickerQuery}
-          onChange={(event) => setPickerQuery(event.target.value)}
-          onKeyDown={(event) => {
-            const highlighted = highlightedPickerValueRef.current;
-            const group = highlighted ? projectEntryByKey.get(highlighted)?.group : undefined;
-            if (!group || !canPinProjectGroup(group) || !isProjectPinShortcut(event, keybindings)) {
-              return;
-            }
-            event.preventDefault();
-            event.stopPropagation();
-            toggleProjectGroupPin(group);
-          }}
-        />
-        <ComboboxEmpty>
-          <T>No matching projects.</T>
-        </ComboboxEmpty>
-        <ComboboxList>
-          {(item: PickerItem) => {
-            const entry = projectEntryByKey.get(item.value);
-            return (
-              <ComboboxItem key={item.value} hideIndicator value={item}>
-                {item.value === ADD_PROJECT_VALUE ? (
-                  <FolderPlusIcon className="size-4 shrink-0" />
-                ) : item.value === NO_PROJECT_VALUE ? (
-                  <MessageSquareDashedIcon className="size-4 shrink-0" />
-                ) : entry ? (
-                  <ProjectFavicon project={entry.group} className="size-4 shrink-0" />
-                ) : null}
-                <Tooltip>
-                  <TooltipTrigger render={<span className="min-w-0 flex-1" />}>
-                    <DraftProjectName value={item.label} />
-                  </TooltipTrigger>
-                  <TooltipPopup side="top">{item.label}</TooltipPopup>
-                </Tooltip>
-                {entry && canPinProjectGroup(entry.group) ? (
-                  <ProjectPinButton
-                    name={entry.group.displayName}
-                    pinned={entry.group.pinned}
-                    shortcutLabel={shortcutLabelForCommand(keybindings, "thread.pin")}
-                    onToggle={() => toggleProjectGroupPin(entry.group)}
-                  />
-                ) : null}
-                {entry && showProjectEnvironments ? (
-                  <ProjectEnvironmentBadge
-                    group={entry.group}
-                    primaryEnvironmentId={primaryEnvironmentId}
-                    machineByEnvironmentId={environmentMachineById}
-                  />
-                ) : null}
-                {item.value === selectedPickerValue ? (
-                  <CheckIcon aria-hidden className="size-3.5 shrink-0 text-primary" />
-                ) : null}
-              </ComboboxItem>
-            );
-          }}
-        </ComboboxList>
-      </ComboboxPopup>
-    </Combobox>
+      <MenuPopup align="center" className="w-72">
+        {scratchWorkspaceRoot !== null ? (
+          <MenuItem
+            onClick={() => {
+              void startScratch().then((started) => {
+                if (started) {
+                  document.querySelector<HTMLElement>("[data-draft-project-trigger]")?.focus();
+                }
+              });
+            }}
+          >
+            <MessageSquareDashedIcon />
+            <span className="min-w-0 flex-1">
+              <DraftProjectName value={gt("No project")} />
+            </span>
+            {isScratchDraft ? <CheckIcon aria-hidden className="size-3.5 text-foreground" /> : null}
+          </MenuItem>
+        ) : null}
+        <MenuItem onClick={openAddProject}>
+          <FolderPlusIcon />
+          <span className="min-w-0 flex-1">
+            <DraftProjectName value={gt("Add project")} />
+          </span>
+        </MenuItem>
+        {menuEntries.length > 0 ? <MenuSeparator /> : null}
+        {menuEntries.map(({ group, targetProject }) => {
+          const isActive = !isScratchDraft && group.projectKey === activeProjectKey;
+          return (
+            <MenuItem
+              key={group.projectKey}
+              onClick={() => {
+                if (!isActive) selectProject(targetProject, group.projectKey);
+              }}
+            >
+              <ProjectFavicon project={group} className="-mx-0.5 size-4 shrink-0" />
+              <Tooltip>
+                <TooltipTrigger render={<span className="min-w-0 flex-1" />}>
+                  <DraftProjectName value={group.displayName} />
+                </TooltipTrigger>
+                <TooltipPopup side="top">{group.displayName}</TooltipPopup>
+              </Tooltip>
+              {showProjectEnvironments ? (
+                <ProjectEnvironmentBadge
+                  group={group}
+                  primaryEnvironmentId={primaryEnvironmentId}
+                  machineByEnvironmentId={environmentMachineById}
+                />
+              ) : null}
+              {isActive ? <CheckIcon aria-hidden className="size-3.5 text-foreground" /> : null}
+            </MenuItem>
+          );
+        })}
+      </MenuPopup>
+    </Menu>
   ) : (
     <button
       type="button"

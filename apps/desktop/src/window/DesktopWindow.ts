@@ -9,7 +9,7 @@ import * as Schema from "effect/Schema";
 import * as Semaphore from "effect/Semaphore";
 
 import * as Electron from "electron";
-import { setWindowBackgroundBlur } from "./WindowBlur.ts";
+import { setWindowBackgroundBlur, setWindowSidebarGlass } from "./WindowBlur.ts";
 import { msg } from "gt-i18n";
 
 import { type DesktopSnapShotEvent, DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts";
@@ -45,7 +45,11 @@ import { m } from "../i18n/messages.ts";
 import * as DesktopRendererHistory from "../telemetry/DesktopRendererHistory.ts";
 import { makeQuitShortcutHandler } from "./QuitHold.ts";
 import { copyContextMenuImage } from "./ContextMenuImage.ts";
-import { saveDiagnosticsReport, trackDiagnostics } from "./DiagnosticsReport.ts";
+import {
+  saveDiagnosticsReport,
+  saveMemorySnapshot,
+  trackDiagnostics,
+} from "./DiagnosticsReport.ts";
 
 const TITLEBAR_HEIGHT = 40;
 // Window buttons sit `top` CSS px from the top and `left` CSS px in (the red button's left edge on
@@ -151,11 +155,30 @@ export type MainWindowZoomDirection = "in" | "out" | "reset";
 // Chromium's 120% (level 1) is the app's 100%: plain 100% read far too small. ⌘0 returns here and
 // the zoom pill shows percentages relative to it (BASE_ZOOM_FACTOR in ZoomIndicator.tsx).
 export const MAIN_WINDOW_BASE_ZOOM_LEVEL = 1;
+// Chromium 150% and 200% put whole screen pixels under every CSS pixel on a 2x display (app 125%
+// and 167%); the 0.5 steps never land there, so ⌘+/⌘− also stop on them.
+const CRISP_ZOOM_LEVELS = [1.5, 2].map((factor) => Math.log(factor) / Math.log(1.2));
+
+export function nextMainWindowZoomLevel(current: number, direction: "in" | "out"): number {
+  const epsilon = 0.01;
+  const half =
+    direction === "in"
+      ? Math.floor(current * 2 + epsilon) / 2 + 0.5
+      : Math.ceil(current * 2 - epsilon) / 2 - 0.5;
+  const crisp = CRISP_ZOOM_LEVELS.filter((level) =>
+    direction === "in"
+      ? level > current + epsilon && level < half
+      : level < current - epsilon && level > half,
+  );
+  if (crisp.length === 0) return half;
+  return direction === "in" ? Math.min(...crisp) : Math.max(...crisp);
+}
 export type MainWindowContentsCommand =
   | "reload"
   | "forceReload"
   | "toggleDevTools"
-  | "saveDiagnostics";
+  | "saveDiagnostics"
+  | "saveMemorySnapshot";
 
 export class DesktopWindow extends Context.Service<
   DesktopWindow,
@@ -380,6 +403,59 @@ function getWindowTitleBarOptions(
 // opacity alone decides how much shows. (macOS vibrancy was tried first: its material is mostly
 // opaque on its own, so lowering the opacity only darkened it.)
 const translucentWindows = new WeakSet<Electron.BrowserWindow>();
+// Settings › Appearance › Window background = Apple sidebar: AppKit's sidebar glass under the
+// web app's sidebar and its inspector glass under the right panel, as wide as each
+// (`sidebarGlassFrames`, sent by the web app).
+const appleMaterialWindows = new WeakMap<
+  Electron.BrowserWindow,
+  { readonly addonPaths: ReadonlyArray<string>; vibrancyFallback: boolean }
+>();
+const sidebarGlassFrames = new WeakMap<
+  Electron.BrowserWindow,
+  { left: number; right: number; color: number | null }
+>();
+
+function applySidebarGlass(window: Electron.BrowserWindow): void {
+  const material = appleMaterialWindows.get(window);
+  if (!material || material.vibrancyFallback) return;
+  const frame = sidebarGlassFrames.get(window) ?? { left: 0, right: 0, color: null };
+  const zoom = window.webContents.getZoomFactor();
+  if (
+    setWindowSidebarGlass(
+      window,
+      frame.left * zoom,
+      frame.right * zoom,
+      frame.color ?? 0,
+      material.addonPaths,
+    )
+  ) {
+    return;
+  }
+  // An add-on without the glass: Electron's sidebar material, under the whole window.
+  material.vibrancyFallback = true;
+  window.setVibrancy("sidebar");
+}
+
+/**
+ * The web app's left sidebar or right panel width (CSS px, 0 when hidden) and colour (0xRRGGBB)
+ * for the glass; the left sidebar's colour fills behind both.
+ */
+export function setSidebarGlassFrame(
+  window: Electron.BrowserWindow,
+  frame: { readonly side?: "left" | "right"; readonly width: number; readonly color: number },
+): void {
+  if (window.isDestroyed()) return;
+  const frames = sidebarGlassFrames.get(window) ?? { left: 0, right: 0, color: null };
+  if (frame.side === "right") {
+    frames.right = frame.width;
+    frames.color ??= frame.color;
+  } else {
+    frames.left = frame.width;
+    frames.color = frame.color;
+  }
+  sidebarGlassFrames.set(window, frames);
+  applySidebarGlass(window);
+}
 const TRANSLUCENT_WINDOW_BACKGROUND = "#00000000";
 
 const windowBlurs = new WeakMap<
@@ -402,6 +478,7 @@ export function setWindowTranslucent(
   input: {
     readonly enabled: boolean;
     readonly blurRadius: number;
+    readonly appleMaterial?: boolean;
     readonly blurAddonPaths: ReadonlyArray<string>;
   },
 ): void {
@@ -417,7 +494,22 @@ export function setWindowTranslucent(
       );
     }
   }
-  const blurRadius = input.enabled ? input.blurRadius : 0;
+  const appleMaterial = input.enabled && input.appleMaterial === true;
+  const material = appleMaterialWindows.get(window);
+  if (!!material !== appleMaterial) {
+    if (appleMaterial) {
+      appleMaterialWindows.set(window, {
+        addonPaths: input.blurAddonPaths,
+        vibrancyFallback: false,
+      });
+      applySidebarGlass(window);
+    } else {
+      appleMaterialWindows.delete(window);
+      if (material?.vibrancyFallback) window.setVibrancy(null);
+      else setWindowSidebarGlass(window, 0, 0, 0, input.blurAddonPaths);
+    }
+  }
+  const blurRadius = input.enabled && !appleMaterial ? input.blurRadius : 0;
   if ((windowBlurs.get(window)?.radius ?? 0) !== blurRadius) {
     windowBlurs.set(window, { radius: blurRadius, addonPaths: input.blurAddonPaths });
     setWindowBackgroundBlur(window, blurRadius, input.blurAddonPaths);
@@ -521,9 +613,13 @@ export const make = Effect.gen(function* () {
     webContents.setZoomLevel(
       direction === "reset"
         ? MAIN_WINDOW_BASE_ZOOM_LEVEL
-        : webContents.getZoomLevel() + (direction === "in" ? 0.5 : -0.5),
+        : nextMainWindowZoomLevel(webContents.getZoomLevel(), direction),
     );
-    if (environment.platform === "darwin") syncMacosWindowButtons(window);
+    if (environment.platform === "darwin") {
+      syncMacosWindowButtons(window);
+      // The sidebar glass is sized in points, which the zoom changes.
+      applySidebarGlass(window);
+    }
     // App zoom propagates to guests; restore each preview's own zoom.
     yield* previewManager.reapplyZoom();
   });
@@ -1310,6 +1406,8 @@ export const make = Effect.gen(function* () {
       else if (command === "forceReload") webContents.reloadIgnoringCache();
       else if (command === "saveDiagnostics") {
         yield* Effect.promise(() => saveDiagnosticsReport(window.value));
+      } else if (command === "saveMemorySnapshot") {
+        yield* Effect.promise(() => saveMemorySnapshot(window.value));
       } else webContents.toggleDevTools();
     }),
     syncAppearance: Effect.gen(function* () {

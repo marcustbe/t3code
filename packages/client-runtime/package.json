@@ -283,6 +283,10 @@
       "types": "./src/state/peerPairingCode.ts",
       "default": "./src/state/peerPairingCode.ts"
     },
+    "./state/docs": {
+      "types": "./src/state/docs.ts",
+      "default": "./src/state/docs.ts"
+    },
     "./state/preview": {
       "types": "./src/state/preview.ts",
       "default": "./src/state/preview.ts"

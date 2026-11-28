@@ -8,12 +8,19 @@ import { Button } from "../ui/button";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 
 /**
- * Settings floating over the window (Settings › Appearance › Floating settings panel). Esc, the
+ * Settings (and Usage) floating over the window (Settings › Appearance › Floating settings panel). Esc, the
  * close button or a press outside the panel returns to the page that opened it. Keyboard guards
  * that skip dialogs exempt `[data-app-modal]`, because Settings owns its shortcuts. It opens
  * and closes with no animation.
  */
-export function SettingsFloatingPanel({ children }: { children: ReactNode }) {
+export function SettingsFloatingPanel({
+  children,
+  label,
+}: {
+  children: ReactNode;
+  /** The dialog's accessible name; Settings when omitted. */
+  label?: string;
+}) {
   const gt = useGT();
   const closeAppModal = useCloseAppModal();
   const [open, setOpen] = useState(true);
@@ -49,7 +56,7 @@ export function SettingsFloatingPanel({ children }: { children: ReactNode }) {
             ref={popupRef}
             initialFocus={popupRef}
             finalFocus={false}
-            aria-label={gt("Settings")}
+            aria-label={label ?? gt("Settings")}
             data-slot="dialog-popup"
             data-app-modal=""
             data-settings-floating-panel=""
@@ -63,14 +70,14 @@ export function SettingsFloatingPanel({ children }: { children: ReactNode }) {
   );
 }
 
-export function SettingsFloatingPanelClose() {
+export function SettingsFloatingPanelClose({ label }: { label?: string } = {}) {
   const gt = useGT();
   return (
     <Tooltip>
       <TooltipTrigger
         render={
           <DialogPrimitive.Close
-            aria-label={gt("Close settings")}
+            aria-label={label ?? gt("Close settings")}
             render={<Button size="icon-sm" variant="ghost" />}
           />
         }

@@ -12,7 +12,14 @@ const MIN_THUMB_HEIGHT = 28;
  * the scroller's gutter, runs from under the header to the window's bottom corner, and widens to
  * the left while hovered or dragged (`.timeline-scrollbar` in `index.css`).
  */
-export function TimelineScrollbar({ scrollNode }: { scrollNode: HTMLElement | null }) {
+export function TimelineScrollbar({
+  scrollNode,
+  variant,
+}: {
+  scrollNode: HTMLElement | null;
+  /** `composer`: the prompt field's slimmer pill, inside the field (`.timeline-scrollbar[data-variant]`). */
+  variant?: "composer";
+}) {
   const trackRef = useRef<HTMLDivElement>(null);
   const thumbRef = useRef<HTMLDivElement>(null);
 
@@ -111,6 +118,7 @@ export function TimelineScrollbar({ scrollNode }: { scrollNode: HTMLElement | nu
       ref={trackRef}
       aria-hidden="true"
       className="timeline-scrollbar"
+      data-variant={variant}
       data-hidden="true"
       onPointerDown={handlePointerDown}
     >

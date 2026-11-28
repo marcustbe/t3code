@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
+import { cn } from "~/lib/utils";
+
 // Cross-fades the live activity icon (the Thinking Ghost, a terminal, a file...) when it changes.
 // The Thinking row and a tool row are different timeline rows, so a freshly mounted live row
 // picks up the icon the previous live row was showing and plays the swap from it.
@@ -23,9 +25,12 @@ function handoff(slot: string, key: string): ShownIcon | null {
 export function LiveIconSwap({
   iconKey,
   slot,
+  className,
   children,
 }: {
   iconKey: string;
+  /** The icon box; defaults to the 16px activity icon. */
+  className?: string | undefined;
   /** Rows that should hand their icon to the next live row share a slot; omit to only swap in place. */
   slot?: string | undefined;
   children: ReactNode;
@@ -59,7 +64,9 @@ export function LiveIconSwap({
   }, [slot]);
 
   return (
-    <span className="relative inline-flex size-4 items-center justify-center">
+    <span
+      className={cn("relative inline-flex size-4 shrink-0 items-center justify-center", className)}
+    >
       {state.previous ? (
         <span
           key={`out:${state.previous.key}`}

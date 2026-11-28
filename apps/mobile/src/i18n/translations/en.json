@@ -215,6 +215,8 @@
   "c712fec8d9dc6dd6": "{count, plural, one {Tried to check linked issues {count} time} other {Tried to check linked issues {count} times}}",
   "537feee59d775e17": "{count, plural, one {Previewed {count} HTML page} other {Previewed {count} HTML pages}}",
   "4b45ac8cb8df04a4": "{count, plural, one {Tried to preview {count} HTML page} other {Tried to preview {count} HTML pages}}",
+  "6144bd7c180e09a1": "{count, plural, one {Opened {count} doc} other {Opened {count} docs}}",
+  "faee85ac83848af4": "{count, plural, one {Tried to open {count} doc} other {Tried to open {count} docs}}",
   "a6f62fca5dd25455": "{count, plural, one {Rendered {count} HTML page} other {Rendered {count} HTML pages}}",
   "3280d45703154eb4": "{count, plural, one {Tried to render {count} HTML page} other {Tried to render {count} HTML pages}}",
   "898770cae17df8d2": "{count, plural, one {Sent {count} message} other {Sent {count} messages}}",

@@ -37,7 +37,7 @@ import {
 } from "@t3tools/shared/usageMerge";
 
 import { cn } from "../../lib/utils";
-import { usePrimarySettings } from "../../hooks/useSettings";
+import { useClientSettings, usePrimarySettings } from "../../hooks/useSettings";
 import { resolveHour12 } from "../../timestampFormat";
 import { appAtomRegistry } from "~/rpc/atomRegistry";
 import { environmentPresentations } from "../../state/presentation";
@@ -73,6 +73,10 @@ import {
 import { ScrollArea } from "../ui/scroll-area";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
 import { useCloseAppModal } from "../sidebar/mainAppLocation";
+import {
+  SettingsFloatingPanel,
+  SettingsFloatingPanelClose,
+} from "../settings/SettingsFloatingPanel";
 import { SidebarInset } from "../ui/sidebar";
 import { WorkspacePageHeader } from "../WorkspacePageHeader";
 import { isElectron } from "../../env";
@@ -185,9 +189,13 @@ function UsageModelDialogHost({
 
 export function UsagePage() {
   const closeUsage = useCloseAppModal();
+  // Floats over the chat like Settings when Settings does (Settings › Appearance › Floating settings panel).
+  const floating = useClientSettings((settings) => settings.settingsFloatingPanel);
   // Escape goes back, as the old floating panel's close did; menus and fields keep their own Escape.
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- document keydown listener: Escape leaves Usage
   useEffect(() => {
+    // The floating panel's dialog closes on Escape itself.
+    if (floating) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || event.defaultPrevented) return;
       const target = event.target instanceof Element ? event.target : null;
@@ -203,7 +211,7 @@ export function UsagePage() {
     // `document`, not `window`: this component names its usage period `window`.
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
-  }, [closeUsage]);
+  }, [closeUsage, floating]);
   const [preferences, setPreferences] = useState(readUsagePagePreferences);
   const keybindings = useAtomValue(primaryServerKeybindingsAtom);
   const hour12 = usePrimarySettings((settings) => resolveHour12(settings.timestampFormat));
@@ -542,80 +550,61 @@ export function UsagePage() {
     </div>
   );
 
-  return (
-    // A page in the main area like Settings, over the chat and its right panel; the thread sidebar
-    // stays, so clicking a chat there leaves it. Back and Esc return to where it was opened.
-    <SidebarInset className="h-dvh min-h-0 overflow-hidden overscroll-y-none">
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-background">
-        <WorkspacePageHeader
-          electron={isElectron}
-          aria-label={gt("Usage")}
-          className="@container/usage-header gap-1 border-b-(length:--separator-width) border-separator"
-        >
-          {topbarContent}
-        </WorkspacePageHeader>
-        {/* The arrow's ink sits on the top bar's side padding line. */}
-        <div className="shrink-0 ps-(--topbar-side-padding) pt-2">
-          <div className="-ms-2.5 flex">
-            <Button variant="ghost" size="sm" onClick={() => void closeUsage()}>
-              <ArrowLeftIcon />
-              <T>Back</T>
-            </Button>
-          </div>
-        </div>
-
-        <ScrollArea className="min-h-0 flex-1">
-          <WorkspacePageContainer width="wide">
-            {selectedEnvironments.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                {environments.length === 0
-                  ? showingLimits
-                    ? gt("Connect an environment to see limits.")
-                    : gt("Connect an environment to see usage.")
-                  : showingLimits
-                    ? gt("Select an environment to see limits.")
-                    : gt("Select an environment to see usage.")}
+  const content = (
+    <ScrollArea className="min-h-0 flex-1">
+      <WorkspacePageContainer width="wide">
+        {selectedEnvironments.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            {environments.length === 0
+              ? showingLimits
+                ? gt("Connect an environment to see limits.")
+                : gt("Connect an environment to see usage.")
+              : showingLimits
+                ? gt("Select an environment to see limits.")
+                : gt("Select an environment to see usage.")}
+          </p>
+        ) : showingLimits ? (
+          <UsageLimitsSection
+            selectedEnvironmentIds={selectedEnvironmentIds}
+            hiddenProviders={hiddenProviders}
+            now={limitsNow}
+          />
+        ) : shown === null ? (
+          <UsageSkeleton />
+        ) : !canReadDiagnostics ? (
+          <div className="space-y-2 py-12 text-center text-sm text-muted-foreground">
+            {selectedEnvironments.map((environment) => (
+              <p key={environment.environmentId}>
+                {selectedEnvironments.length > 1
+                  ? gt("{environment}: {error}", {
+                      environment: environment.label,
+                      error: environment.error,
+                    })
+                  : environment.error}
               </p>
-            ) : showingLimits ? (
-              <UsageLimitsSection
-                selectedEnvironmentIds={selectedEnvironmentIds}
-                hiddenProviders={hiddenProviders}
-                now={limitsNow}
-              />
-            ) : shown === null ? (
-              <UsageSkeleton />
-            ) : !canReadDiagnostics ? (
-              <div className="space-y-2 py-12 text-center text-sm text-muted-foreground">
-                {selectedEnvironments.map((environment) => (
-                  <p key={environment.environmentId}>
-                    {selectedEnvironments.length > 1
-                      ? gt("{environment}: {error}", {
-                          environment: environment.label,
-                          error: environment.error,
-                        })
-                      : environment.error}
-                  </p>
-                ))}
-              </div>
-            ) : (
-              <UsageOverview
-                merged={merged}
-                shownWindow={shownWindow}
-                hour12={hour12}
-                days={days}
-                hours={hours}
-                showingKept={showingKept}
-                metric={metric === "tokens" ? "tokens" : "cost"}
-                selectedEnvironments={selectedEnvironments}
-                hiddenProviders={hiddenProviders}
-                refreshingUsage={refreshingUsage}
-                showChatGptSharing={showChatGptSharing}
-                onSelectModel={selectUsageModel}
-              />
-            )}
-          </WorkspacePageContainer>
-        </ScrollArea>
-      </div>
+            ))}
+          </div>
+        ) : (
+          <UsageOverview
+            merged={merged}
+            shownWindow={shownWindow}
+            hour12={hour12}
+            days={days}
+            hours={hours}
+            showingKept={showingKept}
+            metric={metric === "tokens" ? "tokens" : "cost"}
+            selectedEnvironments={selectedEnvironments}
+            hiddenProviders={hiddenProviders}
+            refreshingUsage={refreshingUsage}
+            showChatGptSharing={showChatGptSharing}
+            onSelectModel={selectUsageModel}
+          />
+        )}
+      </WorkspacePageContainer>
+    </ScrollArea>
+  );
+  const dialogs = (
+    <>
       {showingLimits ? null : (
         <UsageModelDialogHost
           models={merged.models}
@@ -642,6 +631,51 @@ export function UsagePage() {
           }}
         />
       ) : null}
+    </>
+  );
+
+  if (floating) {
+    return (
+      <SettingsFloatingPanel label={gt("Usage")}>
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-background">
+          <header
+            aria-label={gt("Usage")}
+            className="@container/usage-header flex min-h-10 shrink-0 items-center gap-1 border-b border-border ps-4 pe-1.5"
+          >
+            <div className="min-w-0 flex-1">{topbarContent}</div>
+            <SettingsFloatingPanelClose label={gt("Close")} />
+          </header>
+          {content}
+        </div>
+        {dialogs}
+      </SettingsFloatingPanel>
+    );
+  }
+
+  return (
+    // A page in the main area like Settings, over the chat and its right panel; the thread sidebar
+    // stays, so clicking a chat there leaves it. Back and Esc return to where it was opened.
+    <SidebarInset className="h-dvh min-h-0 overflow-hidden overscroll-y-none">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-background">
+        <WorkspacePageHeader
+          electron={isElectron}
+          aria-label={gt("Usage")}
+          className="@container/usage-header gap-1 border-b-(length:--separator-width) border-separator"
+        >
+          {topbarContent}
+        </WorkspacePageHeader>
+        {/* The arrow's ink sits on the top bar's side padding line. */}
+        <div className="shrink-0 ps-(--topbar-side-padding) pt-2">
+          <div className="-ms-2.5 flex">
+            <Button variant="ghost" size="sm" onClick={() => void closeUsage()}>
+              <ArrowLeftIcon />
+              <T>Back</T>
+            </Button>
+          </div>
+        </div>
+        {content}
+      </div>
+      {dialogs}
     </SidebarInset>
   );
 }

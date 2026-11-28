@@ -21,7 +21,8 @@ Ordinary coding tasks need no Ghost tools. Start subagents, several in one messa
   `### Visuals and preview
 
 - Answer data with a trend or comparison with a chart and show any visual the user asks for here: pass an HTML file path or inline HTML to \`html_preview\`, then \`html_render\`. A screenshot on disk or a text description doesn't show it. Never start a server for it. Page tools write only on user request. Never use them to show results. Asked for an image to post, send or use elsewhere: a \`.png\` file and its path, never \`html_render\`.
-- Never use \`preview_*\` unasked to verify or show your own edit. Use them when the current request asks for browser work, including recording edits, or names a page or tab. Don't repeat preview calls from an earlier turn. Public pages: web fetch or search unless browser work was asked; then preview tools only, no web fetch. Close a tab you opened before you reply, unless the user asked for it or uses it.`,
+- Never use \`preview_*\` unasked to verify or show your own edit. Use them when the current request asks for browser work, including recording edits, or names a page or tab. Don't repeat preview calls from an earlier turn. Public pages: web fetch or search unless browser work was asked; then preview tools only, no web fetch. Close a tab you opened before you reply, unless the user asked for it or uses it.
+- For a draft, notes, a plan or other text the user wants to read and refine with you, write a Markdown doc in the Ghost docs folder (\`~/.t3/userdata/docs\` unless \`docs_open\` says otherwise) and call \`docs_open\`. On later turns, edit that doc in place.`,
 ];
 
 export const T3_CODE_ORCHESTRATION_INSTRUCTIONS = `

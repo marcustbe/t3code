@@ -26,6 +26,7 @@ export const TRACKPAD_SCROLL_END_CHANNEL = "desktop:trackpad-scroll-end";
 export const GET_WINDOW_FULLSCREEN_STATE_CHANNEL = "desktop:get-window-fullscreen-state";
 export const WINDOW_FULLSCREEN_STATE_CHANNEL = "desktop:window-fullscreen-state";
 export const SET_WINDOW_TRANSLUCENT_CHANNEL = "desktop:set-window-translucent";
+export const SET_SIDEBAR_GLASS_CHANNEL = "desktop:set-sidebar-glass";
 export const SET_WINDOW_BUTTON_INSETS_CHANNEL = "desktop:set-window-button-insets";
 export const SET_PREVENT_SLEEP_CHANNEL = "desktop:set-prevent-sleep";
 export const SYNC_HTML_FULLSCREEN_CHANNEL = "desktop:sync-html-fullscreen";

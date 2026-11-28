@@ -515,8 +515,8 @@ function SidebarUpdateControl() {
   );
 
   return (
-    // 4px in toward Settings: the menu's 4px gap plus both 2px clear borders left the icons 18px apart.
-    <SidebarMenuItem className="-ml-1 shrink-0">
+    // At the footer's right end (Usage sits beside Settings).
+    <SidebarMenuItem className="ml-auto shrink-0">
       <Popover
         handle={releaseNotesPopoverHandle}
         open={releaseNotesOpen && showReleaseNotesPopover}

@@ -17,6 +17,7 @@ import {
 } from "~/components/ui/sheet";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";
 import { useResizeDrag } from "~/hooks/useResizeDrag";
+import { readWidthHistory, rememberWidth, usualWidth } from "~/lib/resizeSnap";
 import { useMediaQuery } from "~/hooks/useMediaQuery";
 import { useClientSettings } from "~/hooks/useSettings";
 import {
@@ -32,6 +33,8 @@ const SIDEBAR_WIDTH = "16rem";
 const SIDEBAR_WIDTH_MOBILE = "calc(100vw - var(--spacing) * 3)";
 const SIDEBAR_WIDTH_ICON = "3rem";
 const SIDEBAR_RESIZE_DEFAULT_MIN_WIDTH = 16 * 16;
+/** Remembered widths closer than this to the minimum don't snap (px). */
+const SIDEBAR_SNAP_MIN_CLEARANCE = 32;
 const SIDEBAR_TITLEBAR_CONTROL_SIZE = "max-sm:[--workspace-titlebar-control-size:--spacing(8)]";
 
 type SidebarContextProps = {
@@ -51,6 +54,8 @@ type SidebarContextProps = {
 type SidebarResizableOptions = {
   maxWidth?: number;
   minWidth?: number;
+  /** A width the edge also clicks onto while dragging, besides where it is usually left. */
+  defaultWidth?: number;
   onResize?: (width: number) => void;
   shouldAcceptWidth?: (context: {
     currentWidth: number;
@@ -66,6 +71,8 @@ type SidebarResizableOptions = {
 type SidebarResolvedResizableOptions = {
   maxWidth: number;
   minWidth: number;
+  /** A width the edge also clicks onto while dragging, besides where it is usually left. */
+  defaultWidth?: number;
   onResize?: (width: number) => void;
   shouldAcceptWidth?: (context: {
     currentWidth: number;
@@ -287,6 +294,7 @@ function resolveSidebarResizable({
   return {
     maxWidth: options.maxWidth ?? Number.POSITIVE_INFINITY,
     minWidth: options.minWidth ?? SIDEBAR_RESIZE_DEFAULT_MIN_WIDTH,
+    ...(options.defaultWidth === undefined ? {} : { defaultWidth: options.defaultWidth }),
     storageKey: options.storageKey ?? null,
     ...(options.onResize ? { onResize: options.onResize } : {}),
     ...(options.shouldAcceptWidth ? { shouldAcceptWidth: options.shouldAcceptWidth } : {}),
@@ -403,7 +411,7 @@ function Sidebar({
         <div
           className={cn(
             "relative w-(--sidebar-width) bg-transparent",
-            "[[data-panel-animations=true]_&]:transition-[width] [[data-panel-animations=true]_&]:[transition-duration:var(--panel-animation-duration)] [[data-panel-animations=true]_&]:ease-out",
+            "[[data-panel-animations=true]_&]:transition-[width] [[data-panel-animations=true]_&]:[transition-duration:var(--panel-animation-duration)] [[data-panel-animations=true]_&]:ease-(--sidebar-ease)",
             "group-data-[collapsible=offcanvas]:w-0",
             "group-data-[side=right]:rotate-180",
             variant === "floating" || variant === "inset"
@@ -415,7 +423,7 @@ function Sidebar({
         <div
           className={cn(
             "fixed inset-y-0 z-10 hidden h-svh w-(--sidebar-width) md:flex",
-            "[[data-panel-animations=true]_&]:transition-[left,right,width] [[data-panel-animations=true]_&]:[transition-duration:var(--panel-animation-duration)] [[data-panel-animations=true]_&]:ease-out",
+            "[[data-panel-animations=true]_&]:transition-[left,right,width] [[data-panel-animations=true]_&]:[transition-duration:var(--panel-animation-duration)] [[data-panel-animations=true]_&]:ease-(--sidebar-ease)",
             side === "left"
               ? "left-0 group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)]"
               : "right-0 group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-width)*-1)]",
@@ -527,10 +535,16 @@ function SidebarRail({
     });
     setTargetWidth(width);
 
+    const usual = options.storageKey ? usualWidth(readWidthHistory(options.storageKey)) : null;
     return {
       width,
       edge: side === "left" ? "right" : "left",
       bounds: { min: options.minWidth, max: options.maxWidth },
+      // No click-on near the minimum: there it read as the edge snapping onto the floor.
+      snapPoints: [usual, options.defaultWidth].filter(
+        (point): point is number =>
+          point != null && point - options.minWidth > SIDEBAR_SNAP_MIN_CLEARANCE,
+      ),
       resize(nextWidth) {
         const accepted =
           options.shouldAcceptWidth?.({
@@ -553,6 +567,7 @@ function SidebarRail({
         if (options.storageKey) {
           try {
             setLocalStorageItem(options.storageKey, finalWidth, Schema.Finite);
+            if (moved) rememberWidth(options.storageKey, finalWidth);
           } catch (error) {
             console.error("Could not persist sidebar width.", error);
           }
@@ -606,7 +621,7 @@ function SidebarRail({
             className={cn(
               /* A collapsed offcanvas rail overlaps the native scrollbar on Windows and Linux. */
               "-translate-x-1/2 group-data-[side=left]:-right-4 absolute inset-y-0 z-20 hidden w-4 after:absolute after:inset-y-0 after:left-1/2 after:w-[2px] hover:after:bg-sidebar-border group-data-[side=right]:left-0 sm:flex [[data-collapsible=offcanvas][data-state=collapsed]_&]:pointer-events-none",
-              "[[data-panel-animations=true]_&]:transition-all [[data-panel-animations=true]_&]:[transition-duration:var(--panel-animation-duration)] [[data-panel-animations=true]_&]:ease-out",
+              "[[data-panel-animations=true]_&]:transition-all [[data-panel-animations=true]_&]:[transition-duration:var(--panel-animation-duration)] [[data-panel-animations=true]_&]:ease-(--sidebar-ease)",
               "touch-none",
               canResize
                 ? "cursor-col-resize"
@@ -710,15 +725,25 @@ function SidebarContent({
   className,
   fixedHeader,
   scrollUnderHeader,
+  glassHeader = false,
+  headerSeparator = false,
   ...props
 }: React.ComponentProps<"div"> & {
   fixedHeader?: React.ReactNode;
   /** CSS length the list's top edge moves up into the fixed header, so its fade ends there. */
   scrollUnderHeader?: string;
+  /** The header sits over the list (it brings its own glass), and the list has no top fade: rows
+   *  pass under the header and are cut off at the list's top edge. */
+  glassHeader?: boolean;
+  /** A hairline under the fixed header that shows once rows have scrolled under it (index.css,
+   *  `[data-header-separator]`). */
+  headerSeparator?: boolean;
 }) {
   return (
     <>
-      {fixedHeader ? <div className="w-full shrink-0">{fixedHeader}</div> : null}
+      {fixedHeader ? (
+        <div className={cn("w-full shrink-0", glassHeader && "relative z-10")}>{fixedHeader}</div>
+      ) : null}
       <ScrollArea
         hideScrollbars
         scrollFade
@@ -726,18 +751,21 @@ function SidebarContent({
         // Rows provide keyboard access; exclude the viewport from tab order to flatten VoiceOver's WebKit
         // interaction boundary.
         viewportTabIndex={-1}
-        // A long fade at the top (0.75rem cut rows off harshly); a shorter one above the footer.
-        // Under a header the top fade is short: rows stay solid until just before its edge.
+        // A long fade at the top (0.75rem cut rows off harshly); none above the footer, where rows
+        // are cut off at its separator. Under a header the top fade is short: rows stay solid until
+        // just before its edge.
         className={cn(
-          "h-auto min-h-0 flex-1 [&>[data-slot=scroll-area-viewport]]:[--fade-size:2rem] [&>[data-slot=scroll-area-viewport]]:[--fade-size-end:1rem]",
+          "h-auto min-h-0 flex-1 [&>[data-slot=scroll-area-viewport]]:[--fade-size:2rem] [&>[data-slot=scroll-area-viewport]]:[--fade-size-end:0px]",
           scrollUnderHeader &&
             "mt-[calc(-1*var(--scroll-under-header))] [&>[data-slot=scroll-area-viewport]]:[--fade-size:1rem]",
+          glassHeader && "[&>[data-slot=scroll-area-viewport]]:[--fade-size:0px]",
         )}
         style={
           scrollUnderHeader
             ? ({ "--scroll-under-header": scrollUnderHeader } as React.CSSProperties)
             : undefined
         }
+        {...(headerSeparator ? { "data-header-separator": "" } : {})}
       >
         <div
           className={cn(

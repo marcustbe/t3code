@@ -41,7 +41,8 @@ export function SidebarThreadHeader({
     ? gt("New thread ({shortcut})", { shortcut: newThreadShortcutLabel })
     : gt("New thread");
 
-  // Laid out after his Figma (node 21:1129): New, Routines and Search rows, then the list toolbar
+  // Laid out after his Figma (node 21:1129): New, Routines and Search rows (Docs opens from ⌘K
+  // and the right panel), then the list toolbar
   // with the "Done" heading left and the project filter / add project right.
   return (
     <div className="flex flex-col">
@@ -95,9 +96,9 @@ export function SidebarThreadHeader({
           </div>
         </SidebarMenuItem>
       </ul>
-      {/* 26px from the Search icon to the toolbar icons, matching the gap above New. "Done" heads
+      {/* 20px from the Search icon to the toolbar icons, 6px less like the gap above New. "Done" heads
           the chats that need nothing from the agent; Working and Settled follow below the list. */}
-      <div className="mt-3.5 -mb-1 flex items-center justify-between px-0.75">
+      <div className="mt-2 -mb-1 flex items-center justify-between px-0.75">
         {/* Starts 8px into the rows like the shelf headers' labels; folds the finished chats. Its
             hover runs right up to the project filter's hover square (flex-1, no gap), his ask; -me-0.5
             reaches past the filter's 2px clear border to its 24px grey. */}

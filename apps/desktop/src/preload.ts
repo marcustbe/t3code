@@ -266,6 +266,7 @@ contextBridge.exposeInMainWorld("desktopBridge", {
   setTheme: (theme) => ipcRenderer.invoke(IpcChannels.SET_THEME_CHANNEL, theme),
   setWindowTranslucent: (input) =>
     ipcRenderer.invoke(IpcChannels.SET_WINDOW_TRANSLUCENT_CHANNEL, input),
+  setSidebarGlass: (input) => ipcRenderer.invoke(IpcChannels.SET_SIDEBAR_GLASS_CHANNEL, input),
   setWindowButtonInsets: (input) => {
     windowButtonInsets.top = input.top;
     windowButtonInsets.left = input.left;

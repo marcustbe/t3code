@@ -817,6 +817,22 @@ export function summarizeT3ToolCalls(
           );
       break;
     }
+    case "doc-open": {
+      const count = selected.length;
+      label = done
+        ? resolve(
+            msg("{count, plural, one {Opened {count} doc} other {Opened {count} docs}}", {
+              count,
+            }),
+          )
+        : resolve(
+            msg(
+              "{count, plural, one {Tried to open {count} doc} other {Tried to open {count} docs}}",
+              { count },
+            ),
+          );
+      break;
+    }
     case "html-render": {
       const count = selected.length;
       label = done

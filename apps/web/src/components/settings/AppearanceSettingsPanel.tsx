@@ -1,14 +1,17 @@
 import type { CSSProperties } from "react";
-import { useState } from "react";
 import { msg, useGT, useMessages } from "gt-react";
 import {
   DEFAULT_UNIFIED_SETTINGS,
+  type ClientSettings,
   type EffortDisplay,
+  type SettingsIconStyle,
   MAX_APPEARANCE_CONTRAST,
   MAX_BACKGROUND_GRAIN,
   MAX_CHAT_WIDTH_PERCENT,
   MAX_EDGE_PADDING,
   MAX_GLASS_OPACITY,
+  MAX_LETTER_SPACING,
+  MAX_INTERFACE_FONT_WEIGHT,
   MAX_PANEL_ANIMATION_DURATION_MS,
   MAX_TOP_BAR_BLUR,
   MIN_PRIMARY_TEXT_STRENGTH,
@@ -16,27 +19,29 @@ import {
   MIN_APPEARANCE_CONTRAST,
   MIN_EDGE_PADDING,
   MIN_GLASS_OPACITY,
+  MIN_LETTER_SPACING,
+  MIN_INTERFACE_FONT_WEIGHT,
   MIN_PANEL_ANIMATION_DURATION_MS,
   MIN_WINDOW_BLUR_RADIUS,
 } from "@t3tools/contracts/settings";
 import { isElectron } from "../../env";
 import { isMacPlatform } from "../../lib/utils";
-import { useCustomThemes } from "../../hooks/useCustomThemes";
 import { useTheme } from "../../hooks/useTheme";
+import type { ThemePreferenceMode } from "../../themePalette";
 import { useScopedSettings, useUpdateScopedSettings } from "./useScopedSettings";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
 import { Switch } from "../ui/switch";
-import { ThemeLibrary } from "./ThemeSettings";
 import {
   SettingResetButton,
   SettingsPageContainer,
   SettingsRow,
   SettingsSection,
 } from "./settingsLayout";
-import { useSearchableSetting } from "./settingsSearch";
+import { type SettingsSearchItemId, useSearchableSetting } from "./settingsSearch";
 import { PanelAnimationsPreview } from "./PanelAnimationsPreview";
 import { TypographySection } from "./TypographySettings";
 import { SettingsSliderRow } from "./SettingsSliderRow";
+import { SurfaceColorPicker } from "./SurfaceColorPicker";
 import { ThreadDetailsItemsRow } from "./ThreadDetailsItemsRow";
 
 const CHAT_WIDTH_LABELS = {
@@ -50,72 +55,101 @@ const EFFORT_DISPLAY_LABELS: Record<EffortDisplay, string> = {
   bars: msg("Bars", { $context: "show effort as bars" }),
 };
 
-function MessageBubbleSwatch({
+const SETTINGS_ICON_STYLE_LABELS: Record<SettingsIconStyle, string> = {
+  gradient: msg("Gradient", { $context: "settings icon style" }),
+  flat: msg("Flat", { $context: "settings icon style" }),
+  duotone: msg("Duotone", { $context: "settings icon style" }),
+  tint: msg("Soft tint", { $context: "settings icon style" }),
+  glyph: msg("Icon only", { $context: "settings icon style" }),
+};
+const SETTINGS_ICON_STYLES = Object.keys(SETTINGS_ICON_STYLE_LABELS) as SettingsIconStyle[];
+
+type ColorPatch = Partial<
+  Pick<
+    ClientSettings,
+    | "messageBubbleColor"
+    | "messageBubbleColorDark"
+    | "sidebarColor"
+    | "sidebarColorDark"
+    | "mainAreaColor"
+    | "mainAreaColorDark"
+    | "rightPanelColor"
+    | "rightPanelColorDark"
+  >
+>;
+
+function ColorSwatch({
   label,
+  ariaLabel,
   value,
+  fallback,
   onChange,
 }: {
   label: string;
+  ariaLabel: string;
   value: string;
+  /** Shown while unset: the default palette's colour. */
+  fallback: string;
   onChange: (value: string) => void;
 }) {
-  const gt = useGT();
   return (
     <div className="flex items-center gap-2">
       <span className="text-xs text-muted-foreground">{label}</span>
-      <label
-        className="relative size-7 shrink-0 cursor-pointer overflow-hidden rounded-md ring-1 ring-foreground/12 ring-inset"
-        style={{ background: value === "" ? "var(--message-surface)" : value }}
-      >
-        <input
-          aria-label={gt("Message colour, {mode} mode", { mode: label.toLowerCase() })}
-          className="absolute inset-0 size-full cursor-pointer opacity-0"
-          type="color"
-          value={value === "" ? "#808080" : value}
-          onChange={(event) => onChange(event.currentTarget.value.toLowerCase())}
-        />
-      </label>
+      <SurfaceColorPicker ariaLabel={ariaLabel} value={value || fallback} onChange={onChange} />
     </div>
   );
 }
 
-/** The user bubble's colour in light and dark mode: swatches opening the system colour picker; empty follows the theme. */
-function MessageBubbleColorRow({
+/** One colour in light and dark mode: swatches opening the in-app colour picker; empty keeps the default. */
+function ColorPairRow({
+  searchId,
+  description,
+  lightKey,
+  darkKey,
   light,
   dark,
+  fallback,
   onChange,
 }: {
+  searchId: SettingsSearchItemId;
+  description: string;
+  lightKey: keyof ColorPatch;
+  darkKey: keyof ColorPatch;
   light: string;
   dark: string;
-  onChange: (patch: { messageBubbleColor?: string; messageBubbleColorDark?: string }) => void;
+  fallback: { readonly light: string; readonly dark: string };
+  onChange: (patch: ColorPatch) => void;
 }) {
   const gt = useGT();
   const searchableSetting = useSearchableSetting();
+  const setting = searchableSetting(searchId);
   return (
     <SettingsRow
-      {...searchableSetting("message-bubble-color")}
-      description={gt(
-        "Background of your messages in light and dark mode. Reset to follow the theme.",
-      )}
+      {...setting}
+      description={description}
       resetAction={
         light !== "" || dark !== "" ? (
           <SettingResetButton
-            ariaLabel={gt("Reset message colour to default")}
-            onClick={() => onChange({ messageBubbleColor: "", messageBubbleColorDark: "" })}
+            ariaLabel={gt("Reset {name} to default", { name: setting.title })}
+            onClick={() => onChange({ [lightKey]: "", [darkKey]: "" })}
           />
         ) : null
       }
       control={
         <div className="flex w-full items-center justify-end gap-4 sm:w-52">
-          <MessageBubbleSwatch
+          <ColorSwatch
             label={gt("Light")}
+            ariaLabel={gt("{name}, light mode", { name: setting.title })}
             value={light}
-            onChange={(messageBubbleColor) => onChange({ messageBubbleColor })}
+            fallback={fallback.light}
+            onChange={(value) => onChange({ [lightKey]: value })}
           />
-          <MessageBubbleSwatch
+          <ColorSwatch
             label={gt("Dark")}
+            ariaLabel={gt("{name}, dark mode", { name: setting.title })}
             value={dark}
-            onChange={(messageBubbleColorDark) => onChange({ messageBubbleColorDark })}
+            fallback={fallback.dark}
+            onChange={(value) => onChange({ [darkKey]: value })}
           />
         </div>
       }
@@ -123,26 +157,29 @@ function MessageBubbleColorRow({
   );
 }
 
+// The default palette (index.css) each surface shows while its colour is unset.
+const SURFACE_DEFAULTS = {
+  sidebar: { light: "#fafafa", dark: "#181818" },
+  mainArea: { light: "#ffffff", dark: "#141414" },
+  rightPanel: { light: "#ffffff", dark: "#141414" },
+  message: { light: "#ebebed", dark: "#242424" },
+} as const;
+
+const APPEARANCE_MODE_LABELS: Record<ThemePreferenceMode, string> = {
+  system: msg("System"),
+  light: msg("Light"),
+  dark: msg("Dark"),
+};
+
 // Only the macOS desktop app can show the desktop through the window.
 const WINDOW_TRANSPARENCY_SUPPORTED =
   isElectron && typeof navigator !== "undefined" && isMacPlatform(navigator.platform);
 
 export function AppearanceSettingsPanel() {
   const searchableSetting = useSearchableSetting();
-  const {
-    appearanceMode,
-    refreshTheme,
-    resolvedTheme,
-    setAppearanceMode,
-    setTheme,
-    setThemeHalf,
-    theme,
-    themeHalves,
-  } = useTheme();
+  const { appearanceMode, setAppearanceMode } = useTheme();
   const gt = useGT();
   const m = useMessages();
-  const customThemes = useCustomThemes();
-  const [isImportThemeOpen, setIsImportThemeOpen] = useState(false);
   const settings = useScopedSettings();
   const updateSettings = useUpdateScopedSettings();
   const glassOpacityRatio =
@@ -168,25 +205,84 @@ export function AppearanceSettingsPanel() {
 
   return (
     <SettingsPageContainer>
-      <SettingsSection id="appearance" title={gt("Colors & themes")} variant="plain" hideTitle>
-        <div id={searchableSetting("theme").id}>
-          <ThemeLibrary
-            appearanceMode={appearanceMode}
-            customThemes={customThemes}
-            initialAppearance={resolvedTheme}
-            refreshTheme={refreshTheme}
-            isImportOpen={isImportThemeOpen}
-            setAppearanceMode={setAppearanceMode}
-            setTheme={setTheme}
-            setThemeHalf={setThemeHalf}
-            theme={theme}
-            themeHalves={themeHalves}
-            onImportOpenChange={setIsImportThemeOpen}
-          />
-        </div>
-      </SettingsSection>
-
-      <SettingsSection id="appearance-interface" title={gt("Interface")}>
+      <SettingsSection id="appearance" title={gt("Colors")}>
+        <SettingsRow
+          {...searchableSetting("color-scheme")}
+          description={gt("Follow the system, or always use light or dark.")}
+          control={
+            <div className="w-full sm:w-40">
+              <Select
+                value={appearanceMode}
+                onValueChange={(value) => {
+                  if (value === "system" || value === "light" || value === "dark")
+                    setAppearanceMode(value);
+                }}
+              >
+                <SelectTrigger size="sm" className="w-full min-w-0" aria-label={gt("Color scheme")}>
+                  <SelectValue>{m(APPEARANCE_MODE_LABELS[appearanceMode])}</SelectValue>
+                </SelectTrigger>
+                <SelectPopup align="end" alignItemWithTrigger={false}>
+                  {(["system", "light", "dark"] as const).map((mode) => (
+                    <SelectItem key={mode} value={mode}>
+                      {m(APPEARANCE_MODE_LABELS[mode])}
+                    </SelectItem>
+                  ))}
+                </SelectPopup>
+              </Select>
+            </div>
+          }
+        />
+        <ColorPairRow
+          searchId="sidebar-color"
+          description={gt("The left sidebar in light and dark mode.")}
+          lightKey="sidebarColor"
+          darkKey="sidebarColorDark"
+          light={settings.sidebarColor}
+          dark={settings.sidebarColorDark}
+          fallback={SURFACE_DEFAULTS.sidebar}
+          onChange={updateSettings}
+        />
+        <ColorPairRow
+          searchId="main-area-color"
+          description={gt("The chat and other pages in light and dark mode.")}
+          lightKey="mainAreaColor"
+          darkKey="mainAreaColorDark"
+          light={settings.mainAreaColor}
+          dark={settings.mainAreaColorDark}
+          fallback={SURFACE_DEFAULTS.mainArea}
+          onChange={updateSettings}
+        />
+        <ColorPairRow
+          searchId="right-panel-color"
+          description={gt("The right panel in light and dark mode.")}
+          lightKey="rightPanelColor"
+          darkKey="rightPanelColorDark"
+          light={settings.rightPanelColor}
+          dark={settings.rightPanelColorDark}
+          fallback={SURFACE_DEFAULTS.rightPanel}
+          onChange={updateSettings}
+        />
+        <ColorPairRow
+          searchId="message-bubble-color"
+          description={gt("Your messages in the chat, in light and dark mode.")}
+          lightKey="messageBubbleColor"
+          darkKey="messageBubbleColorDark"
+          light={settings.messageBubbleColor}
+          dark={settings.messageBubbleColorDark}
+          fallback={SURFACE_DEFAULTS.message}
+          onChange={updateSettings}
+        />
+        <SettingsSliderRow
+          searchId="message-bubble-opacity"
+          inputId="message-bubble-opacity-input"
+          label={gt("Message opacity")}
+          description={gt("How solid the background of your messages is.")}
+          value={settings.messageBubbleOpacity}
+          defaultValue={DEFAULT_UNIFIED_SETTINGS.messageBubbleOpacity}
+          onChange={(messageBubbleOpacity) => updateSettings({ messageBubbleOpacity })}
+          min={0}
+          max={100}
+        />
         <SettingsRow
           {...searchableSetting("setting-appearance-contrast")}
           description={gt("Adjust the contrast of colors and borders across the interface.")}
@@ -234,7 +330,9 @@ export function AppearanceSettingsPanel() {
             </div>
           }
         />
+      </SettingsSection>
 
+      <SettingsSection id="appearance-window" title={gt("Window")}>
         <SettingsRow
           {...searchableSetting("setting-glass-opacity")}
           description={gt("Higher values make menus, dialogs, and the composer more solid.")}
@@ -280,50 +378,100 @@ export function AppearanceSettingsPanel() {
             </div>
           }
         />
-
         {WINDOW_TRANSPARENCY_SUPPORTED ? (
           <>
-            <SettingsSliderRow
-              searchId="sidebar-surface-opacity"
-              inputId="sidebar-surface-opacity-input"
-              label={gt("Sidebar opacity")}
-              description={gt("Lower values let the desktop show through the left sidebar.")}
-              value={settings.sidebarSurfaceOpacity}
-              defaultValue={DEFAULT_UNIFIED_SETTINGS.sidebarSurfaceOpacity}
-              onChange={(sidebarSurfaceOpacity) => updateSettings({ sidebarSurfaceOpacity })}
-            />
-            <SettingsSliderRow
-              searchId="content-surface-opacity"
-              inputId="content-surface-opacity-input"
-              label={gt("Main area opacity")}
+            <SettingsRow
+              {...searchableSetting("window-material")}
               description={gt(
-                "Lower values let the desktop show through the chat and other pages.",
+                "Ghost's adjustable see-through blur, or the sidebar macOS's own apps use (the rest of the window stays solid).",
               )}
-              value={settings.contentSurfaceOpacity}
-              defaultValue={DEFAULT_UNIFIED_SETTINGS.contentSurfaceOpacity}
-              onChange={(contentSurfaceOpacity) => updateSettings({ contentSurfaceOpacity })}
+              resetAction={
+                settings.windowMaterial !== DEFAULT_UNIFIED_SETTINGS.windowMaterial ? (
+                  <SettingResetButton
+                    ariaLabel={gt("Reset window background to default")}
+                    onClick={() =>
+                      updateSettings({ windowMaterial: DEFAULT_UNIFIED_SETTINGS.windowMaterial })
+                    }
+                  />
+                ) : null
+              }
+              control={
+                <div className="w-full sm:w-40">
+                  <Select
+                    value={settings.windowMaterial}
+                    onValueChange={(value) => {
+                      if (value === "ghost" || value === "apple")
+                        updateSettings({ windowMaterial: value });
+                    }}
+                  >
+                    <SelectTrigger
+                      size="sm"
+                      className="w-full min-w-0"
+                      aria-label={gt("Window background")}
+                    >
+                      <SelectValue>
+                        {settings.windowMaterial === "apple"
+                          ? gt("Apple sidebar")
+                          : gt("Ghost blur")}
+                      </SelectValue>
+                    </SelectTrigger>
+                    <SelectPopup align="end" alignItemWithTrigger={false}>
+                      <SelectItem value="ghost">{gt("Ghost blur (default)")}</SelectItem>
+                      <SelectItem value="apple">{gt("Apple sidebar")}</SelectItem>
+                    </SelectPopup>
+                  </Select>
+                </div>
+              }
             />
-            <SettingsSliderRow
-              searchId="panel-surface-opacity"
-              inputId="panel-surface-opacity-input"
-              label={gt("Right panel opacity")}
-              description={gt("Lower values let the desktop show through the right panel.")}
-              value={settings.panelSurfaceOpacity}
-              defaultValue={DEFAULT_UNIFIED_SETTINGS.panelSurfaceOpacity}
-              onChange={(panelSurfaceOpacity) => updateSettings({ panelSurfaceOpacity })}
-            />
-            <SettingsSliderRow
-              searchId="window-blur-radius"
-              inputId="window-blur-radius-input"
-              label={gt("Background blur")}
-              description={gt("How much the desktop behind see-through areas is blurred.")}
-              value={settings.windowBlurRadius}
-              defaultValue={DEFAULT_UNIFIED_SETTINGS.windowBlurRadius}
-              onChange={(windowBlurRadius) => updateSettings({ windowBlurRadius })}
-              min={MIN_WINDOW_BLUR_RADIUS}
-              max={MAX_WINDOW_BLUR_RADIUS}
-              unit="pt"
-            />
+            {settings.windowMaterial === "apple" ? null : (
+              <SettingsSliderRow
+                searchId="sidebar-surface-opacity"
+                inputId="sidebar-surface-opacity-input"
+                label={gt("Sidebar opacity")}
+                description={gt("Lower values let the desktop show through the left sidebar.")}
+                value={settings.sidebarSurfaceOpacity}
+                defaultValue={DEFAULT_UNIFIED_SETTINGS.sidebarSurfaceOpacity}
+                onChange={(sidebarSurfaceOpacity) => updateSettings({ sidebarSurfaceOpacity })}
+              />
+            )}
+            {settings.windowMaterial === "apple" ? null : (
+              <SettingsSliderRow
+                searchId="content-surface-opacity"
+                inputId="content-surface-opacity-input"
+                label={gt("Main area opacity")}
+                description={gt(
+                  "Lower values let the desktop show through the chat and other pages.",
+                )}
+                value={settings.contentSurfaceOpacity}
+                defaultValue={DEFAULT_UNIFIED_SETTINGS.contentSurfaceOpacity}
+                onChange={(contentSurfaceOpacity) => updateSettings({ contentSurfaceOpacity })}
+              />
+            )}
+            {settings.windowMaterial === "apple" ? null : (
+              <>
+                <SettingsSliderRow
+                  searchId="panel-surface-opacity"
+                  inputId="panel-surface-opacity-input"
+                  label={gt("Right panel opacity")}
+                  description={gt("Lower values let the desktop show through the right panel.")}
+                  value={settings.panelSurfaceOpacity}
+                  defaultValue={DEFAULT_UNIFIED_SETTINGS.panelSurfaceOpacity}
+                  onChange={(panelSurfaceOpacity) => updateSettings({ panelSurfaceOpacity })}
+                />
+                <SettingsSliderRow
+                  searchId="window-blur-radius"
+                  inputId="window-blur-radius-input"
+                  label={gt("Background blur")}
+                  description={gt("How much the desktop behind see-through areas is blurred.")}
+                  value={settings.windowBlurRadius}
+                  defaultValue={DEFAULT_UNIFIED_SETTINGS.windowBlurRadius}
+                  onChange={(windowBlurRadius) => updateSettings({ windowBlurRadius })}
+                  min={MIN_WINDOW_BLUR_RADIUS}
+                  max={MAX_WINDOW_BLUR_RADIUS}
+                  unit="pt"
+                />
+              </>
+            )}
           </>
         ) : null}
         <SettingsSliderRow
@@ -337,6 +485,9 @@ export function AppearanceSettingsPanel() {
           min={0}
           max={MAX_BACKGROUND_GRAIN}
         />
+      </SettingsSection>
+
+      <SettingsSection id="appearance-text" title={gt("Text")}>
         <SettingsSliderRow
           searchId="primary-text-strength"
           inputId="primary-text-strength-input"
@@ -348,21 +499,131 @@ export function AppearanceSettingsPanel() {
           min={MIN_PRIMARY_TEXT_STRENGTH}
           max={100}
         />
-        <MessageBubbleColorRow
-          light={settings.messageBubbleColor}
-          dark={settings.messageBubbleColorDark}
-          onChange={updateSettings}
+        <SettingsSliderRow
+          searchId="text-weight"
+          inputId="text-weight-input"
+          label={gt("Text weight")}
+          description={gt("Thinner or bolder interface text. Chat text has its own weight.")}
+          value={settings.fontWeightInterface}
+          defaultValue={DEFAULT_UNIFIED_SETTINGS.fontWeightInterface}
+          onChange={(fontWeightInterface) => updateSettings({ fontWeightInterface })}
+          min={MIN_INTERFACE_FONT_WEIGHT}
+          max={MAX_INTERFACE_FONT_WEIGHT}
+          step={100}
+          ticks
+          format={String}
         />
         <SettingsSliderRow
-          searchId="message-bubble-opacity"
-          inputId="message-bubble-opacity-input"
-          label={gt("Message opacity")}
-          description={gt("How solid the background of your messages is.")}
-          value={settings.messageBubbleOpacity}
-          defaultValue={DEFAULT_UNIFIED_SETTINGS.messageBubbleOpacity}
-          onChange={(messageBubbleOpacity) => updateSettings({ messageBubbleOpacity })}
+          searchId="letter-spacing"
+          inputId="letter-spacing-input"
+          label={gt("Letter spacing")}
+          description={gt("Tighter or looser interface and chat text. Code keeps its own.")}
+          value={settings.letterSpacing}
+          defaultValue={DEFAULT_UNIFIED_SETTINGS.letterSpacing}
+          onChange={(letterSpacing) => updateSettings({ letterSpacing })}
+          min={MIN_LETTER_SPACING}
+          max={MAX_LETTER_SPACING}
+          step={2}
+          format={(value) => `${value > 0 ? "+" : ""}${(value / 10).toFixed(1)}%`}
+        />
+        {WINDOW_TRANSPARENCY_SUPPORTED ? (
+          <>
+            <SettingsSliderRow
+              searchId="sidebar-text-opacity"
+              inputId="sidebar-text-opacity-input"
+              label={gt("Sidebar text opacity (light)")}
+              description={gt(
+                "How solid sidebar text is over a see-through background in light mode. Icons and menu rows sit a step below.",
+              )}
+              value={settings.sidebarTextOpacity}
+              defaultValue={DEFAULT_UNIFIED_SETTINGS.sidebarTextOpacity}
+              onChange={(sidebarTextOpacity) => updateSettings({ sidebarTextOpacity })}
+              min={MIN_PRIMARY_TEXT_STRENGTH}
+              max={100}
+            />
+            <SettingsSliderRow
+              searchId="sidebar-text-opacity-dark"
+              inputId="sidebar-text-opacity-dark-input"
+              label={gt("Sidebar text opacity (dark)")}
+              description={gt(
+                "How solid sidebar text is over a see-through background in dark mode. Icons and menu rows sit a step below.",
+              )}
+              value={settings.sidebarTextOpacityDark}
+              defaultValue={DEFAULT_UNIFIED_SETTINGS.sidebarTextOpacityDark}
+              onChange={(sidebarTextOpacityDark) => updateSettings({ sidebarTextOpacityDark })}
+              min={MIN_PRIMARY_TEXT_STRENGTH}
+              max={100}
+            />
+          </>
+        ) : null}
+      </SettingsSection>
+
+      <SettingsSection id="appearance-sidebar" title={gt("Sidebar")}>
+        <SettingsRow
+          {...searchableSetting("sidebar-pull-requests")}
+          description={gt("Show the pull requests button at the bottom of the sidebar.")}
+          control={
+            <Switch
+              checked={settings.sidebarShowPullRequests}
+              onCheckedChange={(checked) =>
+                updateSettings({ sidebarShowPullRequests: Boolean(checked) })
+              }
+              aria-label={gt("Show pull requests in sidebar")}
+            />
+          }
+        />
+        <SettingsRow
+          {...searchableSetting("sidebar-settled-count")}
+          description={gt("Show how many chats are settled beside the Settled shelf.")}
+          control={
+            <Switch
+              checked={settings.sidebarShowSettledCount}
+              onCheckedChange={(checked) =>
+                updateSettings({ sidebarShowSettledCount: Boolean(checked) })
+              }
+              aria-label={gt("Show settled count in sidebar")}
+            />
+          }
+        />
+        <SettingsRow
+          {...searchableSetting("sidebar-toggle-static-icon")}
+          description={gt(
+            "Always show the sidebar button's collapsed icon, instead of switching icons as the sidebar opens and closes.",
+          )}
+          control={
+            <Switch
+              checked={settings.sidebarToggleStaticIcon}
+              onCheckedChange={(checked) =>
+                updateSettings({ sidebarToggleStaticIcon: Boolean(checked) })
+              }
+              aria-label={gt("Static sidebar button icon")}
+            />
+          }
+        />
+      </SettingsSection>
+
+      <SettingsSection id="appearance-chat" title={gt("Chat")}>
+        <SettingsSliderRow
+          searchId="chat-width"
+          inputId="chat-width-input"
+          label={gt("Chat width")}
+          description={gt(
+            "How wide messages and the composer can grow. Far left is the comfortable default, far right fills the window.",
+          )}
+          value={settings.chatWidthPercent}
+          defaultValue={DEFAULT_UNIFIED_SETTINGS.chatWidthPercent}
+          onChange={(chatWidthPercent) => updateSettings({ chatWidthPercent })}
           min={0}
-          max={100}
+          max={MAX_CHAT_WIDTH_PERCENT}
+          format={(value) =>
+            m(
+              value === 0
+                ? CHAT_WIDTH_LABELS.comfortable
+                : value >= 100
+                  ? CHAT_WIDTH_LABELS.full
+                  : CHAT_WIDTH_LABELS.wide,
+            )
+          }
         />
         <SettingsSliderRow
           searchId="top-bar-blur"
@@ -387,29 +648,6 @@ export function AppearanceSettingsPanel() {
           onChange={(topBarOpacity) => updateSettings({ topBarOpacity })}
           min={0}
           max={100}
-        />
-
-        <SettingsSliderRow
-          searchId="chat-width"
-          inputId="chat-width-input"
-          label={gt("Chat width")}
-          description={gt(
-            "How wide messages and the composer can grow. Far left is the comfortable default, far right fills the window.",
-          )}
-          value={settings.chatWidthPercent}
-          defaultValue={DEFAULT_UNIFIED_SETTINGS.chatWidthPercent}
-          onChange={(chatWidthPercent) => updateSettings({ chatWidthPercent })}
-          min={0}
-          max={MAX_CHAT_WIDTH_PERCENT}
-          format={(value) =>
-            m(
-              value === 0
-                ? CHAT_WIDTH_LABELS.comfortable
-                : value >= 100
-                  ? CHAT_WIDTH_LABELS.full
-                  : CHAT_WIDTH_LABELS.wide,
-            )
-          }
         />
         <SettingsRow
           {...searchableSetting("chat-behind-composer")}
@@ -521,58 +759,31 @@ export function AppearanceSettingsPanel() {
           }
         />
         <SettingsRow
-          {...searchableSetting("sidebar-pull-requests")}
-          description={gt("Show the pull requests button at the bottom of the sidebar.")}
-          control={
-            <Switch
-              checked={settings.sidebarShowPullRequests}
-              onCheckedChange={(checked) =>
-                updateSettings({ sidebarShowPullRequests: Boolean(checked) })
-              }
-              aria-label={gt("Show pull requests in sidebar")}
-            />
-          }
-        />
-        <SettingsRow
-          {...searchableSetting("settings-floating-panel")}
+          {...searchableSetting("composer-context")}
           description={gt(
-            "Open Settings as a panel floating over the chat, instead of a page that takes over the window.",
+            "Keep branch and worktree controls below the composer after a thread starts.",
           )}
-          control={
-            <Switch
-              checked={settings.settingsFloatingPanel}
-              onCheckedChange={(checked) =>
-                updateSettings({ settingsFloatingPanel: Boolean(checked) })
-              }
-              aria-label={gt("Floating settings panel")}
-            />
+          resetAction={
+            settings.persistComposerContextStrip !==
+            DEFAULT_UNIFIED_SETTINGS.persistComposerContextStrip ? (
+              <SettingResetButton
+                ariaLabel={gt("Reset composer context to default")}
+                onClick={() =>
+                  updateSettings({
+                    persistComposerContextStrip:
+                      DEFAULT_UNIFIED_SETTINGS.persistComposerContextStrip,
+                  })
+                }
+              />
+            ) : null
           }
-        />
-        <SettingsRow
-          {...searchableSetting("sidebar-settled-count")}
-          description={gt("Show how many chats are settled beside the Settled shelf.")}
           control={
             <Switch
-              checked={settings.sidebarShowSettledCount}
+              checked={settings.persistComposerContextStrip}
               onCheckedChange={(checked) =>
-                updateSettings({ sidebarShowSettledCount: Boolean(checked) })
+                updateSettings({ persistComposerContextStrip: Boolean(checked) })
               }
-              aria-label={gt("Show settled count in sidebar")}
-            />
-          }
-        />
-        <SettingsRow
-          {...searchableSetting("sidebar-toggle-static-icon")}
-          description={gt(
-            "Always show the sidebar button's collapsed icon, instead of switching icons as the sidebar opens and closes.",
-          )}
-          control={
-            <Switch
-              checked={settings.sidebarToggleStaticIcon}
-              onCheckedChange={(checked) =>
-                updateSettings({ sidebarToggleStaticIcon: Boolean(checked) })
-              }
-              aria-label={gt("Static sidebar button icon")}
+              aria-label={gt("Keep composer context visible in active threads")}
             />
           }
         />
@@ -601,6 +812,66 @@ export function AppearanceSettingsPanel() {
               }
               aria-label={gt("Render math")}
             />
+          }
+        />
+      </SettingsSection>
+
+      <SettingsSection id="appearance-interface" title={gt("Settings and motion")}>
+        <SettingsRow
+          {...searchableSetting("settings-floating-panel")}
+          description={gt(
+            "Open Settings as a panel floating over the chat, instead of a page that takes over the window.",
+          )}
+          control={
+            <Switch
+              checked={settings.settingsFloatingPanel}
+              onCheckedChange={(checked) =>
+                updateSettings({ settingsFloatingPanel: Boolean(checked) })
+              }
+              aria-label={gt("Floating settings panel")}
+            />
+          }
+        />
+        <SettingsRow
+          {...searchableSetting("settings-icon-style")}
+          description={gt("Choose how the icons beside each Settings section look.")}
+          resetAction={
+            settings.settingsIconStyle !== DEFAULT_UNIFIED_SETTINGS.settingsIconStyle ? (
+              <SettingResetButton
+                ariaLabel={gt("Reset settings icons to default")}
+                onClick={() =>
+                  updateSettings({ settingsIconStyle: DEFAULT_UNIFIED_SETTINGS.settingsIconStyle })
+                }
+              />
+            ) : null
+          }
+          control={
+            <div className="w-full sm:w-40">
+              <Select
+                value={settings.settingsIconStyle}
+                onValueChange={(value) => {
+                  const style = SETTINGS_ICON_STYLES.find((candidate) => candidate === value);
+                  if (style) updateSettings({ settingsIconStyle: style });
+                }}
+              >
+                <SelectTrigger
+                  size="sm"
+                  className="w-full min-w-0"
+                  aria-label={gt("Settings icons")}
+                >
+                  <SelectValue>
+                    {m(SETTINGS_ICON_STYLE_LABELS[settings.settingsIconStyle])}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectPopup align="end" alignItemWithTrigger={false}>
+                  {SETTINGS_ICON_STYLES.map((style) => (
+                    <SelectItem key={style} value={style}>
+                      {m(SETTINGS_ICON_STYLE_LABELS[style])}
+                    </SelectItem>
+                  ))}
+                </SelectPopup>
+              </Select>
+            </div>
           }
         />
         <SettingsRow
@@ -652,35 +923,6 @@ export function AppearanceSettingsPanel() {
                 }
               />
             ) : null
-          }
-        />
-        <SettingsRow
-          {...searchableSetting("composer-context")}
-          description={gt(
-            "Keep branch and worktree controls below the composer after a thread starts.",
-          )}
-          resetAction={
-            settings.persistComposerContextStrip !==
-            DEFAULT_UNIFIED_SETTINGS.persistComposerContextStrip ? (
-              <SettingResetButton
-                ariaLabel={gt("Reset composer context to default")}
-                onClick={() =>
-                  updateSettings({
-                    persistComposerContextStrip:
-                      DEFAULT_UNIFIED_SETTINGS.persistComposerContextStrip,
-                  })
-                }
-              />
-            ) : null
-          }
-          control={
-            <Switch
-              checked={settings.persistComposerContextStrip}
-              onCheckedChange={(checked) =>
-                updateSettings({ persistComposerContextStrip: Boolean(checked) })
-              }
-              aria-label={gt("Keep composer context visible in active threads")}
-            />
           }
         />
       </SettingsSection>

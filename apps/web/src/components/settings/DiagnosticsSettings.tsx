@@ -396,7 +396,7 @@ function ProcessDiagnosticsTable({
               <th className="px-3 py-2 font-semibold">
                 <T>Type</T>
               </th>
-              <th className="p-2 text-right font-semibold sm:pr-4">
+              <th className="p-2 text-right font-semibold">
                 <T>Kill</T>
               </th>
             </tr>
@@ -440,7 +440,7 @@ function ProcessDiagnosticsTable({
                 <td className="truncate px-3 py-2 align-middle text-muted-foreground">
                   {formatProcessType(process, m)}
                 </td>
-                <td className="p-2 align-middle sm:pr-4">
+                <td className="p-2 align-middle">
                   <ProcessSignalActions
                     disabled={!canMaintainEnvironment || signalingPid === process.pid}
                     onSignal={(signal) => onSignal(process.pid, signal)}

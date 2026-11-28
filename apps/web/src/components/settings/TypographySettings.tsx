@@ -4,13 +4,11 @@ import {
   DEFAULT_UNIFIED_SETTINGS,
   MAX_CHAT_FONT_SIZE,
   MAX_CHAT_FONT_WEIGHT,
-  MAX_LETTER_SPACING,
   MAX_CODE_FONT_SIZE,
   MAX_INTERFACE_FONT_SIZE,
   MAX_TERMINAL_FONT_SIZE,
   MIN_CHAT_FONT_SIZE,
   MIN_CHAT_FONT_WEIGHT,
-  MIN_LETTER_SPACING,
   MIN_CODE_FONT_SIZE,
   MIN_INTERFACE_FONT_SIZE,
   MIN_TERMINAL_FONT_SIZE,
@@ -299,27 +297,6 @@ function ChatTextRow() {
   );
 }
 
-function LetterSpacingRow() {
-  const gt = useGT();
-  const settings = useScopedSettings();
-  const updateSettings = useUpdateScopedSettings();
-  return (
-    <SettingsSliderRow
-      searchId="letter-spacing"
-      inputId="letter-spacing-input"
-      label={gt("Letter spacing")}
-      description={gt("Tighter or looser interface and chat text. Code keeps its own.")}
-      value={settings.letterSpacing}
-      defaultValue={DEFAULT_UNIFIED_SETTINGS.letterSpacing}
-      onChange={(letterSpacing) => updateSettings({ letterSpacing })}
-      min={MIN_LETTER_SPACING}
-      max={MAX_LETTER_SPACING}
-      step={2}
-      format={(value) => `${value > 0 ? "+" : ""}${(value / 10).toFixed(1)}%`}
-    />
-  );
-}
-
 function FontSmoothingRow() {
   const gt = useGT();
   const searchableSetting = useSearchableSetting();
@@ -469,7 +446,6 @@ export function TypographySection() {
     <SettingsSection id="typography" title={gt("Typography")}>
       {showAdvanced ? <FontSettingsGroup /> : <SimpleFontRows />}
       <ChatTextRow />
-      <LetterSpacingRow />
       <WordWrapRow />
       <SeparateFontsRow checked={showAdvanced} onCheckedChange={setAdvanced} />
       <FontSmoothingRow />

@@ -221,7 +221,7 @@ function ConfiguredConnectOnboardingDialog() {
   };
 
   const openAccountPage = accountPage.open;
-  // The account page is a Clerk modal, so close this dialog before it opens.
+  // The account page is in Settings, so close this dialog before going there.
   const leaveForAccountPage = openAccountPage
     ? (page: T3ConnectAccountPageUrl) => {
         complete();
@@ -331,7 +331,6 @@ function ConfiguredConnectOnboardingDialog() {
         </WizardFooter>
       </WizardPopup>
       {/* Base UI renders Root children while closed, so this keeps the account page mounted. */}
-      {accountPage.portals}
     </Dialog>
   );
 }

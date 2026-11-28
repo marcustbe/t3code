@@ -194,7 +194,7 @@ function AccessSettings() {
   const accessEnvironmentId = accessEnvironment?.environmentId ?? null;
   const picker =
     candidates.length > 1 && accessEnvironmentId !== null ? (
-      <div className="flex min-w-0 items-center gap-1.5 px-3 text-sm text-muted-foreground sm:px-4">
+      <div className="flex min-w-0 items-center gap-1.5 px-3 text-sm text-muted-foreground">
         <span className="shrink-0">
           <T>Showing access for</T>
         </span>
@@ -1301,7 +1301,7 @@ function ConnectionsSettingsContent({
             }
           >
             {accessServerConfig?.managedPolicy ? (
-              <div className="px-3 py-2 sm:px-4">
+              <div className="px-3 py-2">
                 <ManagedByOrganization policy={accessServerConfig.managedPolicy} />
               </div>
             ) : null}
@@ -1378,7 +1378,7 @@ function ConnectionsSettingsContent({
               />
             ) : null}
             {accessEnvironment ? (
-              <details className="group px-3 sm:px-4">
+              <details className="group px-3">
                 <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-md text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
                   <T>Permissions</T>
                   <ChevronRightIcon

@@ -25,6 +25,8 @@ const RIGHT_PANEL_KINDS = [
   "pull-requests",
   "issue",
   "side-chat",
+  "docs",
+  "doc",
 ] as const;
 export type RightPanelKind = (typeof RIGHT_PANEL_KINDS)[number];
 
@@ -96,7 +98,10 @@ export type RightPanelSurface =
       key: string;
       url?: string;
     }
-  | { id: `side-chat:${string}`; kind: "side-chat"; threadId: ThreadId };
+  | { id: `side-chat:${string}`; kind: "side-chat"; threadId: ThreadId }
+  /** The thread environment's Ghost docs list; picking one opens it in place. */
+  | { id: "docs"; kind: "docs" }
+  | { id: `doc:${string}`; kind: "doc"; docId: string };
 
 const RIGHT_PANEL_STORAGE_KEY = "t3code:right-panel-state:v2";
 const RIGHT_PANEL_STORAGE_VERSION = 15;
@@ -110,6 +115,12 @@ export const PULL_REQUESTS_PANEL_REF = scopeThreadRef(
 export const ISSUES_PANEL_REF = scopeThreadRef(
   EnvironmentId.make("issues-panel"),
   ThreadId.make("issues-panel"),
+);
+
+/** The Routines page's panel (Ghost docs), with the same kind of fixed sentinel ref. */
+export const ROUTINES_PANEL_REF = scopeThreadRef(
+  EnvironmentId.make("routines-panel"),
+  ThreadId.make("routines-panel"),
 );
 
 /**
@@ -154,9 +165,20 @@ interface RightPanelStoreState {
   ) => boolean;
   open: (
     ref: ScopedThreadRef,
-    kind: Exclude<RightPanelKind, "file" | "terminal" | "pull-request" | "issue" | "side-chat">,
+    kind: Exclude<
+      RightPanelKind,
+      "file" | "terminal" | "pull-request" | "issue" | "side-chat" | "doc"
+    >,
   ) => void;
   openSideChat: (ref: ScopedThreadRef, threadId: ThreadId) => void;
+  /** `replaceSurfaceId` swaps that tab (the docs list) for the doc; `automatic` is agent-driven. */
+  openDoc: (
+    ref: ScopedThreadRef,
+    docId: string,
+    options?: { replaceSurfaceId?: string; automatic?: boolean },
+  ) => void;
+  /** Swaps a doc tab back to the docs list in place (or focuses an open list). */
+  showDocsList: (ref: ScopedThreadRef, surfaceId: string) => void;
   openDevice: (ref: ScopedThreadRef, target: DeviceTabTarget, automatic?: boolean) => void;
   renameDevice: (ref: ScopedThreadRef, surfaceId: string, title: string) => void;
   openBrowser: (ref: ScopedThreadRef, tabId: string | null) => void;
@@ -221,7 +243,10 @@ interface RightPanelStoreState {
   toggleVisibility: (ref: ScopedThreadRef) => void;
   toggle: (
     ref: ScopedThreadRef,
-    kind: Exclude<RightPanelKind, "file" | "terminal" | "pull-request" | "issue" | "side-chat">,
+    kind: Exclude<
+      RightPanelKind,
+      "file" | "terminal" | "pull-request" | "issue" | "side-chat" | "doc"
+    >,
   ) => void;
   setThreadPanelOpen: (
     ref: ScopedThreadRef,
@@ -246,10 +271,12 @@ const DEFAULT_THREAD_PANEL_VISIBILITY: ThreadPanelVisibility = {
 const singletonSurface = (
   kind: Exclude<
     RightPanelKind,
-    "file" | "preview" | "terminal" | "pull-request" | "issue" | "side-chat"
+    "file" | "preview" | "terminal" | "pull-request" | "issue" | "side-chat" | "doc"
   >,
 ): RightPanelSurface => {
   switch (kind) {
+    case "docs":
+      return { id: "docs", kind };
     case "diff":
       return { id: "diff", kind };
     case "files":
@@ -629,6 +656,12 @@ export function migratePersistedRightPanelState(persistedState: unknown): {
                         }),
                       ];
                     }
+                    if (surface.kind === "doc") {
+                      return typeof surface.docId === "string" &&
+                        surface.id === `doc:${surface.docId}`
+                        ? [surface]
+                        : [];
+                    }
                     if (surface.kind !== "terminal") return [surface];
                     if (
                       !("resourceId" in surface) ||
@@ -812,6 +845,37 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
             upsertSurface(current, { id: `side-chat:${threadId}`, kind: "side-chat", threadId }),
           ),
         ),
+      showDocsList: (ref, surfaceId) =>
+        set((state) =>
+          userAction(state, scopedThreadKey(ref), (current) => {
+            const list: RightPanelSurface = { id: "docs", kind: "docs" };
+            const index = current.surfaces.findIndex((entry) => entry.id === surfaceId);
+            if (index < 0 || current.surfaces.some((entry) => entry.id === list.id)) {
+              return upsertSurface(current, list);
+            }
+            const surfaces = current.surfaces.slice();
+            surfaces[index] = list;
+            return { ...current, isOpen: true, surfaces, activeSurfaceId: list.id };
+          }),
+        ),
+      openDoc: (ref, docId, options) =>
+        set((state) => {
+          const surface: RightPanelSurface = { id: `doc:${docId}`, kind: "doc", docId };
+          const update = (current: ThreadRightPanelState): ThreadRightPanelState => {
+            const replaceIndex = options?.replaceSurfaceId
+              ? current.surfaces.findIndex((entry) => entry.id === options.replaceSurfaceId)
+              : -1;
+            if (replaceIndex < 0 || current.surfaces.some((entry) => entry.id === surface.id)) {
+              return upsertSurface(current, surface);
+            }
+            const surfaces = current.surfaces.slice();
+            surfaces[replaceIndex] = surface;
+            return { ...current, isOpen: true, surfaces, activeSurfaceId: surface.id };
+          };
+          return options?.automatic
+            ? automaticUpdate(state, scopedThreadKey(ref), update)
+            : userAction(state, scopedThreadKey(ref), update);
+        }),
       renameDevice: (ref, surfaceId, title) =>
         set((state) =>
           userAction(state, scopedThreadKey(ref), (current) => ({

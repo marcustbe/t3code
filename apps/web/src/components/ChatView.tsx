@@ -319,7 +319,6 @@ import { useOpenFavoriteEditorShortcut } from "./chat/OpenInPickerShortcut";
 import {
   PanelLayoutControls,
   type PanelLayoutControlsProps,
-  RightPanelMaximizeControl,
   ThreadPanelHeaderControl,
   WorkspaceTitlebarControls,
 } from "./chat/PanelLayoutControls";
@@ -2422,33 +2421,49 @@ export default function ChatView(props: ChatViewProps) {
     // oxlint-disable-next-line react/exhaustive-effect-dependencies -- The scroll-to-bottom button changes the overlay's height without resizing the observed node first.
     showScrollToBottom,
   ]);
-  // On the new-chat screen the composer grows up to the heading text and no further: its editor
-  // gets a max height that keeps the composer's top a gap below the heading's last line.
+  // On the new-chat screen a growing composer pushes the heading (Ghost and question) up, keeping
+  // a gap under its last line; once the heading reaches the top, the editor stops growing.
   const draftHeroHeadlineAreaRef = useRef<HTMLDivElement>(null);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- measures the hero heading against the composer stack before paint to cap the editor height
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- measures the hero heading against the composer stack before paint to lift it and cap the editor height
   useLayoutEffect(() => {
     const area = draftHeroHeadlineAreaRef.current;
+    const inner = area?.firstElementChild;
     const stack = composerOverlayElement?.querySelector<HTMLElement>(
       '[data-chat-composer-stack="true"]',
     );
-    if (!isDraftHeroState || !area || !stack) return;
+    if (!isDraftHeroState || !area || !(inner instanceof HTMLElement) || !stack) return;
+    const gap = 16;
+    let lift = 0;
     const update = () => {
       const editor = stack.querySelector<HTMLElement>('[data-testid="composer-editor"]');
-      const heading = area.querySelector("h1") ?? area.firstElementChild;
-      if (!editor || !heading) return;
+      const heading = area.querySelector("h1") ?? inner;
+      if (!editor) return;
       const stackRect = stack.getBoundingClientRect();
+      const innerRect = inner.getBoundingClientRect();
+      // Untransformed positions, so a lift still easing in doesn't skew the measure.
+      const innerTop = area.getBoundingClientRect().top + inner.offsetTop;
+      const headingBottom = innerTop + heading.getBoundingClientRect().bottom - innerRect.top;
+      const maxLift = Math.max(0, inner.offsetTop - gap);
+      const nextLift = Math.min(
+        maxLift,
+        Math.max(0, Math.ceil(headingBottom + gap - stackRect.top)),
+      );
+      if (nextLift !== lift) {
+        lift = nextLift;
+        inner.style.translate = lift > 0 ? `0 ${-lift}px` : "";
+      }
       const chrome = stackRect.height - editor.getBoundingClientRect().height;
-      const room = stackRect.bottom - heading.getBoundingClientRect().bottom - 16;
+      const room = stackRect.bottom - (headingBottom - maxLift) - gap;
       stack.style.setProperty(
         "--composer-editor-max-height",
         `${Math.max(0, Math.floor(room - chrome))}px`,
       );
     };
     update();
-    const inner = area.firstElementChild;
-    const stop = observeResize(inner ? [area, inner, stack] : [area, stack], update);
+    const stop = observeResize([area, inner, stack], update);
     return () => {
       stop();
+      inner.style.translate = "";
       stack.style.removeProperty("--composer-editor-max-height");
     };
   }, [
@@ -2489,6 +2504,7 @@ export default function ChatView(props: ChatViewProps) {
     addDeviceSurfaceStable,
     addDiffSurfaceStable,
     addFilesSurfaceStable,
+    addDocsSurfaceStable,
     addPullRequestSurfaceStable,
     addPullRequestsSurfaceStable,
     closePreviewPanelStable,
@@ -3488,11 +3504,9 @@ export default function ChatView(props: ChatViewProps) {
   const threadPanelHeaderControl = <ThreadPanelHeaderControl {...panelToggleControlProps} />;
   const panelLayoutControls = (
     <WorkspaceTitlebarControls
-      showMaximizeControl={!shouldUsePlanSidebarSheet}
+      reserveThreadPanelToggleSlot={!shouldUsePlanSidebarSheet}
       rightPanelOpen={rightPanelOpen}
-      animationsActive={panelAnimationsActive}
       maximized={rightPanelMaximized}
-      onToggleMaximized={toggleRightPanelMaximizedStable}
     >
       {panelToggleControls}
     </WorkspaceTitlebarControls>
@@ -3532,7 +3546,7 @@ export default function ChatView(props: ChatViewProps) {
             ref={threadPanelPopoverAnchorRef}
             data-chat-header
             className={cn(
-              "relative z-20 border-b-(length:--separator-width) [[data-panel-animations=true]_&]:motion-safe:transition-[padding-left] [[data-panel-animations=true]_&]:motion-safe:duration-(--panel-animation-duration) [[data-panel-animations=true]_&]:motion-safe:ease-out",
+              "relative z-20 border-b-(length:--separator-width)",
               isElectron
                 ? cn(
                     // Settings › Appearance › Top bar side padding (16px).
@@ -3739,7 +3753,7 @@ export default function ChatView(props: ChatViewProps) {
                 className="pointer-events-none absolute inset-0 z-20 flex items-center px-4 pb-24"
               >
                 <div
-                  className="pointer-events-auto mx-auto w-full max-w-5xl"
+                  className="pointer-events-auto mx-auto w-full max-w-5xl transition-[translate]"
                   style={
                     forceExpandedMobileComposer
                       ? { viewTransitionName: MOBILE_DRAFT_HEADLINE_VIEW_TRANSITION_NAME }
@@ -4163,7 +4177,8 @@ export default function ChatView(props: ChatViewProps) {
         <ChatRightPanel
           sheet={shouldUsePlanSidebarSheet}
           workspaceLayoutElement={workspaceLayoutElement}
-          widthStorageKey={`t3code:preview-panel-width:${activeThreadKey}`}
+          // One width for every chat: a per-chat width made new chats open at the default.
+          widthStorageKey="t3code:preview-panel-width"
           sheetAnimationDurationMs={panelAnimationsActive ? panelAnimationDurationMs : 0}
           onCloseSheet={closePreviewPanelStable}
           open={rightPanelOpen}
@@ -4172,13 +4187,7 @@ export default function ChatView(props: ChatViewProps) {
           maximized={rightPanelMaximized}
           layoutControls={
             rightPanelOpen ? (
-              <div className="mr-px flex items-center gap-1">
-                <RightPanelMaximizeControl
-                  maximized={rightPanelMaximized}
-                  onToggle={toggleRightPanelMaximizedStable}
-                />
-                {panelToggleControls}
-              </div>
+              <div className="mr-px flex items-center gap-1">{panelToggleControls}</div>
             ) : null
           }
           surfaces={renderedRightPanelSurfaces}
@@ -4209,6 +4218,7 @@ export default function ChatView(props: ChatViewProps) {
           onAddPullRequests={addPullRequestsSurfaceStable}
           onAddDevice={addDeviceSurfaceStable}
           onAddSideChat={sideChatsOffered ? openSideChatStable : undefined}
+          onAddDocs={addDocsSurfaceStable}
           browserAvailable={canOperatePreview && browserAvailable}
           terminalAvailable={activeProject !== null && canOperateTerminal}
           diffAvailable={isServerThread && isGitRepo}

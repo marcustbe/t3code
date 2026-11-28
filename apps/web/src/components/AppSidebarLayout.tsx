@@ -52,12 +52,14 @@ import { isAppModalPage, isSettingsPage, useCloseAppModal } from "./sidebar/main
 import { SettingsSidebarNav } from "./settings/SettingsSidebarNav";
 import type { SidebarRouteReveal } from "./sidebar/routeReveal";
 import { useSidebarStageBackdropVariant } from "./SidebarStageBackdrop";
+import { useSidebarGlass } from "./useSidebarGlass";
 import {
   clampThreadSidebarWidth,
   resolveInitialThreadSidebarWidth,
   resolveThreadSidebarMaximumWidth,
   resolveThreadSidebarMinimumWidth,
   THREAD_MAIN_CONTENT_MIN_WIDTH,
+  THREAD_SIDEBAR_DEFAULT_WIDTH,
   THREAD_SIDEBAR_WIDTH_STORAGE_KEY,
 } from "./threadSidebarWidth";
 import {
@@ -433,7 +435,7 @@ function SidebarControl({ showSidebar }: { readonly showSidebar: boolean }) {
         </Tooltip>
       ) : null}
       {showSidebar && isElectron ? (
-        // Positioned in index.css: they ride the sidebar's right edge, then stop beside the toggle.
+        // Positioned in index.css: they ride the sidebar's right edge and ease to the toggle as it collapses.
         <div
           className="fixed top-[var(--workspace-controls-top)] flex h-[var(--workspace-topbar-height)] items-center"
           data-history-navigation=""
@@ -535,6 +537,8 @@ export function AppSidebarLayout({
     ...windowControlsInsetStyle,
   } as CSSProperties;
 
+  const sidebarGlassRef = useSidebarGlass("left");
+
   return (
     <PanelAnimationSuppressionProvider value={panelAnimationsSuppressed}>
       <SidebarProvider
@@ -547,6 +551,7 @@ export function AppSidebarLayout({
           <>
             <SidebarBrandWidthProbe onWidthChange={setBrandWidth} />
             <Sidebar
+              ref={sidebarGlassRef}
               side="left"
               collapsible="offcanvas"
               data-app-sidebar=""
@@ -556,6 +561,7 @@ export function AppSidebarLayout({
               resizable={{
                 maxWidth: sidebarMaximumWidth,
                 minWidth: sidebarMinimumWidth,
+                defaultWidth: THREAD_SIDEBAR_DEFAULT_WIDTH,
                 shouldAcceptWidth: ({ currentWidth, nextWidth, wrapper }) =>
                   nextWidth <= currentWidth ||
                   wrapper.clientWidth - nextWidth >= THREAD_MAIN_CONTENT_MIN_WIDTH,

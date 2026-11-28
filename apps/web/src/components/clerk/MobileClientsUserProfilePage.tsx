@@ -16,6 +16,7 @@ import {
   ClerkUserProfilePage,
   ClerkUserProfileRefreshButton,
   ClerkUserProfileRow,
+  ClerkUserProfileSection,
 } from "./ClerkUserProfilePage";
 
 const MOBILE_CLIENT_SKELETON_ROWS = ["primary", "secondary"] as const;
@@ -75,9 +76,9 @@ function MobileClientRow({ device }: { readonly device: RelayClientDeviceRecord 
 function MobileClientsSkeleton() {
   const gt = useGT();
   return (
-    <div aria-label={gt("Loading mobile clients")} className="divide-y border-t" role="status">
+    <div aria-label={gt("Loading mobile clients")} className="divide-y" role="status">
       {MOBILE_CLIENT_SKELETON_ROWS.map((row) => (
-        <div key={row} className="py-4">
+        <div key={row} className="px-3 py-3">
           <div className="flex gap-3">
             <Skeleton shape="card" className="size-8 shrink-0" />
             <div className="flex-1 space-y-2">
@@ -126,6 +127,7 @@ export function MobileClientsUserProfilePage() {
 
   return (
     <ClerkUserProfilePage
+      id="mobile-clients"
       title={gt("Mobile clients")}
       description={gt("Mobile devices that get notifications from your environments.")}
       action={
@@ -135,10 +137,10 @@ export function MobileClientsUserProfilePage() {
         />
       }
     >
-      <div>
+      <ClerkUserProfileSection title={gt("Devices")} list={devices.length > 0}>
         {devicesState.error ? (
           <div
-            className="mb-4 flex flex-col gap-3 border-t border-destructive/35 py-3 text-xs sm:flex-row sm:items-center sm:justify-between"
+            className="flex flex-col gap-3 px-3 py-3 text-xs sm:flex-row sm:items-center sm:justify-between"
             role="alert"
           >
             <div>
@@ -156,17 +158,13 @@ export function MobileClientsUserProfilePage() {
         {isInitialLoad ? (
           <MobileClientsSkeleton />
         ) : hasErrorWithoutData ? null : devices.length > 0 ? (
-          <ul className="border-t">
-            {devices.map((device) => (
-              <MobileClientRow key={device.deviceId} device={device} />
-            ))}
-          </ul>
+          devices.map((device) => <MobileClientRow key={device.deviceId} device={device} />)
         ) : (
-          <div className="border-t">
+          <div>
             <EmptyMobileClients />
           </div>
         )}
-      </div>
+      </ClerkUserProfileSection>
     </ClerkUserProfilePage>
   );
 }

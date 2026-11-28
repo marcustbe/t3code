@@ -383,6 +383,10 @@ export const make = Effect.gen(function* () {
           { type: "separator" },
           // Works while the page ignores input: the menu bar belongs to the main process.
           { label: m(msg("Save Diagnostics Report")), click: mainContentsClick("saveDiagnostics") },
+          {
+            label: m(msg("Save Memory Snapshot")),
+            click: mainContentsClick("saveMemorySnapshot"),
+          },
         ],
       },
     );

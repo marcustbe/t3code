@@ -1,13 +1,8 @@
-import {
-  PanelBottomIcon,
-  PanelRightIcon,
-  SquareMenuIcon,
-  Maximize2Icon,
-  Minimize2Icon,
-} from "lucide-react";
+import { PanelBottomIcon, PanelRightIcon, SquareMenuIcon } from "lucide-react";
 import { useGT } from "gt-react";
 import { memo, type ReactNode, useLayoutEffect, useRef } from "react";
 
+import { observeResize } from "~/lib/observeResize";
 import { cn } from "~/lib/utils";
 
 import type { ThreadPanelPresentation } from "../../rightPanelLayout";
@@ -123,7 +118,9 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
           <TooltipTrigger render={<span className="flex shrink-0" />}>
             <Toggle
               className="shrink-0 [-webkit-app-region:no-drag]"
-              pressed={rightPanelOpen}
+              // Never shown pressed: the open panel beside it already shows the state.
+              pressed={false}
+              aria-expanded={rightPanelOpen}
               onPressedChange={onToggleRightPanel}
               aria-label={gt("Toggle right panel")}
               data-right-panel-toggle
@@ -147,45 +144,51 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
   );
 });
 
-export const RightPanelMaximizeControl = memo(function RightPanelMaximizeControl({
-  maximized,
-  onToggle,
-}: {
-  maximized: boolean;
-  onToggle: () => void;
-}) {
-  const gt = useGT();
-  const label = maximized ? gt("Restore panel size") : gt("Maximize panel");
-  return (
-    <Tooltip>
-      <TooltipTrigger
-        render={
-          <Toggle
-            className="shrink-0 [-webkit-app-region:no-drag]"
-            pressed={maximized}
-            onPressedChange={onToggle}
-            aria-label={label}
-            variant="ghost"
-            size="xs"
-          >
-            {maximized ? (
-              <Minimize2Icon className="size-3.5" />
-            ) : (
-              <Maximize2Icon className="size-3.5" />
-            )}
-          </Toggle>
-        }
-      />
-      <TooltipPopup side="bottom">{label}</TooltipPopup>
-    </Tooltip>
-  );
-});
+/**
+ * An opening panel waits at width 0 for a varying few frames, then slides. On every panel resize
+ * (before paint) keep this toggle no further right than its old slot among the window controls, so
+ * it rides out with the edge.
+ */
+function followPanelOpen(control: HTMLElement): (() => void) | undefined {
+  const doc = control.ownerDocument;
+  const panel = doc.querySelector<HTMLElement>("[data-preview-panel-mode='inline']");
+  const slot = doc.querySelector<HTMLElement>("[data-thread-panel-toggle-slot]");
+  if (!panel || !slot) return;
+  if (panel.closest("[data-panel-animations]")?.getAttribute("data-panel-animations") !== "true") {
+    return;
+  }
+  const slotRight = slot.getBoundingClientRect().right;
+  const place = () => {
+    control.style.removeProperty("transform");
+    const base = control.getBoundingClientRect().right;
+    if (base > slotRight) control.style.transform = `translateX(${slotRight - base}px)`;
+  };
+  const stopObserving = observeResize(panel, place);
+  const stop = () => {
+    stopObserving();
+    panel.removeEventListener("transitionend", onEnd);
+    clearTimeout(timeout);
+    control.style.removeProperty("transform");
+  };
+  const onEnd = (event: TransitionEvent) => {
+    if (event.target === panel && event.propertyName === "width") stop();
+  };
+  // Backstop for a slide that never starts or ends (closed again mid-way, animations turned off).
+  const timeout = setTimeout(stop, 2000);
+  panel.addEventListener("transitionend", onEnd);
+  place();
+  return stop;
+}
 
 /** The thread panel toggle on a header whose right side the inline right panel covers. */
 export function ThreadPanelHeaderControl(props: PanelLayoutControlsProps) {
   const mobileSidebarSheetMounted = useMobileSidebarSheetMounted();
+  const controlRef = useRef<HTMLDivElement | null>(null);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- times this toggle against the panel's open slide, which starts frames after mount; animations are cancelled on unmount.
+  useLayoutEffect(() => (controlRef.current ? followPanelOpen(controlRef.current) : undefined), []);
   return (
     <div
+      ref={controlRef}
       className={cn(
         "absolute top-[var(--workspace-controls-top)] right-[calc(env(safe-area-inset-right)+0.75rem)] z-50 flex h-[var(--workspace-topbar-height)] items-center [-webkit-app-region:no-drag]",
         mobileSidebarSheetMounted && "hidden",
@@ -197,13 +200,11 @@ export function ThreadPanelHeaderControl(props: PanelLayoutControlsProps) {
   );
 }
 
-/** The window's top-right panel controls, with the maximize toggle while the panel is open. */
+/** The window's top-right panel controls. */
 export function WorkspaceTitlebarControls(props: {
-  readonly showMaximizeControl: boolean;
+  readonly reserveThreadPanelToggleSlot: boolean;
   readonly rightPanelOpen: boolean;
-  readonly animationsActive: boolean;
   readonly maximized: boolean;
-  readonly onToggleMaximized: () => void;
   readonly children: ReactNode;
 }) {
   const { rightPanelOpen, maximized } = props;
@@ -238,28 +239,17 @@ export function WorkspaceTitlebarControls(props: {
       )}
       data-workspace-titlebar-controls
     >
-      {props.showMaximizeControl ? (
+      {props.reserveThreadPanelToggleSlot ? (
+        // Where the thread details toggle sat before the panel opened; the header's copy rides out
+        // to it (`followPanelOpen`). Empty, so nothing shows there.
         <span
-          aria-hidden={!props.rightPanelOpen}
-          // Fading out on close would show it beside the thread details toggle that replaces it.
+          aria-hidden
+          data-thread-panel-toggle-slot
           className={cn(
-            "flex shrink-0",
-            props.rightPanelOpen &&
-              props.animationsActive &&
-              "motion-safe:transition-opacity motion-safe:duration-(--panel-animation-duration) motion-safe:ease-out",
-            // Closing fades it out in its own slot, where the thread details button takes over;
-            // `right-full` made it jump one slot left first.
-            props.rightPanelOpen
-              ? "pointer-events-auto opacity-100"
-              : "pointer-events-none absolute inset-y-0 left-0 items-center opacity-0",
+            "flex h-full w-(--workspace-titlebar-control-size) shrink-0",
+            !props.rightPanelOpen && "absolute inset-y-0 left-0",
           )}
-          inert={!props.rightPanelOpen}
-        >
-          <RightPanelMaximizeControl
-            maximized={props.maximized}
-            onToggle={props.onToggleMaximized}
-          />
-        </span>
+        />
       ) : null}
       <div className="pointer-events-auto flex h-full items-center">{props.children}</div>
     </div>

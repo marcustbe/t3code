@@ -99,7 +99,7 @@ export const SETTINGS_SECTION_LABELS: Readonly<Record<SettingsPath, string>> = {
   "/settings/general": msg("General"),
   "/settings/appearance": msg("Appearance"),
   "/settings/chat": msg("Chat"),
-  "/settings/diffs": msg("Diffs & pull requests"),
+  "/settings/diffs": msg("Pull requests"),
   "/settings/keybindings": msg("Keybindings"),
   "/settings/snap-shot": msg("SnapShots"),
   "/settings/providers": msg("Providers"),
@@ -107,7 +107,7 @@ export const SETTINGS_SECTION_LABELS: Readonly<Record<SettingsPath, string>> = {
   "/settings/browser": msg("Browser"),
   "/settings/devices": msg("Devices"),
   "/settings/scheduled-tasks": msg("Scheduled tasks"),
-  "/settings/source-control": msg("Source control & issues"),
+  "/settings/source-control": msg("Source control"),
   "/settings/worktrees": msg("Worktrees"),
   "/settings/connections": msg("Environments"),
   "/settings/access": msg("Sharing & access"),
@@ -122,9 +122,6 @@ export const SETTINGS_SECTION_LABELS: Readonly<Record<SettingsPath, string>> = {
 /** Sidebar labels; an entry of its own lets a translator shorten one below its page title. */
 export const SETTINGS_NAV_LABELS: Readonly<Record<SettingsPath, string>> = {
   ...SETTINGS_SECTION_LABELS,
-  "/settings/source-control": msg("Source control & issues", {
-    $context: "settings navigation item",
-  }),
   "/settings/access": msg("Sharing & access", { $context: "settings navigation item" }),
 };
 
@@ -330,14 +327,24 @@ export const SETTINGS_SEARCH_ITEMS = [
     title: msg("Color scheme"),
     to: "/settings/appearance",
     searchTerms: [msg("appearance light dark system mode")],
-    targetId: "appearance",
   },
   {
-    id: "theme",
-    title: msg("Themes"),
+    id: "sidebar-color",
+    title: msg("Sidebar"),
     to: "/settings/appearance",
-    searchTerms: [msg("appearance colors palette custom import")],
-    targetId: "appearance",
+    searchTerms: [msg("left sidebar background colour color")],
+  },
+  {
+    id: "main-area-color",
+    title: msg("Main area"),
+    to: "/settings/appearance",
+    searchTerms: [msg("center panel chat background colour color")],
+  },
+  {
+    id: "right-panel-color",
+    title: msg("Right panel"),
+    to: "/settings/appearance",
+    searchTerms: [msg("right panel background colour color")],
   },
   {
     // Prefixed because the slider control already owns the `appearance-contrast` id.
@@ -374,6 +381,12 @@ export const SETTINGS_SEARCH_ITEMS = [
     ],
   },
   {
+    id: "window-material",
+    title: msg("Window background"),
+    to: "/settings/appearance",
+    searchTerms: [msg("apple macos sidebar material vibrancy glass frosted blur transparent")],
+  },
+  {
     id: "window-blur-radius",
     title: msg("Background blur"),
     to: "/settings/appearance",
@@ -386,10 +399,28 @@ export const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("noise texture grainy film surface background")],
   },
   {
+    id: "sidebar-text-opacity",
+    title: msg("Sidebar text opacity (light)"),
+    to: "/settings/appearance",
+    searchTerms: [msg("sidebar text icons opacity transparent plus lighter vibrancy tint dim")],
+  },
+  {
+    id: "sidebar-text-opacity-dark",
+    title: msg("Sidebar text opacity (dark)"),
+    to: "/settings/appearance",
+    searchTerms: [msg("sidebar text icons opacity transparent plus lighter vibrancy tint dim")],
+  },
+  {
     id: "primary-text-strength",
     title: msg("Text strength"),
     to: "/settings/appearance",
     searchTerms: [msg("primary text icons opacity contrast bright brightness white dim")],
+  },
+  {
+    id: "text-weight",
+    title: msg("Text weight"),
+    to: "/settings/appearance",
+    searchTerms: [msg("font weight bold thin thick heavy light text")],
   },
   {
     id: "letter-spacing",
@@ -518,6 +549,12 @@ export const SETTINGS_SEARCH_ITEMS = [
     title: msg("Floating settings panel"),
     to: "/settings/appearance",
     searchTerms: [msg("modal window popup overlay page float")],
+  },
+  {
+    id: "settings-icon-style",
+    title: msg("Settings icons"),
+    to: "/settings/appearance",
+    searchTerms: [msg("tile sidebar section flat duotone tint glyph colour color gradient")],
   },
   {
     id: "sidebar-settled-count",

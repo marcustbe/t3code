@@ -227,8 +227,8 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   /* The composer's elevation: a soft drop pulled in under the surface, shared
      by the composer, its context strip and attached banners. */
-  /* A 1px drop shadow plus a faint wide lift, so the pill floats a little off the page. */
-  --shadow-composer: 0 1px 2px rgb(0 0 0 / 5%), 0 6px 20px -8px rgb(0 0 0 / 10%);
+  /* Only a faint lift that starts below the outline, so the stroke stays a clean edge. */
+  --shadow-composer: 0 10px 24px -14px rgb(0 0 0 / 9%);
   --shadow-composer-dark: 0 14px 32px -18px rgb(0 0 0 / 75%);
   /* Overlap the lower toolbar backdrop by one pixel to cover the composer seam. */
   --spacing-composer-seam: calc(var(--spacing) * 4 - 1px);
@@ -530,6 +530,20 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
     0 0 1px rgb(255 255 255 / 30%),
     0 1px 2px rgb(0 0 0 / 30%),
     0 24px 72px -20px rgb(0 0 0 / 85%);
+}
+/* Settings search is glass: the sections scroll under it blurred (no top fade) and end one corner
+   radius below its top edge (nothing pokes out past its rounded corners). Its fill is the sidebar colour, part see-through, under the row grey (darker while hovered
+   or typing). */
+[data-settings-search-field] {
+  --settings-search-overlay: var(--sidebar-row-hover);
+  background-color: color-mix(in srgb, var(--sidebar) 72%, transparent);
+  background-image: linear-gradient(var(--settings-search-overlay), var(--settings-search-overlay));
+  -webkit-backdrop-filter: blur(24px) saturate(1.4);
+  backdrop-filter: blur(24px) saturate(1.4);
+}
+[data-settings-search-field]:hover,
+[data-settings-search-field]:focus-within {
+  --settings-search-overlay: var(--sidebar-row-selected);
 }
 /* The last row (Settled) sits as far above the footer's line as from the sidebar's sides. */
 [data-sidebar-thread-list] {
@@ -1365,10 +1379,20 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   --terminal-selection-background: rgb(37 63 99 / 20%);
   --popup-shadow:
     0 0 0 1px rgb(0 0 0 / 6%), 0 1px 2px rgb(0 0 0 / 6%), 0 6px 16px -8px rgb(0 0 0 / 14%);
+  /* Tooltips and floating glass buttons: no grey stroke, a 1px blurred shadow edge (like the
+     floating Settings panel) plus a small lift. */
+  --hairline-edge-shadow:
+    0 0 1px rgb(0 0 0 / 32%), 0 1px 2px rgb(0 0 0 / 6%), 0 6px 16px -8px rgb(0 0 0 / 14%);
+  --hairline-edge-shadow-strong:
+    0 0 1px rgb(0 0 0 / 50%), 0 1px 2px rgb(0 0 0 / 8%), 0 6px 16px -8px rgb(0 0 0 / 18%);
 
   @variant dark {
     --popup-shadow:
       0 0 0 1px rgb(255 255 255 / 9%), 0 1px 2px rgb(0 0 0 / 30%), 0 8px 20px -8px rgb(0 0 0 / 50%);
+    --hairline-edge-shadow:
+      0 0 1px rgb(255 255 255 / 30%), 0 1px 2px rgb(0 0 0 / 30%), 0 8px 20px -8px rgb(0 0 0 / 50%);
+    --hairline-edge-shadow-strong:
+      0 0 1px rgb(255 255 255 / 48%), 0 1px 2px rgb(0 0 0 / 30%), 0 8px 20px -8px rgb(0 0 0 / 50%);
     color-scheme: dark;
     /* The canvas is a dark gray a step below the sidebar (#181818), not true black. Raised
        surfaces sit a step lighter, so cards, popovers, and the composer still lift. Borders
@@ -1470,18 +1494,33 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
 
 /* Back/forward follow the sidebar's right edge live (resizing only writes the container's width
    until the drag ends), then stop beside the toggle once it collapses. */
+/* The sidebar's open/close curve: fast out, slow in. At short durations (his 75ms is about five
+   frames) ease-out moved a third of the way in the first frame, which read as a jump. */
+:root {
+  --sidebar-ease: cubic-bezier(0.4, 0, 0.2, 1);
+}
 [data-app-sidebar][data-slot="sidebar-container"] {
   anchor-name: --app-sidebar;
 }
 
 /* The forward chevron's ink ends Sidebar side padding (12px) from the sidebar's edge, on the rows'
-   line (+2px measured at 12). */
+   line (+2px measured at 12). Collapsed, the edge sits at 0 and `margin-left` adds the distance to
+   the slot beside the toggle; both ease on the sidebar's curve, so the arrows move with the title.
+   Not `translate`: it animates on the compositor and drifted a frame from the layout-driven edge. */
 [data-history-navigation] {
-  left: max(
+  left: calc(
     anchor(--app-sidebar right, 0px) - 2 * var(--workspace-titlebar-control-size) + 14px -
-      var(--sidebar-side-padding),
-    var(--workspace-controls-left) + 1px + var(--workspace-titlebar-control-size)
+      var(--sidebar-side-padding)
   );
+}
+[data-sidebar-state="collapsed"] [data-history-navigation] {
+  margin-left: calc(
+    var(--workspace-controls-left) + 3 * var(--workspace-titlebar-control-size) - 13px +
+      var(--sidebar-side-padding)
+  );
+}
+[data-panel-animations="true"] [data-history-navigation] {
+  transition: margin-left var(--panel-animation-duration) var(--sidebar-ease);
 }
 
 /* Hovering the resize rail darkens the separator in place; the rail's own 2px line drew 7px into
@@ -1500,6 +1539,15 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
     > [data-slot="sidebar-inner"] > [data-slot="sidebar-rail"]:hover
   ) {
   border-color: color-mix(in srgb, var(--sidebar-foreground) 34%, transparent);
+}
+
+/* The right panel's edge hovers like the sidebar's: its own border darkens. The handle's 1px line
+   was wider than the 2/3px border and spilled into the chat, so the right edge read thicker. */
+html [data-preview-panel-mode="inline"]:has(> [role="separator"]:hover) {
+  border-color: color-mix(in srgb, var(--sidebar-foreground) 34%, transparent);
+}
+html [data-preview-panel-mode="inline"] > [role="separator"] > span {
+  display: none;
 }
 
 /* Keeps the main area's layers (chat header z-20) under the sidebar (z-10): at fractional zoom
@@ -1527,6 +1575,11 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
 }
 * + [data-message-actions] {
   margin-inline-start: -4px;
+}
+/* A 1px line, not the app's 1.25px: snapped to the pixel grid on hover
+   (`snapMessageActions.ts`), it renders crisp instead of a blurred 1.25–1.5px. */
+[data-message-actions] svg.lucide :where(path, line, circle, rect, polyline, polygon, ellipse) {
+  stroke-width: 1px;
 }
 
 /* The chat header is its own band: no fill (the main area's own tint shows through, also in the
@@ -1597,6 +1650,35 @@ html[data-content-translucent] [data-chat-header]::before {
 @keyframes chat-header-separator {
   to {
     border-bottom-color: var(--separator);
+  }
+}
+
+/* The sidebar list's top edge, 2px under the Done row's hover greys, gets a hairline once a chat
+   has scrolled under it, as wide as the row greys. Rows are cut at it (no top fade). Same
+   scroll-driven trick as the chat header: no scroll, no line, and no JS. */
+[data-header-separator] {
+  timeline-scope: --sidebar-list-scroll;
+}
+[data-header-separator] > [data-slot="scroll-area-viewport"] {
+  scroll-timeline: --sidebar-list-scroll block;
+  --fade-size: 0px;
+}
+[data-header-separator]::before {
+  content: "";
+  position: absolute;
+  inset: 0 var(--sidebar-side-inset) auto;
+  z-index: 1;
+  height: var(--separator-width);
+  background-color: var(--sidebar-separator);
+  pointer-events: none;
+  opacity: 0;
+  animation: sidebar-header-separator linear both;
+  animation-timeline: --sidebar-list-scroll;
+  animation-range: 0px 8px;
+}
+@keyframes sidebar-header-separator {
+  to {
+    opacity: 1;
   }
 }
 
@@ -2090,6 +2172,8 @@ body {
   font-family: var(--font-sans);
   /* Settings › Appearance › Letter spacing; code and terminal keep their own. */
   letter-spacing: var(--text-tracking, normal);
+  /* Settings › Appearance › Text weight shifts this with every other weight. */
+  font-weight: var(--font-weight-normal, 400);
   margin: 0;
   padding: 0;
 }
@@ -2103,7 +2187,7 @@ body {
 }
 
 /* One icon line everywhere: every Lucide UI icon (Lucide's default 2 and the heavier 2.25/2.4
-   picks for small icons) and the animated morph icons draw a 1.25px line whatever their size, so
+   picks for small icons) and the animated morph icons draw one line (--icon-stroke) whatever their size, so
    12, 14 and 16px icons read as one set, a touch lighter than before. non-scaling-stroke makes the
    width CSS pixels instead of the 24-unit grid. Deliberately bold glyphs (checkbox ticks at 3)
    keep their own stroke. In the base layer so stroke-* utilities still win. */
@@ -2118,9 +2202,28 @@ body {
       svg[data-morph-icon]
     )
     :where(path, line, circle, rect, polyline, polygon, ellipse) {
-    stroke-width: 1.25px;
+    stroke-width: var(--icon-stroke, 1px);
     vector-effect: non-scaling-stroke;
   }
+}
+
+/* Icon boxes snapped to the screen's pixel grid (devicePixelGrid.ts): at fractional zooms a 13px
+   icon's lines fell between screen pixels and read fuzzy. Unlayered so it beats the size utility. */
+svg.lucide:is(.size-3, .size-icon-sm) {
+  width: var(--icon-box-12, 12px);
+  height: var(--icon-box-12, 12px);
+}
+svg.lucide.size-\[13px\] {
+  width: var(--icon-box-13, 13px);
+  height: var(--icon-box-13, 13px);
+}
+svg.lucide:is(.size-3\.5, .size-icon) {
+  width: var(--icon-box-14, 14px);
+  height: var(--icon-box-14, 14px);
+}
+svg.lucide:is(.size-4, .size-icon-lg) {
+  width: var(--icon-box-16, 16px);
+  height: var(--icon-box-16, 16px);
 }
 
 /* In the transparent window icon colours carry alpha (white 62%), and where an icon's separate
@@ -3157,7 +3260,8 @@ html[data-window-translucent] [data-preview-panel-mode="inline"] {
   );
   background-image: var(--surface-grain);
   background-size: var(--surface-grain-size);
-  border-color: var(--separator);
+  /* The left sidebar's edge: the same see-through line over the same glass, so both edges match. */
+  border-color: var(--sidebar-separator);
 }
 /* The body's grain would show through every see-through surface as a second layer. */
 html[data-window-translucent] body {
@@ -3179,15 +3283,11 @@ html.dark[data-window-translucent] [data-panel-layout-controls],
 html.dark[data-window-translucent] [data-workspace-titlebar-controls] {
   --accent: rgb(255 255 255 / 6%);
   --muted: rgb(255 255 255 / 4%);
-  --foreground: color-mix(
-    in srgb,
-    rgb(255 255 255 / 92%) var(--primary-text-strength, 100%),
-    transparent
-  );
-  --sidebar-foreground: rgb(255 255 255 / 92%);
-  /* Menu rows, icons and Settled sit close to the chat titles (about 83%). */
-  --muted-foreground: rgb(255 255 255 / 72%);
-  --sidebar-muted-foreground: rgb(255 255 255 / 72%);
+  /* Settings › Appearance › Sidebar text opacity (dark: 90%); menu rows, icons and Settled a step below. */
+  --foreground: rgb(255 255 255 / var(--sidebar-text-alpha-dark, 90%));
+  --sidebar-foreground: rgb(255 255 255 / var(--sidebar-text-alpha-dark, 90%));
+  --muted-foreground: rgb(255 255 255 / var(--sidebar-muted-text-alpha-dark, 73%));
+  --sidebar-muted-foreground: rgb(255 255 255 / var(--sidebar-muted-text-alpha-dark, 73%));
   --secondary-label: rgb(255 255 255 / 35%);
 }
 
@@ -3202,14 +3302,10 @@ html[data-window-translucent]:not(.dark) [data-panel-layout-controls],
 html[data-window-translucent]:not(.dark) [data-workspace-titlebar-controls] {
   --accent: rgb(0 0 0 / 5%);
   --muted: rgb(0 0 0 / 3%);
-  --foreground: color-mix(
-    in srgb,
-    rgb(0 0 0 / 89%) var(--primary-text-strength, 100%),
-    transparent
-  );
-  --sidebar-foreground: rgb(0 0 0 / 89%);
-  --muted-foreground: rgb(0 0 0 / 70%);
-  --sidebar-muted-foreground: rgb(0 0 0 / 70%);
+  --foreground: rgb(0 0 0 / var(--sidebar-text-alpha, 80%));
+  --sidebar-foreground: rgb(0 0 0 / var(--sidebar-text-alpha, 80%));
+  --muted-foreground: rgb(0 0 0 / var(--sidebar-muted-text-alpha, 65%));
+  --sidebar-muted-foreground: rgb(0 0 0 / var(--sidebar-muted-text-alpha, 65%));
   --secondary-label: rgb(0 0 0 / 35%);
 }
 
@@ -3254,22 +3350,181 @@ html.dark:not([data-theme-id]) [data-chat-composer-main-surface] {
    see-through glass over any desktop, where a solid line turned light. */
 :root {
   --separator-width: 0.6667px;
-  --separator: rgb(0 0 0 / 12%);
-  --separator-solid: color-mix(in srgb, black 12%, var(--background));
-  --sidebar-separator: rgb(0 0 0 / 10.6%);
+  --separator: rgb(0 0 0 / 10%);
+  --separator-solid: color-mix(in srgb, black 10%, var(--background));
+  --sidebar-separator: rgb(0 0 0 / 8.8%);
 }
 .dark {
-  --separator: rgb(255 255 255 / 15%);
-  --separator-solid: color-mix(in srgb, white 15%, var(--background));
-  --sidebar-separator: rgb(255 255 255 / 10.7%);
+  --separator: rgb(255 255 255 / 12.5%);
+  --separator-solid: color-mix(in srgb, white 12.5%, var(--background));
+  --sidebar-separator: rgb(255 255 255 / 8.9%);
 }
 
-/* Settings section tiles: a faint light edge on top and a dark hairline around, like Apple's
-   app icons. */
-[data-settings-tile] {
+/* Settings section tiles (Settings › Appearance › Settings icons). Each hue is a light, base and
+   dark shade; gradient tiles run light to dark with a faint top edge and a dark hairline, like
+   Apple's app icons. */
+[data-tile-hue="cyan"] {
+  --tile-light: var(--color-cyan-400);
+  --tile-lighter: var(--color-cyan-300);
+  --tile-base: var(--color-cyan-500);
+  --tile-dark: var(--color-cyan-600);
+}
+[data-tile-hue="zinc"] {
+  --tile-light: var(--color-zinc-400);
+  --tile-lighter: var(--color-zinc-300);
+  --tile-base: var(--color-zinc-500);
+  --tile-dark: var(--color-zinc-600);
+}
+[data-tile-hue="rose"] {
+  --tile-light: var(--color-rose-400);
+  --tile-lighter: var(--color-rose-300);
+  --tile-base: var(--color-rose-500);
+  --tile-dark: var(--color-rose-600);
+}
+[data-tile-hue="blue"] {
+  --tile-light: var(--color-blue-400);
+  --tile-lighter: var(--color-blue-300);
+  --tile-base: var(--color-blue-500);
+  --tile-dark: var(--color-blue-600);
+}
+[data-tile-hue="green"] {
+  --tile-light: var(--color-green-400);
+  --tile-lighter: var(--color-green-300);
+  --tile-base: var(--color-green-500);
+  --tile-dark: var(--color-green-600);
+}
+[data-tile-hue="orange"] {
+  --tile-light: var(--color-orange-400);
+  --tile-lighter: var(--color-orange-300);
+  --tile-base: var(--color-orange-500);
+  --tile-dark: var(--color-orange-600);
+}
+[data-tile-hue="indigo"] {
+  --tile-light: var(--color-indigo-400);
+  --tile-lighter: var(--color-indigo-300);
+  --tile-base: var(--color-indigo-500);
+  --tile-dark: var(--color-indigo-600);
+}
+[data-tile-hue="pink"] {
+  --tile-light: var(--color-pink-400);
+  --tile-lighter: var(--color-pink-300);
+  --tile-base: var(--color-pink-500);
+  --tile-dark: var(--color-pink-600);
+}
+[data-tile-hue="violet"] {
+  --tile-light: var(--color-violet-400);
+  --tile-lighter: var(--color-violet-300);
+  --tile-base: var(--color-violet-500);
+  --tile-dark: var(--color-violet-600);
+}
+[data-tile-hue="teal"] {
+  --tile-light: var(--color-teal-400);
+  --tile-lighter: var(--color-teal-300);
+  --tile-base: var(--color-teal-500);
+  --tile-dark: var(--color-teal-600);
+}
+[data-tile-hue="sky"] {
+  --tile-light: var(--color-sky-400);
+  --tile-lighter: var(--color-sky-300);
+  --tile-base: var(--color-sky-500);
+  --tile-dark: var(--color-sky-600);
+}
+[data-tile-hue="red"] {
+  --tile-light: var(--color-red-400);
+  --tile-lighter: var(--color-red-300);
+  --tile-base: var(--color-red-500);
+  --tile-dark: var(--color-red-600);
+}
+[data-tile-hue="amber"] {
+  --tile-light: var(--color-amber-400);
+  --tile-lighter: var(--color-amber-300);
+  --tile-base: var(--color-amber-500);
+  --tile-dark: var(--color-amber-600);
+}
+[data-tile-hue="purple"] {
+  --tile-light: var(--color-purple-400);
+  --tile-lighter: var(--color-purple-300);
+  --tile-base: var(--color-purple-500);
+  --tile-dark: var(--color-purple-600);
+}
+[data-tile-hue="yellow"] {
+  --tile-light: var(--color-yellow-400);
+  --tile-lighter: var(--color-yellow-300);
+  --tile-base: var(--color-yellow-500);
+  --tile-dark: var(--color-yellow-600);
+}
+[data-tile-hue="stone"] {
+  --tile-light: var(--color-stone-400);
+  --tile-lighter: var(--color-stone-300);
+  --tile-base: var(--color-stone-500);
+  --tile-dark: var(--color-stone-600);
+}
+[data-tile-hue="orange-deep"] {
+  --tile-light: var(--color-orange-500);
+  --tile-lighter: var(--color-orange-400);
+  --tile-base: var(--color-orange-600);
+  --tile-dark: var(--color-orange-700);
+}
+[data-tile-hue="blue-deep"] {
+  --tile-light: var(--color-blue-500);
+  --tile-lighter: var(--color-blue-400);
+  --tile-base: var(--color-blue-600);
+  --tile-dark: var(--color-blue-700);
+}
+[data-tile-hue="green-deep"] {
+  --tile-light: var(--color-green-500);
+  --tile-lighter: var(--color-green-400);
+  --tile-base: var(--color-green-600);
+  --tile-dark: var(--color-green-700);
+}
+[data-tile-hue="zinc-light"] {
+  --tile-light: var(--color-zinc-300);
+  --tile-lighter: var(--color-zinc-200);
+  --tile-base: var(--color-zinc-400);
+  --tile-dark: var(--color-zinc-500);
+}
+[data-settings-tile="gradient"],
+[data-settings-tile="duotone"] {
+  --tile-top: var(--tile-light);
+  --tile-bottom: var(--tile-dark);
+  color: white;
+  background-image: linear-gradient(in oklab, var(--tile-top), var(--tile-bottom));
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 25%),
     inset 0 0 0 0.5px rgb(0 0 0 / 12%);
+}
+/* One shade brighter; greys and amber/yellow keep theirs, a lighter one fades the white icon. */
+[data-settings-tile="gradient"] {
+  --tile-top: var(--tile-lighter);
+  --tile-bottom: var(--tile-base);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 15%),
+    inset 0 0 0 0.5px rgb(0 0 0 / 12%);
+}
+[data-settings-tile="gradient"]:is(
+  [data-tile-hue^="zinc"],
+  [data-tile-hue="stone"],
+  [data-tile-hue="amber"],
+  [data-tile-hue="yellow"]
+) {
+  --tile-top: var(--tile-light);
+  --tile-bottom: var(--tile-dark);
+}
+[data-settings-tile="duotone"] svg * {
+  fill: rgb(255 255 255 / 32%);
+}
+[data-settings-tile="flat"] {
+  color: white;
+  background-color: var(--tile-base);
+}
+[data-settings-tile="tint"] {
+  color: var(--tile-dark);
+  background-color: color-mix(in oklab, var(--tile-base) 14%, transparent);
+  box-shadow: inset 0 0 0 0.5px color-mix(in oklab, var(--tile-base) 25%, transparent);
+}
+.dark [data-settings-tile="tint"] {
+  color: var(--tile-light);
+  background-color: color-mix(in oklab, var(--tile-base) 20%, transparent);
 }
 
 /* With no history to go to, the arrows step back behind the sidebar icons instead of matching them. */
@@ -3340,6 +3595,50 @@ html[data-content-translucent] .messages-timeline-under-header {
 .timeline-scrollbar[data-dragging] .timeline-scrollbar-thumb {
   width: 7px;
   background: var(--app-scrollbar-thumb-hover);
+}
+
+/* The prompt field draws the same pill instead of macOS's overlay bar, which grows a track on
+   hover. It sits in the gutter right of the text and stops above the send button. */
+.composer-tiptap {
+  scrollbar-width: none;
+}
+.timeline-scrollbar[data-variant="composer"] {
+  top: 0;
+  right: -12px;
+  bottom: 40px;
+  width: 8px;
+}
+.timeline-scrollbar[data-variant="composer"] .timeline-scrollbar-thumb {
+  width: 4px;
+}
+.timeline-scrollbar[data-variant="composer"]:hover .timeline-scrollbar-thumb,
+.timeline-scrollbar[data-variant="composer"][data-dragging] .timeline-scrollbar-thumb {
+  width: 6px;
+}
+
+/* Attachments above the prompt: once the prompt has scrolled, a hairline marks where its text is
+   cut, like the sidebar's Done row. Scroll-driven, so no scroll room means no line. */
+[data-chat-composer-stack] {
+  timeline-scope: --composer-prompt-scroll;
+}
+[data-chat-composer-stack] .composer-tiptap {
+  scroll-timeline: --composer-prompt-scroll block;
+}
+[data-chat-composer-attachments] ~ [data-chat-composer-input-row] {
+  position: relative;
+}
+[data-chat-composer-attachments] ~ [data-chat-composer-input-row]::before {
+  content: "";
+  position: absolute;
+  inset: 0 var(--composer-text-end, 1rem) auto var(--composer-text-start, 1rem);
+  z-index: 1;
+  height: var(--separator-width);
+  background-color: var(--separator);
+  pointer-events: none;
+  opacity: 0;
+  animation: sidebar-header-separator linear both;
+  animation-timeline: --composer-prompt-scroll;
+  animation-range: 0px 8px;
 }
 
 /* The conversation scrolls on under the top bar, which blurs it (`[data-chat-header]`); with the
@@ -3570,4 +3869,43 @@ html.dark[data-window-translucent] [data-slot="sidebar-inset"] {
 
 .messages-timeline-scroll:focus-visible {
   outline: none;
+}
+
+/* Settings › Appearance › Colors: the left sidebar, main area and right panel each take their own
+   colour per appearance (appearanceLayout.ts lists the set ones in data-surface-colors). In the
+   transparent window the same colour becomes that surface's tint. */
+html[data-surface-colors~="sidebar-light"]:not(.dark),
+html[data-surface-colors~="sidebar-light"]:not(.dark) [data-app-sidebar] {
+  --sidebar: var(--user-sidebar-light);
+}
+html[data-surface-colors~="sidebar-dark"].dark,
+html[data-surface-colors~="sidebar-dark"].dark [data-app-sidebar] {
+  --sidebar: var(--user-sidebar-dark);
+}
+html[data-surface-colors~="sidebar-dark"].dark[data-window-translucent]
+  [data-slot="sidebar-container"] {
+  --translucent-sidebar-tint: var(--user-sidebar-dark);
+}
+html[data-surface-colors~="main-light"]:not(.dark) {
+  --background: var(--user-main-light);
+}
+html[data-surface-colors~="main-dark"].dark {
+  --background: var(--user-main-dark);
+}
+html[data-surface-colors~="panel-light"]:not(.dark):not([data-window-translucent])
+  [data-preview-panel-mode] {
+  --background: var(--user-panel-light);
+  background-color: var(--user-panel-light);
+}
+html[data-surface-colors~="panel-dark"].dark:not([data-window-translucent])
+  [data-preview-panel-mode] {
+  --background: var(--user-panel-dark);
+  background-color: var(--user-panel-dark);
+}
+html[data-surface-colors~="panel-light"]:not(.dark)[data-window-translucent]
+  [data-slot="sidebar-inset"] {
+  --translucent-panel-tint: var(--user-panel-light);
+}
+html[data-surface-colors~="panel-dark"].dark[data-window-translucent] [data-slot="sidebar-inset"] {
+  --translucent-panel-tint: var(--user-panel-dark);
 }

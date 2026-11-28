@@ -630,7 +630,7 @@ function ProcessTable({
               <th className="px-3 py-2 text-right font-semibold">
                 <T>PID</T>
               </th>
-              <th className="px-2 py-2 text-right font-semibold sm:pr-4">
+              <th className="px-2 py-2 text-right font-semibold">
                 <T>Kill</T>
               </th>
             </tr>
@@ -684,7 +684,7 @@ function ProcessTable({
                 <td className="px-3 py-2 text-right font-mono tabular-nums text-muted-foreground">
                   {process.identity.pid}
                 </td>
-                <td className="px-2 py-2 text-right sm:pr-4">
+                <td className="px-2 py-2 text-right">
                   <ProcessActions
                     process={process}
                     canMaintainEnvironment={canMaintainEnvironment}

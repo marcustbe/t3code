@@ -37,6 +37,13 @@ export const clerkAppearance = {
     headerTitle: "text-xl font-semibold",
     headerSubtitle: "text-sm text-muted-foreground",
     buttonArrowIcon: "hidden",
+    // Account page sections read like Settings groups: the title above a grey group, no dividers.
+    profilePage: "gap-6",
+    // Clerk puts the content first in the DOM and reverses the row, so reverse the column too.
+    profileSection: "flex-col-reverse justify-end gap-1.5 border-0 py-0",
+    profileSectionHeader: "mt-0 w-auto basis-auto px-3",
+    profileSectionTitleText: "text-sm font-semibold text-foreground",
+    profileSectionContent: "rounded-xl bg-foreground/[5%] px-3 py-2",
     formFieldErrorText: { color: "var(--error-foreground)" },
     formFieldWarningText: { color: "var(--warning-foreground)" },
     formFieldSuccessText: { color: "var(--success-foreground)" },

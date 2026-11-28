@@ -45,6 +45,7 @@ import {
   ChevronLeft,
   ChevronRight,
   FileDiff,
+  FileText,
   Files,
   Globe2,
   MessagesSquare,
@@ -151,6 +152,8 @@ export interface RightPanelTabsProps {
   onAddDevice: () => void;
   /** Absent where side chats are not offered. */
   onAddSideChat?: (() => void) | undefined;
+  /** Absent where Ghost docs are not offered. */
+  onAddDocs?: (() => void) | undefined;
   browserAvailable: boolean;
   terminalAvailable: boolean;
   diffAvailable: boolean;
@@ -161,6 +164,8 @@ export interface RightPanelTabsProps {
   sideChatAvailable?: boolean;
   /** Overrides the default reason while side chats are available but cannot start. */
   sideChatDisabledReason?: string | null;
+  /** Lists only the surfaces this page offers (Routines: docs), not the thread ones greyed out. */
+  hideUnavailableSurfaces?: boolean;
   pullRequestStatusSeeds?: Readonly<Record<string, PullRequestTabStatusSeed>>;
   children: ReactNode;
 }
@@ -335,6 +340,8 @@ function RightPanelEmptyState(props: {
   onAddDevice: () => void;
   /** Absent where side chats are not offered. */
   onAddSideChat?: (() => void) | undefined;
+  /** Absent where Ghost docs are not offered. */
+  onAddDocs?: (() => void) | undefined;
   browserAvailable: boolean;
   terminalAvailable: boolean;
   diffAvailable: boolean;
@@ -344,12 +351,13 @@ function RightPanelEmptyState(props: {
   deviceAvailable: boolean;
   sideChatAvailable: boolean;
   sideChatDisabledReason: string | null;
+  hideUnavailable: boolean;
 }) {
   const gt = useGT();
   const messages = useMessages();
   const [highlight, setHighlight] = useState(-1);
 
-  const actions = [
+  const allActions = [
     {
       label: msg("Browser"),
       icon: Globe2,
@@ -421,9 +429,25 @@ function RightPanelEmptyState(props: {
           },
         ]
       : []),
+    ...(props.onAddDocs
+      ? [
+          {
+            label: msg("Docs"),
+            description: msg("Write a Markdown doc with Ghost."),
+            icon: FileText,
+            shortcut: "O",
+            available: true,
+            disabledReason: "",
+            onClick: props.onAddDocs,
+          },
+        ]
+      : []),
   ] as const;
+  const actions = props.hideUnavailable
+    ? allActions.filter((action) => action.available)
+    : allActions;
 
-  type SurfaceAction = (typeof actions)[number];
+  type SurfaceAction = (typeof allActions)[number];
 
   const availableActions = actions.filter((action) => action.available);
   const highlightIndex =
@@ -517,8 +541,9 @@ function RightPanelEmptyState(props: {
                   type="button"
                   onClick={action.onClick}
                   className={cn(
-                    "flex h-8 w-full cursor-pointer items-center gap-2.5 rounded-(--control-radius) px-2.5 text-left text-sm transition-colors group-hover:bg-accent/60",
-                    isHighlighted(action) && "bg-accent/60",
+                    // The left sidebar's row grey: a faint darkening, never the pale accent.
+                    "flex h-8 w-full cursor-pointer items-center gap-2.5 rounded-(--control-radius) px-2.5 text-left text-sm group-hover:bg-sidebar-row-hover",
+                    isHighlighted(action) && "bg-sidebar-row-hover",
                   )}
                 >
                   {actionIcon(action, "size-4")}
@@ -583,6 +608,10 @@ function RightPanelEmptyState(props: {
   );
 }
 
+function docTitleFromId(docId: string): string {
+  return (docId.split("/").pop() ?? docId).replace(/\.md$/i, "");
+}
+
 function surfaceTitle(
   surface: RightPanelSurface,
   sessions: Readonly<Record<string, PreviewSessionSnapshot>>,
@@ -614,6 +643,10 @@ function surfaceTitle(
       return surface.title ?? surface.target?.name ?? resolve(msg("Device"));
     case "side-chat":
       return resolve(msg("Side chat"));
+    case "docs":
+      return resolve(msg("Docs"));
+    case "doc":
+      return docTitleFromId(surface.docId);
     case "preview": {
       const snapshot = surface.resourceId ? sessions[surface.resourceId] : null;
       if (!snapshot || snapshot.navStatus._tag === "Idle") return resolve(msg("Browser"));
@@ -706,6 +739,9 @@ function SurfaceIcon({
       return <IssueSurfaceIcon surface={surface} environmentId={environmentId} />;
     case "side-chat":
       return <SideChatTabIcon environmentId={environmentId} threadId={surface.threadId} />;
+    case "docs":
+    case "doc":
+      return <FileText className="size-3 shrink-0" />;
     case "device":
       return surface.target?.platform === "ios" ? (
         <AppleIcon className="size-3 shrink-0" />
@@ -969,22 +1005,24 @@ function RightPanelTab(
   const sideChatState = sideChatTabState(sideChatShell);
   const content = (
     <>
-      <PanelTabCloseButton label={gt("Close {title}", { title })} onClick={() => onClose(surface)}>
-        <SurfaceIcon
-          surface={surface}
-          previewUrl={props.previewUrl}
-          previewCapturedUrl={props.previewCapturedUrl}
-          theme={props.theme}
-          environmentId={props.environmentId}
-          pullRequestStatusSeed={props.pullRequestStatusSeed}
-        />
-        {props.pending ? (
-          <span
-            className="absolute -right-0.5 -bottom-0.5 size-1.5 rounded-full bg-current"
-            aria-hidden
+      <span className="flex size-4 shrink-0 items-center justify-center">
+        <span className="relative flex size-3 items-center justify-center">
+          <SurfaceIcon
+            surface={surface}
+            previewUrl={props.previewUrl}
+            previewCapturedUrl={props.previewCapturedUrl}
+            theme={props.theme}
+            environmentId={props.environmentId}
+            pullRequestStatusSeed={props.pullRequestStatusSeed}
           />
-        ) : null}
-      </PanelTabCloseButton>
+          {props.pending ? (
+            <span
+              className="absolute -right-0.5 -bottom-0.5 size-1.5 rounded-full bg-current"
+              aria-hidden
+            />
+          ) : null}
+        </span>
+      </span>
       {audio === "none" || !audioRuntimeTabId ? null : (
         <Tooltip>
           <TooltipTrigger
@@ -1072,6 +1110,10 @@ function RightPanelTab(
           </TooltipPopup>
         </Tooltip>
       )}
+      <PanelTabCloseButton
+        label={gt("Close {title}", { title })}
+        onClick={() => onClose(surface)}
+      />
     </>
   );
   return (
@@ -1085,7 +1127,7 @@ function RightPanelTab(
       ref={setNodeRef}
       style={{ transform: CSS.Translate.toString(transform), transition }}
       className={cn(
-        "cursor-pointer group/tab flex h-6 max-w-36 shrink-0 items-center gap-0.5 rounded-md pr-2 pl-1.5 text-xs",
+        "cursor-pointer group/tab flex h-6 max-w-36 shrink-0 items-center gap-0.5 rounded-md pr-1 pl-1 text-xs",
         props.ownsDesktopTitleBar && "[-webkit-app-region:no-drag]",
         // The sidebar's see-through row grey, not the solid accent, which read as a pale block on
         // the translucent panel.
@@ -1240,10 +1282,26 @@ export function RightPanelTabs(props: RightPanelTabsProps) {
           },
         ]
       : []),
+    ...(props.onAddDocs
+      ? [
+          {
+            label: msg("Docs"),
+            description: msg("Write a Markdown doc with Ghost."),
+            icon: FileText,
+            shortcut: "O",
+            available: true,
+            disabledReason: "",
+            onClick: props.onAddDocs,
+          },
+        ]
+      : []),
   ] as const;
+  const offeredSurfaceActions = props.hideUnavailableSurfaces
+    ? addSurfaceActions.filter((action) => action.available)
+    : addSurfaceActions;
 
   const handleAddSurfaceMenuKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
-    const action = surfaceShortcutActionForKey(addSurfaceActions, event.nativeEvent);
+    const action = surfaceShortcutActionForKey(offeredSurfaceActions, event.nativeEvent);
     if (!action) return;
     event.preventDefault();
     event.stopPropagation();
@@ -1439,6 +1497,10 @@ export function RightPanelTabs(props: RightPanelTabsProps) {
           props.mode === "inline" && props.maximized && COLLAPSED_SIDEBAR_TITLEBAR_INSET_CLASS,
         )}
         data-right-panel-tabbar
+        // Docs read as paper from the tabs down, so the strip takes the sheet's solid colour.
+        data-doc-sheet={
+          focusedSurface?.kind === "docs" || focusedSurface?.kind === "doc" ? "" : undefined
+        }
       >
         <ScrollArea
           radius="none"
@@ -1518,7 +1580,7 @@ export function RightPanelTabs(props: RightPanelTabsProps) {
                   sideOffset={6}
                   onKeyDownCapture={handleAddSurfaceMenuKeyDown}
                 >
-                  {addSurfaceActions.map((action) => {
+                  {offeredSurfaceActions.map((action) => {
                     const Icon = action.icon;
                     if (action.label === "Browser" && action.available) {
                       return (
@@ -1645,6 +1707,7 @@ export function RightPanelTabs(props: RightPanelTabsProps) {
             onAddPullRequests={props.onAddPullRequests}
             onAddDevice={props.onAddDevice}
             onAddSideChat={props.onAddSideChat}
+            onAddDocs={props.onAddDocs}
             browserAvailable={props.browserAvailable}
             terminalAvailable={props.terminalAvailable}
             diffAvailable={props.diffAvailable}
@@ -1654,6 +1717,7 @@ export function RightPanelTabs(props: RightPanelTabsProps) {
             deviceAvailable={props.deviceAvailable}
             sideChatAvailable={props.sideChatAvailable === true}
             sideChatDisabledReason={props.sideChatDisabledReason ?? null}
+            hideUnavailable={props.hideUnavailableSurfaces === true}
           />
         ) : (
           props.children

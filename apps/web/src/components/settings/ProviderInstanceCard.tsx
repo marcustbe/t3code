@@ -1175,7 +1175,7 @@ export function ProviderInstanceCard({
       <div
         data-slot="settings-row"
         className={cn(
-          "group relative flex min-h-18 items-center gap-3 px-3 py-3 transition-colors sm:px-4",
+          "group relative flex min-h-18 items-center gap-3 px-3 py-3 transition-colors",
           selected ? "bg-foreground/[0.06]" : "hover:bg-muted/25",
         )}
       >
@@ -1486,7 +1486,7 @@ export function ProviderInstanceCard({
 
       {driverOption !== undefined ? (
         <SettingsSection title={gt("Models")}>
-          <div className="px-3 py-3 sm:px-4">
+          <div className="px-3 py-3">
             <p className="mb-3 text-xs text-muted-foreground">
               <T>
                 Model preferences and custom models are saved on the selected environment and shared

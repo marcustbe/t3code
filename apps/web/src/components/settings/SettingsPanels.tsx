@@ -141,6 +141,15 @@ const EDGE_PADDING_KEYS = [
   "browserBottomPadding",
 ] as const;
 
+const SURFACE_COLOR_KEYS = [
+  "sidebarColor",
+  "sidebarColorDark",
+  "mainAreaColor",
+  "mainAreaColorDark",
+  "rightPanelColor",
+  "rightPanelColorDark",
+] as const;
+
 const RESPONSE_STREAMING_MODE_LABELS: Record<ResponseStreamingMode, string> = {
   turn: msg("Wait for the full response"),
   paragraph: msg("Show finished paragraphs"),
@@ -517,6 +526,9 @@ export function useSettingsRestore(onRestored?: () => void) {
     ...(settings.windowBlurRadius !== DEFAULT_UNIFIED_SETTINGS.windowBlurRadius
       ? [gt("Background blur")]
       : []),
+    ...(settings.windowMaterial !== DEFAULT_UNIFIED_SETTINGS.windowMaterial
+      ? [gt("Window background")]
+      : []),
     ...(settings.backgroundGrain !== DEFAULT_UNIFIED_SETTINGS.backgroundGrain
       ? [gt("Background grain")]
       : []),
@@ -524,15 +536,25 @@ export function useSettingsRestore(onRestored?: () => void) {
     ...(settings.topBarOpacity !== DEFAULT_UNIFIED_SETTINGS.topBarOpacity
       ? [gt("Top bar opacity")]
       : []),
+    ...(settings.sidebarTextOpacity !== DEFAULT_UNIFIED_SETTINGS.sidebarTextOpacity
+      ? [gt("Sidebar text opacity (light)")]
+      : []),
+    ...(settings.sidebarTextOpacityDark !== DEFAULT_UNIFIED_SETTINGS.sidebarTextOpacityDark
+      ? [gt("Sidebar text opacity (dark)")]
+      : []),
     ...(settings.primaryTextStrength !== DEFAULT_UNIFIED_SETTINGS.primaryTextStrength
       ? [gt("Text strength")]
       : []),
     ...(settings.letterSpacing !== DEFAULT_UNIFIED_SETTINGS.letterSpacing
       ? [gt("Letter spacing")]
       : []),
+    ...(settings.fontWeightInterface !== DEFAULT_UNIFIED_SETTINGS.fontWeightInterface ? [gt("Text weight")] : []),
     ...(settings.messageBubbleColor !== DEFAULT_UNIFIED_SETTINGS.messageBubbleColor ||
     settings.messageBubbleColorDark !== DEFAULT_UNIFIED_SETTINGS.messageBubbleColorDark
       ? [gt("Message colour")]
+      : []),
+    ...(SURFACE_COLOR_KEYS.some((key) => settings[key] !== DEFAULT_UNIFIED_SETTINGS[key])
+      ? [gt("Colors")]
       : []),
     ...(settings.messageBubbleOpacity !== DEFAULT_UNIFIED_SETTINGS.messageBubbleOpacity
       ? [gt("Message opacity")]
@@ -776,13 +798,23 @@ export function useSettingsRestore(onRestored?: () => void) {
       panelSurfaceOpacity: DEFAULT_UNIFIED_SETTINGS.panelSurfaceOpacity,
       chatScrollsBehindComposer: DEFAULT_UNIFIED_SETTINGS.chatScrollsBehindComposer,
       windowBlurRadius: DEFAULT_UNIFIED_SETTINGS.windowBlurRadius,
+      windowMaterial: DEFAULT_UNIFIED_SETTINGS.windowMaterial,
       backgroundGrain: DEFAULT_UNIFIED_SETTINGS.backgroundGrain,
       topBarBlur: DEFAULT_UNIFIED_SETTINGS.topBarBlur,
       topBarOpacity: DEFAULT_UNIFIED_SETTINGS.topBarOpacity,
       primaryTextStrength: DEFAULT_UNIFIED_SETTINGS.primaryTextStrength,
+      sidebarTextOpacity: DEFAULT_UNIFIED_SETTINGS.sidebarTextOpacity,
+      sidebarTextOpacityDark: DEFAULT_UNIFIED_SETTINGS.sidebarTextOpacityDark,
       messageBubbleColor: DEFAULT_UNIFIED_SETTINGS.messageBubbleColor,
       messageBubbleColorDark: DEFAULT_UNIFIED_SETTINGS.messageBubbleColorDark,
+      sidebarColor: DEFAULT_UNIFIED_SETTINGS.sidebarColor,
+      sidebarColorDark: DEFAULT_UNIFIED_SETTINGS.sidebarColorDark,
+      mainAreaColor: DEFAULT_UNIFIED_SETTINGS.mainAreaColor,
+      mainAreaColorDark: DEFAULT_UNIFIED_SETTINGS.mainAreaColorDark,
+      rightPanelColor: DEFAULT_UNIFIED_SETTINGS.rightPanelColor,
+      rightPanelColorDark: DEFAULT_UNIFIED_SETTINGS.rightPanelColorDark,
       letterSpacing: DEFAULT_UNIFIED_SETTINGS.letterSpacing,
+      fontWeightInterface: DEFAULT_UNIFIED_SETTINGS.fontWeightInterface,
       messageBubbleOpacity: DEFAULT_UNIFIED_SETTINGS.messageBubbleOpacity,
       composerPromptLayout: DEFAULT_UNIFIED_SETTINGS.composerPromptLayout,
       sidebarSidePadding: DEFAULT_UNIFIED_SETTINGS.sidebarSidePadding,

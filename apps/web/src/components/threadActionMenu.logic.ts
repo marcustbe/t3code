@@ -48,7 +48,7 @@ export interface ThreadActionMenuState {
   readonly isSnoozed: boolean;
   readonly canSnoozeNow: boolean;
   readonly isRegeneratingTitle: boolean;
-  /** A thread with a finished run can be forked into a new conversation. */
+  /** A thread with a run can be forked; while it runs, through its latest finished reply. */
   readonly canFork?: boolean;
   /** Archive rejects attached providers, so disable it while running. */
   readonly isRunning: boolean;

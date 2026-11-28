@@ -676,10 +676,7 @@ function ScheduledTaskEnvironmentList({
           <Tooltip key={label}>
             <TooltipTrigger
               render={
-                <p
-                  className="truncate px-3 py-2.5 text-xs text-muted-foreground sm:px-4"
-                  role="status"
-                />
+                <p className="truncate px-3 py-2.5 text-xs text-muted-foreground" role="status" />
               }
             >
               {summary}

@@ -33,7 +33,7 @@ import {
   timelineTurnFoldRunIdsByEntryId,
   liveAnswerPreview,
   deriveMessagesTimelineRowsWithState,
-  isTimelineMinimapTurnVisible,
+  resolveTimelineMinimapReadingTurn,
   resolveAssistantMessageCopyState,
   resolveFinishedReplyStartIndex,
   type MessagesTimelineRow,
@@ -5218,14 +5218,45 @@ describe("subagent continued by a later turn", () => {
   });
 });
 
-describe("isTimelineMinimapTurnVisible", () => {
-  it("keeps a turn lit while only its reply is on screen", () => {
-    // Turn rows 10..499, viewport inside the reply.
-    expect(isTimelineMinimapTurnVisible(10, 500, 200, 210)).toBe(true);
-    expect(isTimelineMinimapTurnVisible(500, undefined, 600, 610)).toBe(true);
-    expect(isTimelineMinimapTurnVisible(500, undefined, 200, 210)).toBe(false);
-    expect(isTimelineMinimapTurnVisible(10, 500, 500, 510)).toBe(false);
-    expect(isTimelineMinimapTurnVisible(10, 500, null, null)).toBe(false);
+describe("resolveTimelineMinimapReadingTurn", () => {
+  // Ten rows of 100px; turns start at rows 0, 3 and 8.
+  const base = {
+    turnRowIndices: [0, 3, 8],
+    rowCount: 10,
+    startBuffered: 0,
+    endBuffered: 9,
+    positionAtIndex: (index: number) => index * 100,
+    sizeAtIndex: () => 100,
+  };
+
+  it("lights only the turn covering most of the screen", () => {
+    // 250..650: turn 0 has 50px, turn 1 has 350px.
+    expect(resolveTimelineMinimapReadingTurn({ ...base, readTop: 250, readBottom: 650 })).toBe(1);
+    // 0..350: turn 0 has 300px, turn 1 has 50px.
+    expect(resolveTimelineMinimapReadingTurn({ ...base, readTop: 0, readBottom: 350 })).toBe(0);
+  });
+
+  it("keeps a long reply's turn lit while only the reply is on screen", () => {
+    expect(resolveTimelineMinimapReadingTurn({ ...base, readTop: 450, readBottom: 750 })).toBe(1);
+  });
+
+  it("counts the space below the last row toward the last turn", () => {
+    // Rows 8..9 (turn 2) fill 800..1000, then 400px of end space; turn 1 has 100px.
+    expect(resolveTimelineMinimapReadingTurn({ ...base, readTop: 700, readBottom: 1400 })).toBe(2);
+  });
+
+  it("returns null without a measured range", () => {
+    expect(
+      resolveTimelineMinimapReadingTurn({
+        ...base,
+        startBuffered: null,
+        readTop: 0,
+        readBottom: 400,
+      }),
+    ).toBeNull();
+    expect(
+      resolveTimelineMinimapReadingTurn({ ...base, readTop: 400, readBottom: 400 }),
+    ).toBeNull();
   });
 });
 

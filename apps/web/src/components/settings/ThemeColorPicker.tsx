@@ -73,7 +73,7 @@ function themeRgbValue(hex: string) {
 // (which can regenerate a whole guided palette) is batched to one call per
 // animation frame. The popover flushes it on close, the drag surfaces on
 // release, and the picker on unmount, so the final frame is never lost.
-function createFrameCommitter() {
+export function createFrameCommitter() {
   let pending: { readonly color: string; readonly commit: (color: string) => void } | null = null;
   let frame: number | null = null;
   const flush = () => {

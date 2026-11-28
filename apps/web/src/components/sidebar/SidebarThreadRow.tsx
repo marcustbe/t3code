@@ -1097,14 +1097,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
         showTimestamps && (variant !== "card" || projectIconOnly) ? "-me-1" : "-me-2.5",
         isRegeneratingTitle
           ? "relative line-fade-end text-muted-foreground"
-          : variant !== "slim"
-            ? cn(
-                "line-fade-end",
-                status === "failed" && !isUnread && !isWoke
-                  ? "text-foreground/95"
-                  : "text-foreground",
-              )
-            : "line-fade-end text-foreground",
+          : "line-fade-end text-foreground",
       )}
       dir={textDirection(thread.title)}
       onWheel={scrollTitleSideways}
@@ -1174,7 +1167,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
               type="button"
               aria-label={gt("Unpin thread")}
               onClick={handleUnpinClick}
-              className="group/unpin inline-flex cursor-pointer items-center rounded-sm text-muted-foreground/65 outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+              className="group/unpin inline-flex cursor-pointer items-center rounded-sm text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
             />
           }
         >
@@ -1195,7 +1188,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
       <PinIcon
         aria-label={gt("Pinned")}
         role="img"
-        className="size-3 shrink-0 text-muted-foreground/65"
+        className="size-3 shrink-0 text-muted-foreground"
       />
     )
   ) : null;
@@ -1232,7 +1225,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
         className="pointer-events-none ml-auto inline-flex shrink-0 items-center gap-1"
       >
         {isRemote && !showsScratchMachine ? (
-          <span className="inline-flex shrink-0 items-center text-sidebar-muted-foreground/70">
+          <span className="inline-flex shrink-0 items-center text-sidebar-muted-foreground">
             <EnvironmentMachineIcon
               aria-hidden
               kind={props.environmentMachine}

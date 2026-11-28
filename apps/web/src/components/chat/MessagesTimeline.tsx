@@ -7,6 +7,7 @@ import { AudioPreviewUnmountContext } from "../files/AudioPreview";
 import { CompanionGhost } from "../ghost/GhostGlyph";
 import { ThreadFindTimelineContext } from "./ThreadFindProvider";
 import { TimelineScrollbar } from "./TimelineScrollbar";
+import { snapMessageActionsToPixels } from "./snapMessageActions";
 import { MarkdownFindContext } from "./markdownFindContext";
 import { useChatCanvas } from "./ChatCanvasContext";
 import { WorkLogBlock } from "./WorkLog";
@@ -85,9 +86,7 @@ import {
   resolveFinishedReplyStartIndex,
   resolveTimelineIsAtEnd,
   resolveTimelineMinimapHasPersistentGutter,
-  resolveTimelineMinimapCurrentIndex,
-  isTimelineMinimapTurnVisible,
-  resolveTimelineMinimapVisibleRange,
+  resolveTimelineMinimapReadingTurn,
   resolveTimelineMinimapHitStripWidth,
   TIMELINE_MINIMAP_TARGET_OFFSET,
   timelineTurnFoldRunIdsByEntryId,
@@ -942,34 +941,33 @@ const ConversationTimeline = memo(function ConversationTimeline({
           viewport.getBoundingClientRect().top -
           firstBufferedRow.getBoundingClientRect().top
         : state.scroll;
-    const visibleRange = resolveTimelineMinimapVisibleRange({ ...state, scroll });
+    // Only the part of the viewport he can read: rows also scroll under the chat header and the
+    // composer overlay.
+    const viewportRect = viewport?.getBoundingClientRect();
+    const headerRect = viewport
+      ?.closest("[data-chat-column]")
+      ?.querySelector("[data-chat-header]")
+      ?.getBoundingClientRect();
+    const headerInset =
+      viewportRect && headerRect
+        ? Math.max(0, Math.min(state.scrollLength, headerRect.bottom - viewportRect.top))
+        : 0;
+    // One lit strip: the turn (his message and its reply) covering most of what he reads.
+    const nextCurrentIndex = resolveTimelineMinimapReadingTurn({
+      ...state,
+      turnRowIndices: minimapRowIndices,
+      rowCount: rows.length,
+      readTop: scroll + headerInset,
+      readBottom: scroll + state.scrollLength - Math.max(0, contentInsetEndAdjustment),
+    });
     for (const [index, item] of minimapItems.entries()) {
       const strip = minimapStripMap.get(item.id);
-      const inView = isTimelineMinimapTurnVisible(
-        item.rowIndex,
-        minimapItems[index + 1]?.rowIndex,
-        visibleRange.start,
-        visibleRange.end,
-      );
-      const next = inView ? "true" : "false";
+      const next = index === nextCurrentIndex ? "true" : "false";
       // Avoid dirtying style state on every scroll tick for unchanged strips.
       if (strip && strip.dataset.inView !== next) {
         strip.dataset.inView = next;
       }
     }
-    // Ignore rows ending within the offset minimap navigation leaves above its target, or
-    // Next turn keeps retargeting the same row. 1px absorbs device-pixel scroll rounding.
-    const currentInset = TIMELINE_MINIMAP_TARGET_OFFSET + 1;
-    const currentRange = resolveTimelineMinimapVisibleRange({
-      ...state,
-      scroll: scroll + currentInset,
-      scrollLength: state.scrollLength - currentInset,
-    });
-    const nextCurrentIndex = resolveTimelineMinimapCurrentIndex({
-      visibleStart: currentRange.start,
-      visibleEnd: currentRange.end,
-      rowIndices: minimapRowIndices,
-    });
     setMinimapCurrentIndex((current) =>
       current === nextCurrentIndex ? current : nextCurrentIndex,
     );
@@ -1569,11 +1567,11 @@ function TimelineHistoryControl(props: MessagesTimelineHistoryControls) {
             onClick={() => props.onLoadEarlier()}
             className="flex w-full cursor-pointer items-center gap-3 py-1.5 text-muted-foreground text-xs hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-default"
           >
-            <span aria-hidden="true" className="h-px flex-1 bg-border/70" />
+            <span aria-hidden="true" className="h-(--separator-width) flex-1 bg-border/70" />
             <span className="shrink-0">
               {props.loading ? gt("Loading earlier turns…") : gt("Load earlier turns")}
             </span>
-            <span aria-hidden="true" className="h-px flex-1 bg-border/70" />
+            <span aria-hidden="true" className="h-(--separator-width) flex-1 bg-border/70" />
           </button>
         ) : null}
         {props.error !== null ? (
@@ -1694,6 +1692,11 @@ const TimelineRowContent = memo(function TimelineRowContent({ row }: { row: Time
         row.kind === "message" || row.kind === "assistant-meta" ? row.message.id : undefined
       }
       data-message-role={row.kind === "message" ? row.message.role : undefined}
+      onPointerEnter={
+        row.kind === "message" || row.kind === "assistant-meta"
+          ? (event) => snapMessageActionsToPixels(event.currentTarget)
+          : undefined
+      }
     >
       {isWorkLogRow ? (
         <WorkLogBlock
@@ -1814,7 +1817,7 @@ function ContextCompactionTimelineRow({
         row.failed ? "text-destructive" : "text-muted-foreground",
       )}
     >
-      <span className={cn("h-px flex-1", row.failed ? "bg-destructive/30" : "bg-border/70")} />
+      <span className={cn("h-(--separator-width) flex-1", row.failed ? "bg-destructive/30" : "bg-border/70")} />
       <span
         ref={row.active ? observeVisibleAnimation : undefined}
         className="relative min-w-0 overflow-hidden"
@@ -1822,7 +1825,7 @@ function ContextCompactionTimelineRow({
         {content}
         {row.active ? <ActivityShimmerOverlay>{content}</ActivityShimmerOverlay> : null}
       </span>
-      <span className={cn("h-px flex-1", row.failed ? "bg-destructive/30" : "bg-border/70")} />
+      <span className={cn("h-(--separator-width) flex-1", row.failed ? "bg-destructive/30" : "bg-border/70")} />
     </div>
   );
 }
@@ -1891,7 +1894,7 @@ function TurnFoldTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "turn-
   );
 
   return (
-    <div className="group/timeline-row border-b border-border/60 pb-2 pe-0.5 pt-1">
+    <div className="group/timeline-row border-b border-b-(length:--separator-width) border-border/60 pb-2 pe-0.5 pt-1">
       <div className="relative flex items-center gap-1">
         {row.companion ? <CompanionGhost className="ms-1 size-5 shrink-0" /> : null}
         <button

@@ -215,6 +215,8 @@
   "c712fec8d9dc6dd6": "{count, plural, other {リンクされた Issue を {count} 回確認しようとしました}}",
   "537feee59d775e17": "{count, plural, other {{count} 件の HTML ページをプレビューしました}}",
   "4b45ac8cb8df04a4": "{count, plural, other {{count} 件の HTML ページをプレビューしようとしました}}",
+  "6144bd7c180e09a1": "{count, plural, other {{count} 件のドキュメントを開きました}}",
+  "faee85ac83848af4": "{count, plural, other {{count} 件のドキュメントを開こうとしました}}",
   "a6f62fca5dd25455": "{count, plural, other {{count} 件の HTML ページをレンダリングしました}}",
   "3280d45703154eb4": "{count, plural, other {{count} 件の HTML ページをレンダリングしようとしました}}",
   "898770cae17df8d2": "{count, plural, other {{count} 件のメッセージを送信しました}}",

@@ -41,6 +41,8 @@ export interface ServerDerivedPaths {
   readonly keybindingsConfigPath: string;
   readonly settingsPath: string;
   readonly environmentThemesDir: string;
+  /** Ghost docs: Markdown files the user and agents edit together. */
+  readonly docsDir: string;
   readonly providerStatusCacheDir: string;
   readonly worktreesDir: string;
   readonly worktreeCheckoutCacheDir: string;
@@ -159,6 +161,7 @@ export const deriveServerPaths = Effect.fn(function* (
     keybindingsConfigPath: join(stateDir, "keybindings.json"),
     settingsPath: join(stateDir, "settings.json"),
     environmentThemesDir: join(stateDir, "themes"),
+    docsDir: join(stateDir, "docs"),
     providerStatusCacheDir,
     worktreesDir: join(baseDir, "worktrees"),
     worktreeCheckoutCacheDir: join(providerStatusCacheDir, "worktree-checkouts"),

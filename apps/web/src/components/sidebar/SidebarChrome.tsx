@@ -299,7 +299,15 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
             isActive={settingsOpen}
             onClick={handleSettingsClick}
           />
-          <SidebarUpdatePill />
+          <SidebarUtilityItem
+            // 4px in toward Settings, the slot the update button had: the menu's 4px gap plus both
+            // 2px clear borders would leave the icons 18px apart.
+            className="-ml-1"
+            icon={<UsageSymbol />}
+            label={gt("Usage")}
+            isActive={usageOpen}
+            onClick={handleUsageClick}
+          />
           {pullRequestsSupported ? (
             <SidebarUtilityItem
               icon={<PullRequestGlyph.pullRequest />}
@@ -316,16 +324,7 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
           ) : null}
         </>
       )}
-      {isOnUtilityPage ? null : (
-        <SidebarUtilityItem
-          // 2px out so the chart's ink, not its padded box, sits 18px from the edge like the rest.
-          className="-me-0.5 ml-auto"
-          icon={<UsageSymbol />}
-          label={gt("Usage")}
-          isActive={usageOpen}
-          onClick={handleUsageClick}
-        />
-      )}
+      {isOnUtilityPage ? null : <SidebarUpdatePill />}
     </SidebarMenu>
   );
 });

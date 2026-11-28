@@ -60,6 +60,7 @@ import {
   setPreventSleep,
   setWindowButtonInsets,
   setWindowTranslucent,
+  setSidebarGlass,
   syncHtmlFullscreen,
   showContextMenu,
 } from "./methods/window.ts";
@@ -160,6 +161,7 @@ export const installDesktopIpcHandlers = Effect.fn("desktop.ipc.installHandlers"
   yield* ipc.handle(pickThemeFiles);
   yield* ipc.handle(setTheme);
   yield* ipc.handle(setWindowTranslucent);
+  yield* ipc.handle(setSidebarGlass);
   yield* ipc.handle(setWindowButtonInsets);
   yield* ipc.handle(setPreventSleep);
   yield* ipc.handle(showContextMenu);

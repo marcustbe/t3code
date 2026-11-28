@@ -20,6 +20,7 @@ export function SettingsSliderRow({
   max = MAX_WINDOW_SURFACE_OPACITY,
   unit = "%",
   step = 1,
+  ticks = false,
   format,
 }: {
   searchId: SettingsSearchItemId;
@@ -33,6 +34,8 @@ export function SettingsSliderRow({
   max?: number;
   unit?: string;
   step?: number;
+  /** A dot on the track at every step, for sliders with a few named stops (font weight). */
+  ticks?: boolean;
   format?: (value: number) => string;
 }) {
   const gt = useGT();
@@ -63,25 +66,63 @@ export function SettingsSliderRow({
           >
             {format ? format(value) : `${value}${unit}`}
           </output>
-          <input
-            aria-label={label}
-            className="settings-slider min-w-0 flex-1"
-            id={inputId}
-            max={max}
-            min={min}
-            onChange={(event) => {
-              const next = Number(event.currentTarget.value);
-              if (Number.isInteger(next) && next >= min && next <= max) {
-                onChange(next);
-              }
-            }}
-            step={step}
-            style={sliderStyle}
-            type="range"
-            value={value}
-          />
+          <div className="relative flex min-w-0 flex-1 items-center">
+            <input
+              aria-label={label}
+              className="settings-slider min-w-0 flex-1"
+              id={inputId}
+              max={max}
+              min={min}
+              onChange={(event) => {
+                const next = Number(event.currentTarget.value);
+                if (Number.isInteger(next) && next >= min && next <= max) {
+                  onChange(next);
+                }
+              }}
+              step={step}
+              style={sliderStyle}
+              type="range"
+              value={value}
+            />
+            {ticks ? <SliderTicks min={min} max={max} step={step} value={value} /> : null}
+          </div>
         </div>
       }
     />
+  );
+}
+
+/** Dots over the track at each step, lined up with the knob's centre (10px in from either end). The
+ *  one under the knob is skipped; dots on the fill are white, the rest the empty track's tone. */
+function SliderTicks({
+  min,
+  max,
+  step,
+  value,
+}: {
+  min: number;
+  max: number;
+  step: number;
+  value: number;
+}) {
+  const count = Math.round((max - min) / step) + 1;
+  return (
+    <div aria-hidden className="pointer-events-none absolute inset-x-[10px] inset-y-0">
+      {Array.from({ length: count }, (_, index) => {
+        const stop = min + index * step;
+        if (stop === value) return null;
+        return (
+          <span
+            key={stop}
+            className={
+              stop < value
+                ? "absolute top-1/2 size-[3px] -translate-1/2 rounded-full bg-white/70"
+                : "absolute top-1/2 size-[3px] -translate-1/2 rounded-full bg-foreground/35"
+            }
+            style={{ left: `${(index / (count - 1)) * 100}%` }}
+          />
+        );
+      })}
+    </div>
   );
 }

@@ -5,7 +5,8 @@ import {
 } from "@t3tools/client-runtime/state/runtime";
 import type { EnvironmentId } from "@t3tools/contracts";
 import type { RelayClientEnvironmentRecord } from "@t3tools/contracts/relay";
-import { ServerIcon } from "lucide-react";
+import { useClerk, useUser } from "@clerk/react";
+import { LogOutIcon, ServerIcon, UserRoundIcon } from "lucide-react";
 import { msg, T, useGT, useMessages, Var } from "gt-react";
 import { useRef, useState } from "react";
 
@@ -27,6 +28,7 @@ import {
   ClerkUserProfilePage,
   ClerkUserProfileRefreshButton,
   ClerkUserProfileRow,
+  ClerkUserProfileSection,
 } from "./ClerkUserProfilePage";
 import { m, type MessageResolver } from "../../i18n/messages";
 import { useT3ChatLink } from "./useT3ChatLink";
@@ -129,6 +131,28 @@ function T3ConnectEnvironmentRow(props: {
   );
 }
 
+/** Settings › Account ends with the signed-in email and Sign out. */
+export function T3ConnectAccountSection() {
+  const { user } = useUser();
+  const clerk = useClerk();
+  const gt = useGT();
+  return (
+    <ClerkUserProfileSection title={gt("Signed in as")}>
+      <ClerkUserProfileRow icon={<UserRoundIcon className="size-4" />}>
+        <div className="flex items-center gap-4">
+          <p className="min-w-0 flex-1 truncate text-sm leading-4.5 font-medium text-foreground">
+            {user?.primaryEmailAddress?.emailAddress ?? user?.username ?? gt("T3 Connect account")}
+          </p>
+          <Button size="sm" variant="outline" onClick={() => void clerk.signOut()}>
+            <LogOutIcon />
+            <T>Sign out</T>
+          </Button>
+        </div>
+      </ClerkUserProfileRow>
+    </ClerkUserProfileSection>
+  );
+}
+
 function T3ConnectTunnelUsage() {
   const usage = useManagedTunnelUsage();
   const t3Chat = useT3ChatLink();
@@ -136,45 +160,50 @@ function T3ConnectTunnelUsage() {
   const m = useMessages();
   if (usage.used === null || usage.limit === null) return null;
   return (
-    <div className="border-t py-4">
-      <TunnelUsageMeter used={usage.used} limit={usage.limit} />
-      {usage.upgrade ? (
-        <p className="mt-2 text-xs leading-4.5 text-muted-foreground">
-          {usage.upgrade === "link" && t3Chat.linkUrl ? (
-            <T>
-              Confirm on{" "}
-              <a
-                className="underline"
-                href={t3Chat.linkUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                t3.chat
-              </a>
-              , then select Refresh.
-            </T>
-          ) : (
-            <>
-              {tunnelUpgradeCopy(usage.upgrade, m)}{" "}
-              {usage.upgrade === "link" ? (
-                <InlineButton disabled={t3Chat.pending !== null} onClick={() => void t3Chat.link()}>
-                  {t3Chat.pending === "link" ? gt("Opening…") : gt("Link T3 Chat")}
-                </InlineButton>
-              ) : (
+    <ClerkUserProfileSection title={gt("Tunnel usage")}>
+      <div className="px-3 py-3">
+        <TunnelUsageMeter used={usage.used} limit={usage.limit} />
+        {usage.upgrade ? (
+          <p className="mt-2 text-xs leading-4.5 text-muted-foreground">
+            {usage.upgrade === "link" && t3Chat.linkUrl ? (
+              <T>
+                Confirm on{" "}
                 <a
                   className="underline"
-                  href={T3CHAT_SUBSCRIPTION_URL}
+                  href={t3Chat.linkUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  <T>Upgrade on T3 Chat</T>
+                  t3.chat
                 </a>
-              )}
-            </>
-          )}
-        </p>
-      ) : null}
-    </div>
+                , then select Refresh.
+              </T>
+            ) : (
+              <>
+                {tunnelUpgradeCopy(usage.upgrade, m)}{" "}
+                {usage.upgrade === "link" ? (
+                  <InlineButton
+                    disabled={t3Chat.pending !== null}
+                    onClick={() => void t3Chat.link()}
+                  >
+                    {t3Chat.pending === "link" ? gt("Opening…") : gt("Link T3 Chat")}
+                  </InlineButton>
+                ) : (
+                  <a
+                    className="underline"
+                    href={T3CHAT_SUBSCRIPTION_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <T>Upgrade on T3 Chat</T>
+                  </a>
+                )}
+              </>
+            )}
+          </p>
+        ) : null}
+      </div>
+    </ClerkUserProfileSection>
   );
 }
 
@@ -274,6 +303,7 @@ export function T3ConnectUserProfilePage() {
 
   return (
     <ClerkUserProfilePage
+      id="t3-connect"
       title="T3 Connect"
       description={gt(
         "Environments registered to your account. Connections on this device are managed in Settings.",
@@ -286,10 +316,10 @@ export function T3ConnectUserProfilePage() {
         />
       }
     >
-      <div>
-        <T3ConnectTunnelUsage />
+      <T3ConnectTunnelUsage />
+      <ClerkUserProfileSection title={gt("Environments")} list={environments.length > 0}>
         {environmentsState.error ? (
-          <div className="mb-4 border-t border-destructive/35 py-3 text-xs" role="alert">
+          <div className="px-3 py-3 text-xs" role="alert">
             <p className="font-medium text-destructive-foreground">
               <T>Could not load T3 Connect environments</T>
             </p>
@@ -298,26 +328,24 @@ export function T3ConnectUserProfilePage() {
         ) : null}
 
         {isInitialLoad ? (
-          <p className="border-t py-4 text-xs text-muted-foreground" role="status">
+          <p className="px-3 py-3 text-xs text-muted-foreground" role="status">
             <T>Loading environments…</T>
           </p>
         ) : environments.length > 0 ? (
-          <ul className="border-t">
-            {environments.map((environment) => (
-              <T3ConnectEnvironmentRow
-                key={environment.environmentId}
-                environment={environment}
-                confirmationOpen={confirmingEnvironmentId === environment.environmentId}
-                mutationPending={deregisteringEnvironmentId !== null}
-                onConfirmationChange={(open) =>
-                  setConfirmingEnvironmentId(open ? environment.environmentId : null)
-                }
-                onDeregister={(selected) => void handleDeregister(selected)}
-              />
-            ))}
-          </ul>
+          environments.map((environment) => (
+            <T3ConnectEnvironmentRow
+              key={environment.environmentId}
+              environment={environment}
+              confirmationOpen={confirmingEnvironmentId === environment.environmentId}
+              mutationPending={deregisteringEnvironmentId !== null}
+              onConfirmationChange={(open) =>
+                setConfirmingEnvironmentId(open ? environment.environmentId : null)
+              }
+              onDeregister={(selected) => void handleDeregister(selected)}
+            />
+          ))
         ) : environmentsState.error ? null : (
-          <div className="border-t">
+          <div>
             <Empty size="compact">
               <EmptyMedia variant="icon">
                 <ServerIcon />
@@ -336,7 +364,7 @@ export function T3ConnectUserProfilePage() {
             </Empty>
           </div>
         )}
-      </div>
+      </ClerkUserProfileSection>
     </ClerkUserProfilePage>
   );
 }

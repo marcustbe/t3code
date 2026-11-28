@@ -409,6 +409,24 @@ import {
   ScheduledTaskUpsertInput,
   ScheduledTaskMutationResult,
 } from "./scheduledTask.ts";
+import {
+  Doc,
+  DocsCreateInput,
+  DocsDeleteInput,
+  DocsDeleteResult,
+  DocsError,
+  DocsEvent,
+  DocsReadInput,
+  DocsRenameInput,
+  DocsRestoreInput,
+  DocsWriteInput,
+  DocSummary,
+  DocsAddFolderInput,
+  DocsSource,
+  DocsSourceInput,
+  DocsSourceListing,
+  DocsSourcesResult,
+} from "./docs.ts";
 import { SecretRequestAnswerInput, SecretRequestError } from "./secretRequest.ts";
 import {
   ProjectCloneActionInput,
@@ -577,6 +595,17 @@ export const WS_METHODS = {
   serverRefreshUsageRates: "server.refreshUsageRates",
 
   scheduledTasksSubscribe: "scheduledTasks.subscribe",
+  docsSubscribe: "docs.subscribe",
+  docsRead: "docs.read",
+  docsWrite: "docs.write",
+  docsCreate: "docs.create",
+  docsRename: "docs.rename",
+  docsDelete: "docs.delete",
+  docsRestore: "docs.restore",
+  docsSources: "docs.sources",
+  docsSubscribeSource: "docs.subscribeSource",
+  docsAddFolder: "docs.addFolder",
+  docsRemoveFolder: "docs.removeFolder",
   scheduledTasksUpsert: "scheduledTasks.upsert",
   scheduledTasksSetEnabled: "scheduledTasks.setEnabled",
   scheduledTasksDelete: "scheduledTasks.delete",
@@ -2157,6 +2186,76 @@ const WsSubscribeServerLifecycleRpc = Rpc.make(WS_METHODS.subscribeServerLifecyc
   stream: true,
 });
 
+const DocsRpcError = Schema.Union([DocsError, EnvironmentAuthorizationError]);
+
+const WsDocsSubscribeRpc = Rpc.make(WS_METHODS.docsSubscribe, {
+  payload: Schema.Struct({}),
+  success: DocsEvent,
+  error: DocsRpcError,
+  stream: true,
+});
+
+const WsDocsReadRpc = Rpc.make(WS_METHODS.docsRead, {
+  payload: DocsReadInput,
+  success: Doc,
+  error: DocsRpcError,
+});
+
+const WsDocsWriteRpc = Rpc.make(WS_METHODS.docsWrite, {
+  payload: DocsWriteInput,
+  success: DocSummary,
+  error: DocsRpcError,
+});
+
+const WsDocsCreateRpc = Rpc.make(WS_METHODS.docsCreate, {
+  payload: DocsCreateInput,
+  success: Doc,
+  error: DocsRpcError,
+});
+
+const WsDocsRenameRpc = Rpc.make(WS_METHODS.docsRename, {
+  payload: DocsRenameInput,
+  success: DocSummary,
+  error: DocsRpcError,
+});
+
+const WsDocsDeleteRpc = Rpc.make(WS_METHODS.docsDelete, {
+  payload: DocsDeleteInput,
+  success: DocsDeleteResult,
+  error: DocsRpcError,
+});
+
+const WsDocsRestoreRpc = Rpc.make(WS_METHODS.docsRestore, {
+  payload: DocsRestoreInput,
+  success: DocSummary,
+  error: DocsRpcError,
+});
+
+const WsDocsSourcesRpc = Rpc.make(WS_METHODS.docsSources, {
+  payload: Schema.Struct({}),
+  success: DocsSourcesResult,
+  error: DocsRpcError,
+});
+
+const WsDocsSubscribeSourceRpc = Rpc.make(WS_METHODS.docsSubscribeSource, {
+  payload: DocsSourceInput,
+  success: DocsSourceListing,
+  error: DocsRpcError,
+  stream: true,
+});
+
+const WsDocsAddFolderRpc = Rpc.make(WS_METHODS.docsAddFolder, {
+  payload: DocsAddFolderInput,
+  success: DocsSource,
+  error: DocsRpcError,
+});
+
+const WsDocsRemoveFolderRpc = Rpc.make(WS_METHODS.docsRemoveFolder, {
+  payload: DocsSourceInput,
+  success: Schema.Void,
+  error: DocsRpcError,
+});
+
 const WsScheduledTasksSubscribeRpc = Rpc.make(WS_METHODS.scheduledTasksSubscribe, {
   payload: ScheduledTaskListInput,
   success: ScheduledTaskListResult,
@@ -2321,6 +2420,17 @@ export const WsRpcGroup = RpcGroup.make(
   WsServerRefreshUsageRatesRpc,
   WsServerSignalProcessRpc,
   WsScheduledTasksSubscribeRpc,
+  WsDocsSubscribeRpc,
+  WsDocsReadRpc,
+  WsDocsWriteRpc,
+  WsDocsCreateRpc,
+  WsDocsRenameRpc,
+  WsDocsDeleteRpc,
+  WsDocsRestoreRpc,
+  WsDocsSourcesRpc,
+  WsDocsSubscribeSourceRpc,
+  WsDocsAddFolderRpc,
+  WsDocsRemoveFolderRpc,
   WsScheduledTasksUpsertRpc,
   WsScheduledTasksSetEnabledRpc,
   WsScheduledTasksDeleteRpc,

@@ -11,7 +11,7 @@ import * as Schema from "effect/Schema";
 
 import { applyAppearanceContrast } from "./appearanceContrast";
 import { applyAppearanceFontVariables, TYPOGRAPHY_ADVANCED_STORAGE_KEY } from "./appearanceFonts";
-import { applyAppearanceLayout } from "./appearanceLayout";
+import { applyAppearanceLayout, applySidebarSidePadding } from "./appearanceLayout";
 import { startElectronBrowserHost } from "./browser/ElectronBrowserHost";
 import { startBrowserProfileReporting } from "./browser/BrowserProfileReporter";
 import { startPreviewTitleRecording } from "./browserHistoryStore";
@@ -23,6 +23,7 @@ import { startHostFreezeToasts } from "./components/HostFreezeToastCoordinator";
 import { startKeybindingsUpdateToasts } from "./components/KeybindingsUpdateToast";
 import { startLegacyThreadMigrationToast } from "./components/LegacyThreadMigrationToast";
 import { startPermissionUpdateNotices } from "./components/PermissionUpdateNotice";
+import { startAgentOpenedDocs } from "./components/docs/agentOpenedDocs";
 import { startAgentOpenedPreviews } from "./components/preview/agentOpenedPreviews";
 import { startMainAppLocationTracking } from "./components/sidebar/mainAppLocation";
 import { startDesktopUpdateLaunchNotice } from "./components/sidebar/updateEverythingRun";
@@ -33,6 +34,7 @@ import { APP_BASE_NAME, APP_DISPLAY_NAME, APP_STAGE_LABEL } from "./branding";
 import { resolveServerBackedAppDisplayName, resolveWindowTitle } from "./branding.logic";
 import { isElectron } from "./env";
 import { isMacPlatform } from "./lib/utils";
+import { setPopupGlassBaseEnabled } from "./popupGlassBase";
 import {
   subscribeComposerDraftModelReconciliation,
   subscribeDraftThreadPromotion,
@@ -63,6 +65,7 @@ import { primaryServerConfigAtom } from "./state/server";
 import { environmentShell } from "./state/shell";
 import { installChatRouteCommands } from "./shortcuts/chatRouteCommands";
 import { startWorkspaceFocus } from "./lib/workspaceFocus";
+import { startDevicePixelGrid } from "./lib/devicePixelGrid";
 import { m } from "./i18n/messages";
 import { startI18n, subscribeI18n } from "./i18n/runtime";
 import { installCommandPaletteCommands } from "./shortcuts/commandPaletteCommands";
@@ -84,9 +87,13 @@ const reducedTransparencyQuery = window.matchMedia("(prefers-reduced-transparenc
 /** See-through surfaces: the CSS tints them, the desktop app clears and blurs the window behind. */
 function applyWindowTranslucency(root: HTMLElement, settings: ClientSettings): void {
   const reduced = reducedTransparencyQuery.matches;
-  const sidebarOpacity = reduced ? 100 : settings.sidebarSurfaceOpacity;
-  const contentOpacity = reduced ? 100 : settings.contentSurfaceOpacity;
-  const panelOpacity = reduced ? 100 : settings.panelSurfaceOpacity;
+  const appleMaterial =
+    WINDOW_TRANSLUCENCY_SUPPORTED && !reduced && settings.windowMaterial === "apple";
+  // Apple sidebar: AppKit's glass is the whole background of the sidebar and right panel
+  // (useSidebarGlass), and the main area stays solid like Apple's own apps.
+  const sidebarOpacity = appleMaterial ? 0 : reduced ? 100 : settings.sidebarSurfaceOpacity;
+  const contentOpacity = appleMaterial || reduced ? 100 : settings.contentSurfaceOpacity;
+  const panelOpacity = appleMaterial ? 0 : reduced ? 100 : settings.panelSurfaceOpacity;
   root.style.setProperty("--sidebar-surface-opacity", `${sidebarOpacity}%`);
   root.style.setProperty("--content-surface-opacity", `${contentOpacity}%`);
   root.style.setProperty("--panel-surface-opacity", `${panelOpacity}%`);
@@ -100,9 +107,11 @@ function applyWindowTranslucency(root: HTMLElement, settings: ClientSettings): v
   }
   // The main area itself is see-through, so the chat's top bar can't blur (index.css).
   root.toggleAttribute("data-content-translucent", translucent && contentOpacity < 100);
+  setPopupGlassBaseEnabled(translucent);
   void window.desktopBridge?.setWindowTranslucent?.({
     enabled: translucent,
     blurRadius: settings.windowBlurRadius,
+    appleMaterial,
   });
 }
 
@@ -147,7 +156,8 @@ function startClientAppearance(): void {
       previous?.sidebarSurfaceOpacity !== settings.sidebarSurfaceOpacity ||
       previous.contentSurfaceOpacity !== settings.contentSurfaceOpacity ||
       previous.panelSurfaceOpacity !== settings.panelSurfaceOpacity ||
-      previous.windowBlurRadius !== settings.windowBlurRadius
+      previous.windowBlurRadius !== settings.windowBlurRadius ||
+      previous.windowMaterial !== settings.windowMaterial
     ) {
       applyWindowTranslucency(root, settings);
     }
@@ -156,9 +166,18 @@ function startClientAppearance(): void {
       previous.topBarBlur !== settings.topBarBlur ||
       previous.topBarOpacity !== settings.topBarOpacity ||
       previous.primaryTextStrength !== settings.primaryTextStrength ||
+      previous.sidebarTextOpacity !== settings.sidebarTextOpacity ||
+      previous.sidebarTextOpacityDark !== settings.sidebarTextOpacityDark ||
       previous.messageBubbleColor !== settings.messageBubbleColor ||
       previous.messageBubbleColorDark !== settings.messageBubbleColorDark ||
+      previous.sidebarColor !== settings.sidebarColor ||
+      previous.sidebarColorDark !== settings.sidebarColorDark ||
+      previous.mainAreaColor !== settings.mainAreaColor ||
+      previous.mainAreaColorDark !== settings.mainAreaColorDark ||
+      previous.rightPanelColor !== settings.rightPanelColor ||
+      previous.rightPanelColorDark !== settings.rightPanelColorDark ||
       previous.letterSpacing !== settings.letterSpacing ||
+      previous.fontWeightInterface !== settings.fontWeightInterface ||
       previous.messageBubbleOpacity !== settings.messageBubbleOpacity ||
       previous.sidebarSidePadding !== settings.sidebarSidePadding ||
       previous.windowTopPadding !== settings.windowTopPadding ||
@@ -169,6 +188,8 @@ function startClientAppearance(): void {
       previous.browserBottomPadding !== settings.browserBottomPadding
     ) {
       applyAppearanceLayout(root, settings);
+      // The window's own background follows the main area's colour.
+      syncBrowserChromeTheme();
     }
     if (previous?.preventSleepWhileOpen !== settings.preventSleepWhileOpen) {
       void window.desktopBridge?.setPreventSleep?.(settings.preventSleepWhileOpen);
@@ -202,6 +223,14 @@ function startClientAppearance(): void {
     applyWindowTranslucency(root, getClientSettings()),
   );
   subscribeLocalStorageKey(TYPOGRAPHY_ADVANCED_STORAGE_KEY, apply);
+  // Window zoom changes devicePixelRatio; the sidebar's side padding holds its screen size through it.
+  const followZoom = () => {
+    applySidebarSidePadding(root, getClientSettings());
+    window
+      .matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`)
+      .addEventListener("change", followZoom, { once: true });
+  };
+  followZoom();
   apply();
 }
 
@@ -347,6 +376,7 @@ export function startAppServices(): AppRouter {
   installDesktopPasteAsText(window.desktopBridge, window);
 
   startClientAppearance();
+  startDevicePixelGrid();
   startI18n();
   startDocumentTitle(router);
   startHostEnvironmentLookup();
@@ -356,6 +386,7 @@ export function startAppServices(): AppRouter {
   startDefaultThemeAdoption();
   startModelPreferencesMigration();
   startAgentOpenedPreviews();
+  startAgentOpenedDocs();
   if (isElectron) startElectronBrowserHost();
   startPreviewTitleRecording();
   startBrowserProfileReporting();

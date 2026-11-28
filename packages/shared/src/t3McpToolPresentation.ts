@@ -78,6 +78,7 @@ export type T3McpToolSummaryAction =
   | "browser"
   | "device"
   | "html-preview"
+  | "doc-open"
   | "html-render"
   | "send-to-user";
 
@@ -398,6 +399,7 @@ const T3_MCP_TOOLS: Readonly<Record<string, T3McpToolDefinition>> = {
   ),
   t3_thread_send_attachments: tool(["Send", "Sending", "Sent", "attachments"], "attachment-send"),
   html_preview: tool(["Preview", "Previewing", "Previewed", "an HTML page"], "html-preview"),
+  docs_open: tool(["Open", "Opening", "Opened", "a doc"], "doc-open"),
   html_render: tool(["Render", "Rendering", "Rendered", "an HTML page"], "html-render"),
   send_to_user: tool(["Send", "Sending", "Sent", "a message"], "send-to-user"),
 };

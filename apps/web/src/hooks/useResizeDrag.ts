@@ -1,6 +1,7 @@
 import { type PointerEvent, useState } from "react";
 
 import { shieldEmbeddedContent } from "../browser/guestPointerShield";
+import { snapWidth } from "../lib/resizeSnap";
 
 export interface ResizeBounds {
   readonly min: number;
@@ -12,6 +13,8 @@ interface ResizeSession {
   edge: "left" | "right";
   /** Pointer widths are clamped to these before `resize` sees them. */
   bounds: ResizeBounds;
+  /** Widths the edge clicks onto when dragged near them (where it is usually left). */
+  snapPoints?: readonly number[];
   resize: (width: number) => number;
   finish: (width: number, moved: boolean) => void;
   cleanup?: (committed: boolean) => void;
@@ -43,8 +46,10 @@ function createResizeDrag<T extends HTMLElement>() {
     if (!active) return;
     const delta = (active.pendingX - active.startX) * (active.session.edge === "left" ? -1 : 1);
     if (Math.abs(delta) > 2) active.moved = true;
+    const { bounds, snapPoints = [] } = active.session;
+    const inBounds = snapPoints.filter((point) => point >= bounds.min && point <= bounds.max);
     active.width = active.session.resize(
-      clampToBounds(active.session.width + delta, active.session.bounds),
+      snapWidth(clampToBounds(active.session.width + delta, bounds), inBounds),
     );
   };
 

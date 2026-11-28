@@ -106,7 +106,9 @@ export function TimelineMinimap({
       <div className="relative h-full w-full select-none">
         <div
           className={cn(
-            "absolute top-1/2 left-3 -translate-y-1/2",
+            // Centred with auto margins, not a translate: a transform would put the strips between
+            // screen pixels and blur their edges.
+            "absolute inset-y-0 left-3 my-auto",
             hitStripWidth > 0 && !passThrough ? "pointer-events-auto" : "pointer-events-none",
           )}
           onMouseDown={() => {
@@ -181,22 +183,22 @@ export function TimelineMinimap({
                 const activeDistance =
                   resolvedActiveIndex === null ? null : Math.abs(index - resolvedActiveIndex);
                 return (
-                  // Compositor-friendly on purpose: in-view state and the hover
-                  // fisheye animate constantly (every scroll tick and streaming
-                  // update flips a band of strips), so the strip animates only
-                  // transform and opacity.
+                  // In-view state flips a band of strips on every scroll tick, so it animates
+                  // opacity only. The hover fisheye animates width rather than scale-x, which
+                  // flattened the round ends; it only runs while hovering.
+                  // No transforms: the strips stay on whole screen pixels, so every one is equally thick.
                   <span
                     aria-hidden="true"
                     className={cn(
-                      "pointer-events-none absolute left-0 h-0.5 w-6 origin-left -translate-y-1/2 rounded-full transition-transform duration-150 after:absolute after:inset-0 after:rounded-full after:bg-foreground/75 after:opacity-0 after:transition-opacity after:duration-150 data-[in-view=true]:after:opacity-100",
+                      "pointer-events-none absolute left-0 h-[var(--minimap-strip-height,2px)] rounded-full transition-[width] duration-150 after:absolute after:inset-0 after:rounded-full after:bg-foreground/75 after:opacity-0 after:transition-opacity after:duration-150 data-[in-view=true]:after:opacity-100",
                       activeDistance === 0 ? "bg-foreground/90" : "bg-foreground/35",
                       activeDistance === 0
-                        ? "scale-x-100"
+                        ? "w-6"
                         : activeDistance === 1
-                          ? "scale-x-[0.667]"
+                          ? "w-4"
                           : activeDistance === 2
-                            ? "scale-x-[0.417]"
-                            : "scale-x-[0.333]",
+                            ? "w-2.5"
+                            : "w-2",
                     )}
                     data-in-view="false"
                     data-minimap-strip
@@ -208,7 +210,7 @@ export function TimelineMinimap({
                         stripMap.delete(item.id);
                       }
                     }}
-                    style={{ top }}
+                    style={{ top, marginTop: "calc(var(--minimap-strip-height, 2px) / -2)" }}
                   />
                 );
               })}

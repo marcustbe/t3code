@@ -1,32 +1,24 @@
 import { X } from "lucide-react";
-import type { ReactNode } from "react";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";
 
 interface PanelTabCloseButtonProps {
-  children: ReactNode;
   label: string;
   onClick: () => void;
   tooltip?: string;
 }
 
-export function PanelTabCloseButton({
-  children,
-  label,
-  onClick,
-  tooltip,
-}: PanelTabCloseButtonProps) {
+/** A tab's close X at its right end, shown while the tab is hovered or the X has focus. */
+export function PanelTabCloseButton({ label, onClick, tooltip }: PanelTabCloseButtonProps) {
   const button = (
     <button
       type="button"
       // The row grey stacks on the tab's own grey, so the square reads darker; `muted` was near-white.
-      className="cursor-pointer group/close relative flex size-4 shrink-0 items-center justify-center rounded-sm hover:bg-sidebar-row-selected"
+      // It keeps its slot while hidden, so hovering never shifts the title or the tabs beside it.
+      className="cursor-pointer flex size-4 shrink-0 items-center justify-center rounded-sm opacity-0 hover:bg-sidebar-row-selected focus-visible:opacity-100 group-hover/tab:opacity-100"
       aria-label={label}
       onClick={onClick}
     >
-      <span className="relative flex size-3 items-center justify-center group-hover/tab:hidden group-focus-visible/close:hidden">
-        {children}
-      </span>
-      <X className="hidden size-3 group-hover/tab:block group-focus-visible/close:block" />
+      <X className="size-3" />
     </button>
   );
 

@@ -126,7 +126,7 @@ function AccessScopeSummary({
 
 function endpointRowClassName(isAvailable: boolean) {
   return cn(
-    "relative first:rounded-t-xl last:rounded-b-xl px-3 py-3 sm:px-4",
+    "relative first:rounded-t-xl last:rounded-b-xl px-3 py-2.5",
     !isAvailable && "bg-muted/15",
   );
 }

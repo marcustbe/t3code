@@ -373,3 +373,23 @@ export async function saveDiagnosticsReport(window: Electron.BrowserWindow): Pro
   Electron.shell.showItemInFolder(file);
   return file;
 }
+
+/**
+ * Help › Save Memory Snapshot: the window's JavaScript heap as a `.heapsnapshot` (opens in
+ * Chrome DevTools › Memory), with the process list beside it, so a renderer that grew over a
+ * long session can be explained without restarting the app with a debugger port.
+ */
+export async function saveMemorySnapshot(window: Electron.BrowserWindow): Promise<string> {
+  const folder = Electron.app.getPath("logs");
+  await NodeFSP.mkdir(folder, { recursive: true });
+  const stamp = new Date().toISOString().replaceAll(":", "-").replace(/\..+/, "");
+  const file = NodePath.join(folder, `memory-${stamp}.heapsnapshot`);
+  await NodeFSP.writeFile(
+    NodePath.join(folder, `memory-${stamp}.txt`),
+    `Ghost memory snapshot, ${new Date().toISOString()}\nRenderer pid ${window.webContents.getOSProcessId()}\n\nProcesses\n${formatMetrics()}\n`,
+    "utf8",
+  );
+  await window.webContents.takeHeapSnapshot(file);
+  Electron.shell.showItemInFolder(file);
+  return file;
+}

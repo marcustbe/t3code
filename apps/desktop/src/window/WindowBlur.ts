@@ -8,6 +8,13 @@ interface WindowBlurAddon {
   ) => number;
   // Missing from builds before the backdrop layer.
   readonly setWindowBackdropBlur?: (nativeWindowHandle: Buffer, radius: number) => void;
+  // Missing from builds before the sidebar glass.
+  readonly setSidebarGlass?: (
+    nativeWindowHandle: Buffer,
+    left: number,
+    rgb: number,
+    right?: number,
+  ) => void;
 }
 
 // The window server's blur stops at 60 points; the backdrop layer keeps going. Its radius is a
@@ -57,4 +64,28 @@ export function setWindowBackgroundBlur(
     return;
   }
   blur.setWindowBackgroundBlurRadius(windowNumber, points, window.getNativeWindowHandle());
+}
+
+/**
+ * AppKit's own sidebar glass (macOS 27), `left` points wide from the window's left edge and its
+ * inspector glass `right` points wide from the right edge, over the solid colour `rgb` (0xRRGGBB);
+ * both 0 hides it. False when the add-on can't draw it.
+ */
+export function setWindowSidebarGlass(
+  window: Electron.BrowserWindow,
+  left: number,
+  right: number,
+  rgb: number,
+  candidatePaths: ReadonlyArray<string>,
+): boolean {
+  if (window.isDestroyed()) return false;
+  const glass = loadAddon(candidatePaths);
+  if (!glass?.setSidebarGlass) return false;
+  glass.setSidebarGlass(
+    window.getNativeWindowHandle(),
+    Math.max(0, left),
+    rgb >>> 0,
+    Math.max(0, right),
+  );
+  return true;
 }

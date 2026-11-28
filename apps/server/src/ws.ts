@@ -114,6 +114,7 @@ import { RpcGroup, RpcSerialization, RpcServer } from "effect/rpc";
 import * as CheckpointDiffQuery from "./checkpointing/CheckpointDiffQuery.ts";
 import * as NativeChildWorkQuery from "./orchestration-v2/NativeChildWorkQuery.ts";
 import * as ServerConfig from "./config.ts";
+import * as DocsService from "./docs/DocsService.ts";
 import * as EnvironmentTheme from "./environmentTheme.ts";
 import * as Keybindings from "./keybindings.ts";
 import * as ExternalLauncher from "./process/externalLauncher.ts";
@@ -1523,6 +1524,7 @@ export const layerWsRpc = (
       const nativeChildWork = yield* NativeChildWorkQuery.NativeChildWorkQuery;
       const keybindings = yield* Keybindings.Keybindings;
       const environmentTheme = yield* EnvironmentTheme.EnvironmentThemeService;
+      const docs = yield* DocsService.DocsService;
       const externalLauncher = yield* ExternalLauncher.ExternalLauncher;
       const remoteOpenTargets = yield* RemoteOpenTargets.RemoteOpenTargets;
       const directEndpoints = yield* DirectEndpoints.DirectEndpoints;
@@ -2324,6 +2326,18 @@ export const layerWsRpc = (
           ),
         [ORCHESTRATION_V2_WS_METHODS.subscribePromptSuggestion]: (input) =>
           providerSessionManager.subscribePromptSuggestion(input.threadId),
+        [WS_METHODS.docsSubscribe]: (_input) => docs.streamEvents,
+        [WS_METHODS.docsRead]: (input) => docs.read(input),
+        [WS_METHODS.docsWrite]: (input) => docs.write(input),
+        [WS_METHODS.docsCreate]: (input) => docs.create(input),
+        [WS_METHODS.docsRename]: (input) => docs.rename(input),
+        [WS_METHODS.docsDelete]: (input) => docs.delete(input),
+        [WS_METHODS.docsRestore]: (input) => docs.restore(input),
+        [WS_METHODS.docsSources]: (_input) =>
+          docs.sources.pipe(Effect.map((sources) => ({ sources }))),
+        [WS_METHODS.docsSubscribeSource]: (input) => docs.streamSource(input),
+        [WS_METHODS.docsAddFolder]: (input) => docs.addFolder(input),
+        [WS_METHODS.docsRemoveFolder]: (input) => docs.removeFolder(input),
         [WS_METHODS.scheduledTasksSubscribe]: (_input) =>
           scheduledTasks.subscribeList().pipe(Stream.map(withVisibleWebhookUrls)),
         [WS_METHODS.scheduledTasksUpsert]: (input) => scheduledTasks.upsert(input),

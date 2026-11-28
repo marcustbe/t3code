@@ -385,13 +385,13 @@ function AutomationMessageRow({ row }: { row: Extract<TimelineRow, { kind: "mess
               {typeof revertTurnCount === "number" && (
                 <RevertUserMessageButton turnCount={revertTurnCount} messageId={row.message.id} />
               )}
-              <MessageCopyButton text={text} variant="ghost" />
+              <MessageCopyButton text={text} variant="ghost-meta" />
               {promptLink !== null && (
                 <MessageCopyButton
                   text={promptLink}
                   label={gt("Copy prompt link")}
                   icon={LinkIcon}
-                  variant="ghost"
+                  variant="ghost-meta"
                 />
               )}
             </div>
@@ -915,7 +915,7 @@ function UserTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "message" 
                   },
                 }
               : {})}
-            variant="ghost"
+            variant="ghost-meta"
           />
         )}
         {promptLink !== null && (
@@ -923,7 +923,7 @@ function UserTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "message" 
             text={promptLink}
             label={gt("Copy prompt link")}
             icon={LinkIcon}
-            variant="ghost"
+            variant="ghost-meta"
           />
         )}
       </div>
@@ -1225,7 +1225,7 @@ function RevertUserMessageButton({
           <Button
             type="button"
             size="icon-micro"
-            variant="ghost"
+            variant="ghost-meta"
             disabled={activity.isRevertingCheckpoint || activity.isWorking}
             onClick={() => ctx.onRevertToTurnCount(turnCount, messageId)}
             aria-label={gt("Edit from here")}
@@ -1252,7 +1252,7 @@ function EditUserMessageButton({ onEdit }: { onEdit: () => void }) {
           <Button
             type="button"
             size="icon-micro"
-            variant="ghost"
+            variant="ghost-meta"
             disabled={activity.isWorking}
             onClick={onEdit}
             aria-label={gt("Edit message")}
@@ -1468,7 +1468,7 @@ function MessageVersionSwitcher({ row }: { row: Extract<TimelineRow, { kind: "me
       >
         <ChevronLeftIcon className="size-3.5" />
       </button>
-      <span className="tabular-nums">
+      <span className="font-book tabular-nums">
         {index + 1}/{count}
       </span>
       <button

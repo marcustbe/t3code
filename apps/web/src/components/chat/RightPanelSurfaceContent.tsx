@@ -28,6 +28,8 @@ import { BackgroundThreadContext } from "./backgroundThread";
 import { PullRequestDetailGhost } from "../pullRequest/PullRequestGhosts";
 import { PullRequestsUnavailableState } from "../pullRequest/PullRequestsUnavailableState";
 import { ThreadPullRequestsPanel } from "../pullRequest/ThreadPullRequestsPanel";
+import { DocPanel } from "../docs/DocPanel";
+import { DocsPanelList } from "../docs/DocsPanelList";
 
 const PreviewPanel = lazy(() =>
   import("../preview/PreviewPanel").then((module) => ({ default: module.PreviewPanel })),
@@ -215,6 +217,36 @@ export function RightPanelSurfaceContent(props: {
       );
     case "pull-requests":
       return <ThreadPullRequestsPanel threadRef={threadRef} />;
+    case "docs":
+      return (
+        <DocsPanelList
+          environmentId={props.environmentId}
+          onOpen={(docId) =>
+            useRightPanelStore
+              .getState()
+              .openDoc(threadRef, docId, { replaceSurfaceId: surface.id })
+          }
+        />
+      );
+    case "doc":
+      // Not lazy, like the side chat below: a suspended tiptap view crashes when revealed.
+      return (
+        <DocPanel
+          key={`${props.environmentId}:${surface.id}`}
+          environmentId={props.environmentId}
+          docId={surface.docId}
+          onShowList={() => useRightPanelStore.getState().showDocsList(threadRef, surface.id)}
+          onRenamed={(newId) =>
+            useRightPanelStore
+              .getState()
+              .openDoc(threadRef, newId, { replaceSurfaceId: surface.id })
+          }
+          onOpenDoc={(id) =>
+            useRightPanelStore.getState().openDoc(threadRef, id, { replaceSurfaceId: surface.id })
+          }
+          onClose={() => onCloseSurface(surface)}
+        />
+      );
     case "side-chat":
       // Not lazy: revealing a suspended tiptap editor tears down its view and crashes the composer.
       return (

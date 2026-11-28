@@ -555,7 +555,6 @@ function T3ConnectTunnelUsage({ tunnelLimit }: { readonly tunnelLimit: number | 
         </div>
       ) : null}
       {/* Kept outside the conditional so an open account page does not remount. */}
-      {accountPage.portals}
     </>
   );
 }

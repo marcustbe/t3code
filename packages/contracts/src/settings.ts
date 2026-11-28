@@ -194,6 +194,13 @@ export const LetterSpacing = Schema.Int.check(
   Schema.isBetween({ minimum: MIN_LETTER_SPACING, maximum: MAX_LETTER_SPACING }),
 );
 
+/** Interface text weight (100–900, regular is 400); medium, semibold and bold move with it. */
+export const MIN_INTERFACE_FONT_WEIGHT = 100;
+export const MAX_INTERFACE_FONT_WEIGHT = 900;
+export const InterfaceFontWeight = Schema.Int.check(
+  Schema.isBetween({ minimum: MIN_INTERFACE_FONT_WEIGHT, maximum: MAX_INTERFACE_FONT_WEIGHT }),
+);
+
 /** The user message bubble's own colour per appearance ("" = the theme's) as #rrggbb, and its opacity in percent. */
 export const MessageBubbleColor = Schema.String.check(Schema.isPattern(/^(#[0-9a-fA-F]{6})?$/));
 export const MessageBubbleOpacity = Schema.Int.check(
@@ -209,6 +216,8 @@ export const EdgePadding = Schema.Int.check(
 
 export const ComposerPromptLayout = Schema.Literals(["stack", "inline"]);
 export type ComposerPromptLayout = typeof ComposerPromptLayout.Type;
+export const WindowMaterial = Schema.Literals(["ghost", "apple"]);
+export type WindowMaterial = typeof WindowMaterial.Type;
 
 export const MIN_APPEARANCE_CONTRAST = 50;
 export const MAX_APPEARANCE_CONTRAST = 200;
@@ -433,6 +442,10 @@ export type ChatWidthPercent = typeof ChatWidthPercent.Type;
 export const EffortDisplay = Schema.Literals(["label", "bars"]);
 export type EffortDisplay = typeof EffortDisplay.Type;
 
+/** How Settings draws each section's icon: on a gradient, flat or soft-tinted tile, two-tone, or as a bare glyph. */
+export const SettingsIconStyle = Schema.Literals(["gradient", "flat", "duotone", "tint", "glyph"]);
+export type SettingsIconStyle = typeof SettingsIconStyle.Type;
+
 export const ToolCallVisibility = Schema.Literals(["showAll", "hideSuccessful", "hideAll", "zen"]);
 export type ToolCallVisibility = typeof ToolCallVisibility.Type;
 
@@ -569,6 +582,9 @@ export const ClientSettingsSchema = Schema.Struct({
   sidebarShowPullRequests: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   // Settings floats over the window instead of filling the main area and taking over the sidebar.
   settingsFloatingPanel: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
+  settingsIconStyle: SettingsIconStyle.pipe(
+    Schema.withDecodingDefault(Effect.succeed("gradient" as const)),
+  ),
   // The Settled shelf header shows how many chats it holds.
   sidebarShowSettledCount: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   // Sidebar chat rows drop the project name and show only its icon, before the chat title.
@@ -593,14 +609,28 @@ export const ClientSettingsSchema = Schema.Struct({
   windowBlurRadius: WindowBlurRadius.pipe(
     Schema.withDecodingDefault(Effect.succeed(DEFAULT_WINDOW_BLUR_RADIUS)),
   ),
+  // "apple": the sidebar and right panel show macOS's own sidebar material instead of Ghost's blur.
+  windowMaterial: WindowMaterial.pipe(Schema.withDecodingDefault(Effect.succeed("ghost" as const))),
   backgroundGrain: BackgroundGrain.pipe(Schema.withDecodingDefault(Effect.succeed(0))),
   topBarBlur: TopBarBlur.pipe(Schema.withDecodingDefault(Effect.succeed(16))),
   // How solid the chat's top bar fill is over its blur.
   topBarOpacity: WindowSurfaceOpacity.pipe(Schema.withDecodingDefault(Effect.succeed(75))),
   primaryTextStrength: PrimaryTextStrength.pipe(Schema.withDecodingDefault(Effect.succeed(100))),
+  // Sidebar text opacity over a see-through window, light and dark; icons and menu rows sit at
+  // 0.8125 of it (80 → 65).
+  sidebarTextOpacity: PrimaryTextStrength.pipe(Schema.withDecodingDefault(Effect.succeed(80))),
+  sidebarTextOpacityDark: PrimaryTextStrength.pipe(Schema.withDecodingDefault(Effect.succeed(90))),
   messageBubbleColor: MessageBubbleColor.pipe(Schema.withDecodingDefault(Effect.succeed(""))),
   messageBubbleColorDark: MessageBubbleColor.pipe(Schema.withDecodingDefault(Effect.succeed(""))),
+  // Surface colours per appearance ("" keeps the default palette): left sidebar, main area, right panel.
+  sidebarColor: MessageBubbleColor.pipe(Schema.withDecodingDefault(Effect.succeed(""))),
+  sidebarColorDark: MessageBubbleColor.pipe(Schema.withDecodingDefault(Effect.succeed(""))),
+  mainAreaColor: MessageBubbleColor.pipe(Schema.withDecodingDefault(Effect.succeed(""))),
+  mainAreaColorDark: MessageBubbleColor.pipe(Schema.withDecodingDefault(Effect.succeed(""))),
+  rightPanelColor: MessageBubbleColor.pipe(Schema.withDecodingDefault(Effect.succeed(""))),
+  rightPanelColorDark: MessageBubbleColor.pipe(Schema.withDecodingDefault(Effect.succeed(""))),
   letterSpacing: LetterSpacing.pipe(Schema.withDecodingDefault(Effect.succeed(0))),
+  fontWeightInterface: InterfaceFontWeight.pipe(Schema.withDecodingDefault(Effect.succeed(400))),
   messageBubbleOpacity: MessageBubbleOpacity.pipe(Schema.withDecodingDefault(Effect.succeed(100))),
   // Glyph distance from the edges: the sidebar's sides (its icons), the window top (window buttons,
   // which also set the top bar's height), the sidebar's bottom (footer icons), the main top bar's
@@ -2229,6 +2259,7 @@ export const ClientSettingsPatch = Schema.Struct({
   glassOpacity: Schema.optionalKey(GlassOpacity),
   sidebarShowPullRequests: Schema.optionalKey(Schema.Boolean),
   settingsFloatingPanel: Schema.optionalKey(Schema.Boolean),
+  settingsIconStyle: Schema.optionalKey(SettingsIconStyle),
   sidebarShowSettledCount: Schema.optionalKey(Schema.Boolean),
   sidebarProjectIconOnly: Schema.optionalKey(Schema.Boolean),
   sidebarShowTimestamps: Schema.optionalKey(Schema.Boolean),
@@ -2238,13 +2269,23 @@ export const ClientSettingsPatch = Schema.Struct({
   contentSurfaceOpacity: Schema.optionalKey(WindowSurfaceOpacity),
   panelSurfaceOpacity: Schema.optionalKey(WindowSurfaceOpacity),
   windowBlurRadius: Schema.optionalKey(WindowBlurRadius),
+  windowMaterial: Schema.optionalKey(WindowMaterial),
   backgroundGrain: Schema.optionalKey(BackgroundGrain),
   topBarBlur: Schema.optionalKey(TopBarBlur),
   topBarOpacity: Schema.optionalKey(WindowSurfaceOpacity),
   primaryTextStrength: Schema.optionalKey(PrimaryTextStrength),
+  sidebarTextOpacity: Schema.optionalKey(PrimaryTextStrength),
+  sidebarTextOpacityDark: Schema.optionalKey(PrimaryTextStrength),
   messageBubbleColor: Schema.optionalKey(MessageBubbleColor),
   messageBubbleColorDark: Schema.optionalKey(MessageBubbleColor),
+  sidebarColor: Schema.optionalKey(MessageBubbleColor),
+  sidebarColorDark: Schema.optionalKey(MessageBubbleColor),
+  mainAreaColor: Schema.optionalKey(MessageBubbleColor),
+  mainAreaColorDark: Schema.optionalKey(MessageBubbleColor),
+  rightPanelColor: Schema.optionalKey(MessageBubbleColor),
+  rightPanelColorDark: Schema.optionalKey(MessageBubbleColor),
   letterSpacing: Schema.optionalKey(LetterSpacing),
+  fontWeightInterface: Schema.optionalKey(InterfaceFontWeight),
   messageBubbleOpacity: Schema.optionalKey(MessageBubbleOpacity),
   sidebarSidePadding: Schema.optionalKey(EdgePadding),
   windowTopPadding: Schema.optionalKey(EdgePadding),

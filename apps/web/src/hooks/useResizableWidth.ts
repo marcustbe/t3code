@@ -1,6 +1,7 @@
 import * as Schema from "effect/Schema";
 import { type PointerEvent as ReactPointerEvent, useLayoutEffect, useState } from "react";
 
+import { readWidthHistory, rememberWidth, usualWidth } from "../lib/resizeSnap";
 import { getLocalStorageItem, setLocalStorageItem } from "./useLocalStorage";
 import { useResizeDrag } from "./useResizeDrag";
 import { useStableCallback } from "./useStableCallback";
@@ -65,6 +66,7 @@ export function useResizableWidth(options: UseResizableWidthOptions): {
     setWidthState({ storageKey: nextStorageKey, width: nextWidth });
     try {
       setLocalStorageItem(nextStorageKey, nextWidth, WidthSchema);
+      rememberWidth(nextStorageKey, nextWidth);
     } catch (error) {
       console.error("Could not persist panel width.", error);
     }
@@ -78,10 +80,12 @@ export function useResizableWidth(options: UseResizableWidthOptions): {
     // switches keys before the pointer is released.
     const startStorageKey = storageKey;
     const startWidth = clampedWidth;
+    const usual = usualWidth(readWidthHistory(startStorageKey));
     return {
       width: startWidth,
       edge,
       bounds: { min: minWidth, max: maxWidth },
+      snapPoints: usual === null ? [defaultWidth] : [usual, defaultWidth],
       resize(nextWidth) {
         host?.style.setProperty(RESIZABLE_WIDTH_PROPERTY, `${nextWidth}px`);
         return nextWidth;

@@ -1170,9 +1170,22 @@ export interface DesktopBridge {
   setTheme: (theme: DesktopTheme) => Promise<void>;
   /**
    * macOS: clears the window's background so the desktop shows through see-through surfaces,
-   * blurred by `blurRadius` points.
+   * blurred by `blurRadius` points, or behind macOS's sidebar material with `appleMaterial`.
    */
-  setWindowTranslucent?: (input: { enabled: boolean; blurRadius: number }) => Promise<void>;
+  setWindowTranslucent?: (input: {
+    enabled: boolean;
+    blurRadius: number;
+    appleMaterial?: boolean;
+  }) => Promise<void>;
+  /**
+   * macOS, Apple sidebar background: the app's left sidebar or right panel width in CSS px (0 when
+   * hidden) and its colour as 0xRRGGBB, for the glass drawn under it.
+   */
+  setSidebarGlass?: (input: {
+    side?: "left" | "right";
+    width: number;
+    color: number;
+  }) => Promise<void>;
   /** macOS: CSS px from the window's top and left edges to the window buttons. */
   setWindowButtonInsets?: (input: { top: number; left: number }) => Promise<void>;
   /** Keeps the computer from sleeping while the app is open. */

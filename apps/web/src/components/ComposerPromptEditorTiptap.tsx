@@ -123,6 +123,7 @@ import { appAtomRegistry } from "~/rpc/atomRegistry";
 import { primaryServerKeybindingsAtom } from "~/state/server";
 import { hasCommandForKeyDown } from "~/shortcuts/dispatcher";
 import { basenameOfPath } from "~/pierre-icons";
+import { TimelineScrollbar } from "./chat/TimelineScrollbar";
 import { WorkspaceEntryTooltip } from "./chat/WorkspaceEntryIcon";
 import { FileTagChipContent } from "./chat/FileTagChip";
 import { SkillChipPopover, skillPopoverDescription } from "./chat/SkillInlineText";
@@ -1097,7 +1098,7 @@ function ComposerPromptEditorTiptapInner(
 
   const editorAttributes = {
     class: cn(
-      "composer-tiptap -m-1 block max-h-[min(13rem,var(--composer-editor-max-height,13rem))] min-h-[calc(2lh+--spacing(2))] overflow-y-auto p-1 whitespace-pre-wrap wrap-break-word bg-transparent leading-relaxed text-foreground focus:outline-none",
+      "composer-tiptap -m-1 block max-h-[min(50dvh,var(--composer-editor-max-height,50dvh))] min-h-[calc(2lh+--spacing(2))] overflow-y-auto p-1 whitespace-pre-wrap wrap-break-word bg-transparent leading-relaxed text-foreground focus:outline-none",
       className,
     ),
     "data-testid": "composer-editor",
@@ -1534,6 +1535,18 @@ function ComposerPromptEditorTiptapInner(
     [],
   );
 
+  const editorFrameRef = useRef<HTMLDivElement>(null);
+  const [editorScrollNode, setEditorScrollNode] = useState<HTMLElement | null>(null);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- EditorContent mounts the editor's own DOM node, which the overlay scrollbar follows
+  useEffect(() => {
+    setEditorScrollNode(
+      editorFrameRef.current?.querySelector<HTMLElement>('[data-testid="composer-editor"]') ?? null,
+    );
+  }, [
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- a new editor mounts a new DOM node
+    editor,
+  ]);
+
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- pushes the disabled prop into the imperative Tiptap editor via setEditable
   useEffect(() => {
     editor?.setEditable(!disabled);
@@ -1863,6 +1876,7 @@ function ComposerPromptEditorTiptapInner(
       <ComposerContextRecordsContext value={contextRecords}>
         <ComposerCitationCommentContext value={citationCommentActions}>
           <div
+            ref={editorFrameRef}
             className={cn(
               "relative flow-root font-(family-name:--font-composer,var(--font-sans)) text-(length:--font-size-prompt,var(--text-sm)) max-sm:pointer-coarse:text-(length:--font-size-prompt-touch)",
               containerClassName,
@@ -1911,6 +1925,7 @@ function ComposerPromptEditorTiptapInner(
               onCopyCapture={(event) => handleCopyCut(event, false)}
               onCutCapture={(event) => handleCopyCut(event, true)}
             />
+            <TimelineScrollbar scrollNode={editorScrollNode} variant="composer" />
             {isEmpty && contextRecords.size === 0 && placeholder ? (
               <div
                 className={cn(

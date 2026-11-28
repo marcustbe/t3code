@@ -49,7 +49,7 @@ export function TimelineSystemDivider(props: {
         props.tone === "danger" && "text-destructive",
       )}
     >
-      <span aria-hidden="true" className="h-px flex-1 bg-border/70" />
+      <span aria-hidden="true" className="h-(--separator-width) flex-1 bg-border/70" />
       {props.onAction ? (
         <Tooltip>
           <TooltipTrigger
@@ -79,7 +79,7 @@ export function TimelineSystemDivider(props: {
           {content}
         </span>
       )}
-      <span aria-hidden="true" className="h-px flex-1 bg-border/70" />
+      <span aria-hidden="true" className="h-(--separator-width) flex-1 bg-border/70" />
     </div>
   );
 }

@@ -27,6 +27,7 @@ import {
 } from "../reopenClosedView";
 import {
   ISSUES_PANEL_REF,
+  ROUTINES_PANEL_REF,
   PULL_REQUESTS_PANEL_REF,
   selectActiveRightPanel,
   selectSelectedRightPanelSurface,
@@ -67,6 +68,8 @@ const isGlobalPullRequests = (ref: ScopedThreadRef) =>
   scopedThreadKey(ref) === scopedThreadKey(PULL_REQUESTS_PANEL_REF);
 const isGlobalIssues = (ref: ScopedThreadRef) =>
   scopedThreadKey(ref) === scopedThreadKey(ISSUES_PANEL_REF);
+const isGlobalRoutines = (ref: ScopedThreadRef) =>
+  scopedThreadKey(ref) === scopedThreadKey(ROUTINES_PANEL_REF);
 
 export function ReopenClosedViewShortcut() {
   const gt = useGT();
@@ -101,7 +104,7 @@ export function ReopenClosedViewShortcut() {
     const { drop, restore } = planNextReopen(useClosedViewStore.getState().entries, (entry) => {
       const ref = entry.threadRef;
       const panel = selectThreadRightPanelState(panelsByThread, ref);
-      if (isGlobalPullRequests(ref) || isGlobalIssues(ref)) {
+      if (isGlobalPullRequests(ref) || isGlobalIssues(ref) || isGlobalRoutines(ref)) {
         return {
           environmentKnown: true,
           catalogReady: true,
@@ -130,7 +133,9 @@ export function ReopenClosedViewShortcut() {
     const ref = restore.threadRef;
     const globalPullRequests = isGlobalPullRequests(ref);
     const globalIssues = isGlobalIssues(ref);
-    const thread = globalPullRequests || globalIssues ? null : readThreadShell(ref);
+    const globalRoutines = isGlobalRoutines(ref);
+    const thread =
+      globalPullRequests || globalIssues || globalRoutines ? null : readThreadShell(ref);
     const owner = thread ?? drafts.getDraftThreadByRef(ref);
     const project = owner ? readProject(scopeProjectRef(ref.environmentId, owner.projectId)) : null;
     if (!(await reopenClosedView(restore, { openPreview, workspaceAvailable: project !== null }))) {
@@ -149,6 +154,8 @@ export function ReopenClosedViewShortcut() {
       });
     } else if (globalIssues) {
       await navigate({ to: "/issues", search: readIssueListPreferences() });
+    } else if (globalRoutines) {
+      await navigate({ to: "/routines" });
     } else {
       const draftId = thread === null ? drafts.getDraftIdByRef(ref) : null;
       if (draftId !== null)

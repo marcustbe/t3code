@@ -4,6 +4,8 @@ import { RefreshIcon } from "~/components/ui/refresh-icon";
 import type { ReactNode } from "react";
 
 import { cn } from "../../lib/utils";
+import { SettingsGroup } from "../settings/SettingsGroup";
+import { useSettingsSearchTarget } from "../settings/settingsLayout";
 import { Button } from "../ui/button";
 
 export function ClerkUserProfilePage({
@@ -11,16 +13,20 @@ export function ClerkUserProfilePage({
   children,
   className,
   description,
+  id,
   title,
 }: {
   readonly action?: ReactNode;
+  /** Settings › Account scrolls here when its hash names this id. */
+  readonly id?: string;
   readonly children: ReactNode;
   readonly className?: string;
   readonly description?: ReactNode;
   readonly title: ReactNode;
 }) {
+  const targetRef = useSettingsSearchTarget<HTMLDivElement>(id);
   return (
-    <div className={cn("w-full min-w-0 text-foreground", className)}>
+    <div id={id} ref={targetRef} className={cn("w-full min-w-0 text-foreground", className)}>
       <header className="flex flex-col gap-3 pb-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:pr-8">
         <div className="min-w-0">
           <h2 className="text-base leading-6 font-semibold">{title}</h2>
@@ -33,8 +39,26 @@ export function ClerkUserProfilePage({
         {action ? <div className="shrink-0">{action}</div> : null}
       </header>
 
-      {children}
+      <div className="flex flex-col gap-6">{children}</div>
     </div>
+  );
+}
+
+/** A titled grey group, like a Settings section: the title sits above, rows are divided inside. */
+export function ClerkUserProfileSection({
+  children,
+  list = false,
+  title,
+}: {
+  readonly children: ReactNode;
+  readonly list?: boolean;
+  readonly title: ReactNode;
+}) {
+  return (
+    <section className="flex flex-col gap-1.5">
+      <h3 className="px-3 text-sm leading-5 font-semibold text-foreground">{title}</h3>
+      <SettingsGroup role={list ? "list" : undefined}>{children}</SettingsGroup>
+    </section>
   );
 }
 
@@ -73,7 +97,7 @@ export function ClerkUserProfileRow({
   readonly icon: ReactNode;
 }) {
   return (
-    <li className={cn("border-t py-4 first:border-t-0", className)}>
+    <div role="listitem" className={cn("px-3 py-3", className)}>
       <div className="flex items-start gap-3">
         <div
           aria-hidden="true"
@@ -83,6 +107,6 @@ export function ClerkUserProfileRow({
         </div>
         <div className="min-w-0 flex-1">{children}</div>
       </div>
-    </li>
+    </div>
   );
 }

@@ -1238,11 +1238,12 @@ function queuedRunCancellationEvents(
 function latestStableRun(
   projection: Pick<OrchestrationV2ThreadProjection, "runs">,
 ): OrchestrationV2Run | null {
-  return (
-    projection.runs
-      .filter((run) => run.status === "completed" && run.checkpointId !== null)
-      .toSorted((left, right) => right.ordinal - left.ordinal)[0] ?? null
-  );
+  const completed = projection.runs
+    .filter((run) => run.status === "completed")
+    .toSorted((left, right) => right.ordinal - left.ordinal);
+  // Ghost: a project that is not a Git repository never gets checkpoints, so fall back to
+  // the latest completed run there; a fork copies the conversation, not the checkpoint.
+  return completed.find((run) => run.checkpointId !== null) ?? completed[0] ?? null;
 }
 
 function runForSourcePoint(

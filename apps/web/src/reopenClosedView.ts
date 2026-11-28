@@ -164,6 +164,9 @@ export async function reopenClosedView(
     case "side-chat":
       panels.openSideChat(ref, surface.threadId);
       break;
+    case "doc":
+      panels.openDoc(ref, surface.docId);
+      break;
     default:
       panels.open(ref, surface.kind);
   }

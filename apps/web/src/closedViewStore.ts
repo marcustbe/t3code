@@ -85,6 +85,10 @@ const isClosedViewEntry = (entry: unknown): entry is ClosedViewEntry => {
       );
     case "side-chat":
       return typeof surface.threadId === "string" && surface.id === `side-chat:${surface.threadId}`;
+    case "doc":
+      return typeof surface.docId === "string" && surface.id === `doc:${surface.docId}`;
+    case "docs":
+      return surface.id === "docs";
     case "pull-request":
       return (
         typeof surface.projectId === "string" &&

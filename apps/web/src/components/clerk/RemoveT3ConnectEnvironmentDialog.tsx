@@ -45,7 +45,7 @@ export function RemoveT3ConnectEnvironmentDialog({
     <InlineButton
       onClick={() => {
         onCancel();
-        openAccountPage();
+        openAccountPage("t3-connect");
       }}
     >
       <T>T3 Connect settings</T>
@@ -98,7 +98,6 @@ export function RemoveT3ConnectEnvironmentDialog({
           </AlertDialogFooter>
         </AlertDialogPopup>
       </AlertDialog>
-      {accountPage.portals}
     </>
   );
 }

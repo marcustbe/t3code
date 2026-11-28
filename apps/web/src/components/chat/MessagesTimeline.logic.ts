@@ -427,68 +427,50 @@ export function resolveFinishedReplyStartIndex(
 }
 
 /** Recheck the rendered buffer: LegendList's unbuffered range can lag during scrolling. */
-export function resolveTimelineMinimapVisibleRange(state: {
+/**
+ * The one turn being read: the user message and its reply that cover the most of the readable
+ * viewport, in row coordinates (`readTop`/`readBottom` leave out the header and composer
+ * overlays). Rows before the first user message count toward the first turn; empty space below
+ * the last row counts toward the last turn, so a just-sent message reads as current.
+ */
+export function resolveTimelineMinimapReadingTurn(input: {
+  readonly turnRowIndices: ReadonlyArray<number>;
+  readonly rowCount: number;
+  readonly readTop: number;
+  readonly readBottom: number;
   readonly startBuffered: number | null | undefined;
   readonly endBuffered: number | null | undefined;
-  readonly scroll: number;
-  readonly scrollLength: number;
   readonly positionAtIndex: (index: number) => number | undefined;
   readonly sizeAtIndex: (index: number) => number | undefined;
-}) {
-  let start: number | null = null;
-  let end: number | null = null;
-  if (state.startBuffered == null || state.endBuffered == null || state.startBuffered < 0) {
-    return { start, end };
-  }
-  const bottom = state.scroll + state.scrollLength;
-  for (let index = state.startBuffered; index <= state.endBuffered; index += 1) {
-    const top = state.positionAtIndex(index);
-    const height = state.sizeAtIndex(index);
-    if (
-      top != null &&
-      Number.isFinite(top) &&
-      top < bottom &&
-      top + Math.max(1, height != null && Number.isFinite(height) ? height : 1) > state.scroll
-    ) {
-      start ??= index;
-      end = index;
-    }
-  }
-  return { start, end };
-}
-
-/** A turn spans its user message up to the next one, so a long reply keeps its strip lit. */
-export function isTimelineMinimapTurnVisible(
-  turnStartRowIndex: number,
-  nextTurnStartRowIndex: number | undefined,
-  visibleStart: number | null | undefined,
-  visibleEnd: number | null | undefined,
-): boolean {
-  return (
-    visibleStart != null &&
-    visibleEnd != null &&
-    turnStartRowIndex <= visibleEnd &&
-    (nextTurnStartRowIndex === undefined || nextTurnStartRowIndex > visibleStart)
-  );
-}
-
-export function resolveTimelineMinimapCurrentIndex(input: {
-  readonly visibleStart: number | null | undefined;
-  readonly visibleEnd: number | null | undefined;
-  readonly rowIndices: ReadonlyArray<number>;
 }): number | null {
-  if (input.visibleStart == null || input.visibleEnd == null) {
+  const { turnRowIndices, readTop, readBottom, startBuffered, endBuffered } = input;
+  if (
+    turnRowIndices.length === 0 ||
+    startBuffered == null ||
+    endBuffered == null ||
+    startBuffered < 0 ||
+    !(readBottom > readTop)
+  ) {
     return null;
   }
-  let precedingIndex: number | null = null;
-  for (const [index, rowIndex] of input.rowIndices.entries()) {
-    if (rowIndex >= input.visibleStart) {
-      // Prefer the first visible user message, otherwise the turn being read.
-      return rowIndex <= input.visibleEnd ? index : precedingIndex;
+  const covered = Array.from<number>({ length: turnRowIndices.length }).fill(0);
+  let turn = 0;
+  for (let index = startBuffered; index <= endBuffered; index += 1) {
+    while (turn + 1 < turnRowIndices.length && turnRowIndices[turn + 1]! <= index) turn += 1;
+    const top = input.positionAtIndex(index);
+    const size = input.sizeAtIndex(index);
+    if (top == null || !Number.isFinite(top)) continue;
+    const bottom = top + (size != null && Number.isFinite(size) ? Math.max(0, size) : 0);
+    covered[turn]! += Math.max(0, Math.min(bottom, readBottom) - Math.max(top, readTop));
+    if (index === input.rowCount - 1) {
+      covered[turn]! += Math.max(0, readBottom - Math.max(bottom, readTop));
     }
-    precedingIndex = index;
   }
-  return precedingIndex;
+  let best: number | null = null;
+  for (const [index, value] of covered.entries()) {
+    if (value > 0 && (best === null || value > covered[best]!)) best = index;
+  }
+  return best;
 }
 
 function resolveTimelineSideGutter(viewportWidth: number, contentWidth: number): number {

@@ -223,9 +223,9 @@ export const SearchSymbol = pick(SfSearchSymbol, navRowIcon(SearchIcon, "SearchS
 // to the folder's full height read taller still, and his pick "C" (16/10/4 at 6/11.5/17) a bit small,
 // so this is C scaled up 15% (2026-11-06).
 const SidebarFilterIcon = createLucideIcon("sidebar-filter", [
-  ["path", { d: "M2.8 5.2h18.4", key: "top" }],
+  ["path", { d: "M2.75 5h18.5", key: "top" }],
   ["path", { d: "M6.25 11.5h11.5", key: "middle" }],
-  ["path", { d: "M9.7 17.8h4.6", key: "bottom" }],
+  ["path", { d: "M9.75 18h4.5", key: "bottom" }],
 ]);
 export const FilterSymbol = pick(
   SfFilterSymbol,

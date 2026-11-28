@@ -67,6 +67,7 @@ import {
   ChevronRightIcon,
   CornerLeftUpIcon,
   FileSearchIcon,
+  FileTextIcon,
   FolderGit2Icon,
   FolderIcon,
   FolderPlusIcon,
@@ -1150,7 +1151,7 @@ function OpenCommandPaletteDialog(props: {
             />
             <TooltipPopup align="end" side="left">
               {disabledHint ??
-                gt("Open Settings -> Source control & issues to configure this provider.")}
+                gt("Open Settings -> Source control to configure this provider.")}
             </TooltipPopup>
           </Tooltip>
         </span>
@@ -1748,6 +1749,17 @@ function OpenCommandPaletteDialog(props: {
     shortcutCommand: "usage.open",
     run: async () => {
       await navigate({ to: "/usage" });
+    },
+  });
+
+  actionItems.push({
+    kind: "action",
+    value: "action:docs",
+    searchTerms: ["docs", "documents", "notes", "drafts", "markdown", "write"],
+    title: gt("Open docs"),
+    icon: <FileTextIcon className={ITEM_ICON_CLASS} />,
+    run: async () => {
+      await navigate({ to: "/docs" });
     },
   });
 

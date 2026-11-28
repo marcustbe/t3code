@@ -8,6 +8,7 @@ import {
   showAnchoredCopyErrorToast,
 } from "../ui/anchoredCopyToast";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
+import { LiveIconSwap } from "./LiveIconSwap";
 
 export const MessageCopyButton = memo(function MessageCopyButton({
   text,
@@ -41,8 +42,11 @@ export const MessageCopyButton = memo(function MessageCopyButton({
         render={
           <Button
             aria-label={label}
-            disabled={isCopied}
-            onClick={() => copyToClipboard(text)}
+            // Not `disabled`: that would dim the check and drop the hover square mid-click.
+            aria-disabled={isCopied || undefined}
+            onClick={() => {
+              if (!isCopied) copyToClipboard(text);
+            }}
             ref={ref}
             type="button"
             size={size}
@@ -51,7 +55,9 @@ export const MessageCopyButton = memo(function MessageCopyButton({
           />
         }
       >
-        {isCopied ? <CheckIcon className="size-3 text-primary" /> : <Icon className="size-3" />}
+        <LiveIconSwap iconKey={isCopied ? "copied" : "copy"} className="size-3">
+          {isCopied ? <CheckIcon className="size-3" /> : <Icon className="size-3" />}
+        </LiveIconSwap>
       </TooltipTrigger>
       <TooltipPopup>
         <p>{label}</p>

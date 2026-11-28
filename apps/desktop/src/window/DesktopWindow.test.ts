@@ -820,6 +820,21 @@ describe("DesktopWindow", () => {
     }),
   );
 
+  it("stops on the whole-pixel zoom levels between half steps", () => {
+    const crisp150 = Math.log(1.5) / Math.log(1.2);
+    const crisp200 = Math.log(2) / Math.log(1.2);
+    const walk = (start: number, direction: "in" | "out", count: number) => {
+      const levels: number[] = [];
+      let level = start;
+      for (let i = 0; i < count; i++)
+        levels.push((level = DesktopWindow.nextMainWindowZoomLevel(level, direction)));
+      return levels;
+    };
+    assert.deepEqual(walk(3, "out", 4), [2.5, crisp150, 2, 1.5]);
+    assert.deepEqual(walk(2, "in", 5), [crisp150, 2.5, 3, 3.5, crisp200]);
+    assert.deepEqual(walk(crisp200, "in", 1), [4]);
+  });
+
   it.effect("zooms the app from Ctrl+wheel like the menu does", () =>
     Effect.gen(function* () {
       const fakeWindow = makeFakeBrowserWindow();

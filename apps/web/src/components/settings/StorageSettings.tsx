@@ -367,7 +367,7 @@ function CleanupResults({
         );
       })}
       {report.omittedCount > 0 && (
-        <p className="px-3 py-2.5 text-xs text-muted-foreground sm:px-4">
+        <p className="px-3 py-2.5 text-xs text-muted-foreground">
           {gt(
             "{omitted, plural, one {{environment}: {count} more results.} other {{environment}: {count} more results.}}",
             {
@@ -379,7 +379,7 @@ function CleanupResults({
         </p>
       )}
       {report.entries.length === 0 && report.omittedCount === 0 && (
-        <p className="px-3 py-2.5 text-xs text-muted-foreground sm:px-4">
+        <p className="px-3 py-2.5 text-xs text-muted-foreground">
           <T>
             <Var>{environmentLabel}</Var>: Nothing needed cleanup.
           </T>

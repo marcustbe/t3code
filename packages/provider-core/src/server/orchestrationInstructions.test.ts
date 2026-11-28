@@ -83,3 +83,10 @@ describe("T3 device instructions", () => {
     assert.notInclude(t3AcpPromptWithInstructions({ prompt: "Hi.", state }), "## Ghost devices");
   });
 });
+
+describe("T3 docs instructions", () => {
+  it("send drafts the user refines to a Ghost doc that later turns edit in place", () => {
+    assert.include(T3_CODE_ORCHESTRATION_INSTRUCTIONS, "call `docs_open`");
+    assert.include(T3_CODE_ORCHESTRATION_INSTRUCTIONS, "edit that doc in place");
+  });
+});

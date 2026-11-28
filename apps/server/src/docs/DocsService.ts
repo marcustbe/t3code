@@ -116,7 +116,7 @@ const isNotFound = (error: PlatformError) =>
 const isAlreadyExists = (error: PlatformError) => error.reason._tag === "AlreadyExists";
 
 /** Turns a title into a file name: no path separators or characters macOS or Windows refuse. */
-export const sanitizeDocTitle = (title: string | undefined): string => {
+const sanitizeDocTitle = (title: string | undefined): string => {
   let name = (title ?? "")
     .replace(illegalNameCharacters, " ")
     .replace(/\s+/g, " ")

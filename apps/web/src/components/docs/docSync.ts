@@ -3,7 +3,7 @@ import type { Doc, DocSummary } from "@t3tools/contracts";
 import { docJsonToMarkdown, markdownToDocJson } from "./docMarkdown";
 import { applyEditsToSource, mergeDocText } from "./docMerge";
 
-export const DOC_SAVE_DELAY_MS = 400;
+const DOC_SAVE_DELAY_MS = 400;
 const RETRY_DELAY_MS = 3_000;
 
 export type DocReadResult =

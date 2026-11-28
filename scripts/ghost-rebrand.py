@@ -34,6 +34,9 @@ PROTECT = [
     "originator",
     "userAgent",
     "connectorName",
+    "GIT_COMMITTER_NAME",
+    "Token Volume",
+    "T3 Code vs Gemini",
 ]
 
 RULES = [

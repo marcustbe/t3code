@@ -176,7 +176,7 @@ const DocBehaviour = Extension.create({
 });
 
 /** Obsidian `[[Note]]`, `[[Note#Heading]]` and `[[Note|alias]]` links; group 1 is the note. */
-export const WIKI_LINK = /\[\[([^\]|#\n]+)(?:#[^\]|\n]*)?(?:\|[^\]\n]*)?\]\]/g;
+const WIKI_LINK = /\[\[([^\]|#\n]+)(?:#[^\]|\n]*)?(?:\|[^\]\n]*)?\]\]/g;
 
 function wikiLinkDecorations(doc: EditorState["doc"]): DecorationSet {
   const decorations: Decoration[] = [];

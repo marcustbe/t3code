@@ -1,5 +1,5 @@
 import type { DraftId } from "~/composerDraftStore";
-import { composerDraftHasUserContent, useComposerDraftStore } from "~/composerDraftStore";
+import { useComposerDraftStore } from "~/composerDraftStore";
 import { resolveEnvironmentMachineKind, type ScopedProjectRef } from "@t3tools/contracts";
 import { scopedProjectKey, scopeProjectRef } from "@t3tools/client-runtime/environment";
 import { isScratchProject } from "@t3tools/client-runtime/state/projects";
@@ -9,16 +9,11 @@ import { useRef } from "react";
 
 import { openCommandPalette } from "~/commandPaletteBus";
 import { useNewThreadHandler } from "~/hooks/useHandleNewThread";
+import { moveDraftToProject } from "~/lib/moveDraftToProject";
 import { useScratchProject } from "~/hooks/useScratchProject";
 import { isTriagePrompt } from "@t3tools/shared/triagePrompt";
-import { useClientSettings } from "~/hooks/useSettings";
 import { rememberNewChatProject } from "~/lib/chatThreadActions";
-import { seedDraftModelSelection } from "~/lib/seedDraftModelSelection";
-import {
-  deriveLogicalProjectKeyFromSettings,
-  pickableProjectGroups,
-  selectProjectGroupingSettings,
-} from "@t3tools/client-runtime/state/project-grouping";
+import { pickableProjectGroups } from "@t3tools/client-runtime/state/project-grouping";
 import {
   buildSidebarProjectPickerEntries,
   projectGroupsSpanEnvironments,
@@ -30,6 +25,7 @@ import { ProjectFavicon } from "../ProjectFavicon";
 import { useSortedProjectGroups } from "../CommandPaletteLookups";
 import { Menu, MenuItem, MenuPopup, MenuSeparator, MenuTrigger } from "../ui/menu";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
+import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { InlineButton } from "../ui/button";
 import { DraftProjectName } from "./DraftProjectName";
 import { GhostModel } from "../ghost/GhostModel";
@@ -54,16 +50,11 @@ export function DraftHeroHeadline({
   const projects = useProjects();
   const { environments } = useEnvironments();
   const primaryEnvironmentId = usePrimaryEnvironmentId();
-  const projectGroupingSettings = useClientSettings(selectProjectGroupingSettings);
-  const setLogicalProjectDraftThreadId = useComposerDraftStore(
-    (store) => store.setLogicalProjectDraftThreadId,
-  );
-  const getComposerDraft = useComposerDraftStore((store) => store.getComposerDraft);
   // A boolean, so typing in a draft does not re-render the hero.
   const isTriageDraftPrompt = useComposerDraftStore((store) =>
     draftId ? isTriagePrompt(store.getComposerDraft(draftId)?.prompt ?? "") : false,
   );
-  const openAddProject = () => openCommandPalette({ open: "add-project" });
+  const openAddProject = () => openCommandPalette({ open: "add-project", draftId });
   const { scratchEnvironmentId, scratchWorkspaceRootFor, openScratchProject } = useScratchProject();
   const openProjectDraft = useNewThreadHandler();
 
@@ -129,20 +120,15 @@ export function DraftHeroHeadline({
       ? `${session.environmentId}:${session.projectId}:${session.logicalProjectKey}`
       : null;
   };
-  // Retargeting an empty draft would overwrite the project's draft and strand browser tabs.
-  const selectProject = (project: (typeof projects)[number], logicalProjectKey: string) => {
+  const selectProject = (project: (typeof projects)[number]) => {
     if (!draftId) {
       return;
     }
     pendingScratchRef.current = null;
-    const projectRef = scopeProjectRef(project.environmentId, project.id);
-    rememberNewChatProject(projectRef);
-    if (!composerDraftHasUserContent(getComposerDraft(draftId))) {
-      void openProjectDraft(projectRef);
-      return;
+    rememberNewChatProject(scopeProjectRef(project.environmentId, project.id));
+    if (!moveDraftToProject(draftId, project)) {
+      void openProjectDraft(scopeProjectRef(project.environmentId, project.id));
     }
-    setLogicalProjectDraftThreadId(logicalProjectKey, projectRef, draftId);
-    seedDraftModelSelection(draftId, projectRef);
   };
   const startScratch = async (): Promise<boolean> => {
     if (scratchTargetEnvironmentId === null || isScratchDraft) {
@@ -156,7 +142,7 @@ export function DraftHeroHeadline({
       return false;
     }
     pendingScratchRef.current = null;
-    selectProject(project, deriveLogicalProjectKeyFromSettings(project, projectGroupingSettings));
+    selectProject(project);
     return true;
   };
 
@@ -222,16 +208,16 @@ export function DraftHeroHeadline({
             <MenuItem
               key={group.projectKey}
               onClick={() => {
-                if (!isActive) selectProject(targetProject, group.projectKey);
+                if (!isActive) selectProject(targetProject);
               }}
             >
               <ProjectFavicon project={group} className="-mx-0.5 size-4 shrink-0" />
-              <Tooltip>
-                <TooltipTrigger render={<span className="min-w-0 flex-1" />}>
-                  <DraftProjectName value={group.displayName} />
-                </TooltipTrigger>
-                <TooltipPopup side="top">{group.displayName}</TooltipPopup>
-              </Tooltip>
+              <SharedTooltipTrigger
+                render={<span className="min-w-0 flex-1" />}
+                label={group.displayName}
+              >
+                <DraftProjectName value={group.displayName} />
+              </SharedTooltipTrigger>
               {showProjectEnvironments ? (
                 <ProjectEnvironmentBadge
                   group={group}

@@ -1483,7 +1483,7 @@ export function removeCustomTheme(themeId: string): void {
   removeCustomThemes([themeId]);
 }
 
-export function removeCustomThemes(themeIds: ReadonlyArray<string>): void {
+function removeCustomThemes(themeIds: ReadonlyArray<string>): void {
   const removedIds = new Set(themeIds);
   if (removedIds.size === 0) return;
   const library = getWritableCustomThemeLibrary();

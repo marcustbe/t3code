@@ -2,7 +2,7 @@ import * as Schema from "effect/Schema";
 
 import { IsoDateTime, NonNegativeInt, ThreadId, TrimmedNonEmptyString } from "./baseSchemas.ts";
 
-export const DOC_ID_MAX_LENGTH = 512;
+const DOC_ID_MAX_LENGTH = 512;
 export const DOC_TITLE_MAX_LENGTH = 200;
 
 /**

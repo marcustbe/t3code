@@ -33,7 +33,6 @@ import { CodeFontPreview, PromptFontPreview, TerminalFontPreview } from "./Setti
 import { discoverInstalledFonts, FontFamilyPicker, useFontEnumeration } from "./FontFamilyPicker";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
 import { Switch } from "../ui/switch";
-import { SettingsSliderRow } from "./SettingsSliderRow";
 import {
   SettingResetButton,
   SettingsRow,
@@ -584,8 +583,9 @@ function FontFamilySettingsRow({
           };
         }}
         onKeyDown={(event) => {
+          if (event.nativeEvent.isComposing || event.keyCode === 229) return;
           if (event.key === "Enter") flushDraft();
-          if (event.key === "Escape") {
+          if (event.key === "Escape" && draft !== value) {
             // Discard uncommitted typing without closing the settings page,
             // which is what an unhandled Escape does.
             event.preventDefault();

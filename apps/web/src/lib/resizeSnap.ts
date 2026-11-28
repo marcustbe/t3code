@@ -3,7 +3,7 @@ import * as Schema from "effect/Schema";
 import { getLocalStorageItem, setLocalStorageItem } from "../hooks/useLocalStorage";
 
 /** How close (px) a dragged edge must come to a remembered width before it clicks onto it. */
-export const SNAP_DISTANCE = 10;
+const SNAP_DISTANCE = 10;
 /** Widths within one bucket count as the same resting place. */
 const BUCKET = 12;
 const HISTORY_LIMIT = 12;

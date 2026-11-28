@@ -338,21 +338,24 @@ function DocEditorSession({
         sync.follow(result.value.id);
         setCurrentId(result.value.id);
         onRenamed?.(result.value.id);
-        return;
+      } else {
+        const { failure, error } = docsFailure(result);
+        toastManager.add({
+          type: "error",
+          title:
+            failure === "already_exists"
+              ? gt("A doc with that name already exists")
+              : gt("Could not rename the doc"),
+          ...(error?.message ? { description: error.message } : {}),
+        });
       }
-      const { failure, error } = docsFailure(result);
-      toastManager.add({
-        type: "error",
-        title:
-          failure === "already_exists"
-            ? gt("A doc with that name already exists")
-            : gt("Could not rename the doc"),
-        ...(error?.message ? { description: error.message } : {}),
-      });
-    } finally {
+    } catch (error) {
       renamingRef.current = false;
       setTitleDraft(null);
+      throw error;
     }
+    renamingRef.current = false;
+    setTitleDraft(null);
   };
 
   const openClickedLink = (event: React.MouseEvent) => {

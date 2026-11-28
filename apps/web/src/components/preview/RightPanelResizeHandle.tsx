@@ -19,7 +19,7 @@ export function RightPanelResizeHandle({ handlers, className, label, ...separato
       aria-orientation="vertical"
       {...separatorProps}
       className={cn(
-        "group absolute inset-y-0 left-0 z-40 w-1 cursor-col-resize touch-none select-none any-pointer-coarse:-left-2 any-pointer-coarse:w-4",
+        "group absolute inset-y-0 left-0 z-40 w-1 cursor-col-resize touch-none select-none any-pointer-coarse:w-2",
         className,
       )}
       {...handlers}
@@ -27,7 +27,7 @@ export function RightPanelResizeHandle({ handlers, className, label, ...separato
       <span
         aria-hidden
         // Drawn over the panel's left border so hover darkens it rather than adding a second line.
-        className="pointer-events-none absolute inset-y-0 -left-px w-px bg-transparent transition-colors duration-150 group-hover:bg-foreground/20 group-focus-visible:bg-primary/60 group-active:bg-primary/60 any-pointer-coarse:left-[7px]"
+        className="pointer-events-none absolute inset-y-0 -left-px w-px bg-transparent transition-colors duration-150 group-hover:bg-foreground/20 group-focus-visible:bg-primary/60 group-active:bg-primary/60"
       />
     </div>
   );

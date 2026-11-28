@@ -525,7 +525,7 @@ const WORD = /[\p{L}\p{N}]/u;
 const SPACE = /^$|\s/;
 
 /** Escapes what Markdown would otherwise read as syntax, leaving ordinary prose untouched. */
-export function escapeText(
+function escapeText(
   text: string,
   context: {
     readonly lineStart: boolean;

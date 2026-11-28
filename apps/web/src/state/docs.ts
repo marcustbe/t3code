@@ -45,7 +45,7 @@ export function docAbsolutePath(source: Pick<DocsSource, "root">, docId: string)
 }
 
 /** Live docs of the source a doc id belongs to (null until the first listing). */
-export const docSiblingsAtom = Atom.family((key: string) => {
+const docSiblingsAtom = Atom.family((key: string) => {
   const [environmentId, sourceId] = JSON.parse(key) as [EnvironmentId, string];
   if (sourceId === GHOST_DOCS_SOURCE_ID) {
     return Atom.make((get): ReadonlyArray<DocSummary> | null => {

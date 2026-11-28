@@ -28,7 +28,7 @@ function onMouseButtonsReleased(onRelease: () => void): () => void {
 
 export function TimelineMinimap({
   hasPersistentGutter,
-  hitStripWidth,
+  hitStrip: { left: hitStripLeft, width: hitStripWidth },
   currentIndex,
   items,
   stripMap,
@@ -36,7 +36,7 @@ export function TimelineMinimap({
   onSelect,
 }: {
   hasPersistentGutter: boolean;
-  hitStripWidth: number;
+  hitStrip: { left: number; width: number };
   currentIndex: number | null;
   items: ReadonlyArray<TimelineMinimapItem>;
   stripMap: Map<string, HTMLSpanElement>;
@@ -98,7 +98,7 @@ export function TimelineMinimap({
 
   return (
     <div
-      className="group/minimap pointer-events-none absolute inset-y-0 left-0 z-40 w-18"
+      className="group/minimap pointer-events-none absolute bottom-0 left-0 top-[calc(-1*var(--chat-header-height,0px))] z-40 w-18"
       data-testid="timeline-minimap"
       data-persistent-gutter={hasPersistentGutter ? "true" : "false"}
       ref={wheelTargetRef}
@@ -108,7 +108,7 @@ export function TimelineMinimap({
           className={cn(
             // Centred with auto margins, not a translate: a transform would put the strips between
             // screen pixels and blur their edges.
-            "absolute inset-y-0 left-3 my-auto",
+            "absolute inset-y-0 my-auto",
             hitStripWidth > 0 && !passThrough ? "pointer-events-auto" : "pointer-events-none",
           )}
           onMouseDown={() => {
@@ -125,6 +125,7 @@ export function TimelineMinimap({
           }}
           style={{
             height: resolveTimelineMinimapHeightStyle(items.length),
+            left: hitStripLeft,
             width: hitStripWidth,
           }}
         >

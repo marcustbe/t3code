@@ -41,11 +41,11 @@ import { getProviderModelCapabilities, keepsUnavailableModelOptions } from "../.
 import { m, type MessageResolver } from "~/i18n/messages";
 import { cn } from "~/lib/utils";
 import { Badge } from "../ui/badge";
-import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { ComposerControl, ComposerControlIcon, type ComposerControlSize } from "./ComposerControl";
 import { focusRequestedPermission, useComposerMenuProps } from "./composerEventScope";
 import { useComposerMenuState } from "./useComposerMenuState";
 import { EffortGlyph, FastBolt, resolveEffortGlyph } from "./EffortGlyph";
+import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
 type ProviderOptions = ReadonlyArray<ProviderOptionSelection>;
 
@@ -669,95 +669,90 @@ export const TraitsPicker = memo(function TraitsPicker({
       }}
       onOpenChangeComplete={(open) => focusRequestedPermission(open, triggerRef.current)}
     >
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <MenuTrigger
-              render={
-                <ComposerControl
-                  ref={triggerRef}
-                  disabled={disabled}
-                  aria-label={triggerDescription}
-                  data-composer-shortcut={
-                    isComposerOwned
-                      ? extraMenuOwnsModeShortcut
-                        ? "composer.effort composer.mode"
-                        : "composer.effort"
-                      : undefined
-                  }
-                  size={size}
-                  className={cn(
-                    isCodexStyle
-                      ? "min-w-0 max-w-40 shrink justify-start overflow-hidden whitespace-nowrap sm:max-w-48"
-                      : "shrink-0 whitespace-nowrap",
-                    triggerClassName,
-                    // Effort reads on from the model name, "Opus 5.5 High", a word space (4px)
-                    // after it: the model chip's 4px end padding and the 2px row gap, less 2px.
-                    isComposerOwned && (effortWord !== null ? "-ms-0.5 ps-0" : "-ms-1 ps-0.5"),
-                    // The word sits at 55% next to the model name and brightens like it on hover.
-                    effortWord !== null &&
-                      "text-foreground/55 dark:text-foreground/55 hover:text-(--foreground-solid) dark:hover:text-(--foreground-solid) data-pressed:text-(--foreground-solid) data-popup-open:text-(--foreground-solid)",
-                  )}
-                />
-              }
-            />
-          }
-        >
-          {effortGlyph ? (
-            <span className="flex items-center gap-1.5">
-              {effortWord === null ? (
-                <EffortGlyph count={effortGlyph.count} filled={effortGlyph.filled} size={size} />
-              ) : null}
-              {effortWord !== null ? (
-                <>
-                  <span data-composer-control-label>{effortWord}</span>
-                  {/* Icon-only footers hide labels and reveal this instead. */}
-                  <GaugeIcon
-                    aria-hidden="true"
-                    data-composer-control-compact-icon
-                    className="invisible absolute size-3.5"
-                  />
-                </>
-              ) : (
-                <span data-composer-control-label className="sr-only">
-                  {triggerLabel}
-                </span>
-              )}
-              {speedLabel === "Ultrafast" ||
-              (speedLabel === "Fast" && fastModeDescriptor === undefined) ? (
-                <FastBolt ultra={speedLabel === "Ultrafast"} />
-              ) : null}
-            </span>
-          ) : effortWord !== null ? (
-            <>
-              <span data-composer-control-label>{effortWord}</span>
-              <GaugeIcon
-                aria-hidden="true"
-                data-composer-control-compact-icon
-                className="invisible absolute size-3.5"
+      <SharedTooltipTrigger
+        render={
+          <MenuTrigger
+            render={
+              <ComposerControl
+                ref={triggerRef}
+                disabled={disabled}
+                aria-label={triggerDescription}
+                data-composer-shortcut={
+                  isComposerOwned
+                    ? extraMenuOwnsModeShortcut
+                      ? "composer.effort composer.mode"
+                      : "composer.effort"
+                    : undefined
+                }
+                size={size}
+                className={cn(
+                  isCodexStyle
+                    ? "min-w-0 max-w-40 shrink justify-start overflow-hidden whitespace-nowrap sm:max-w-48"
+                    : "shrink-0 whitespace-nowrap",
+                  triggerClassName,
+                  // Effort reads on from the model name, "Opus 5.5 High", a word space (4px)
+                  // after it: the model chip's 4px end padding and the 2px row gap, less 2px.
+                  isComposerOwned && (effortWord !== null ? "-ms-0.5 ps-0" : "-ms-1 ps-0.5"),
+                  // The word sits at 55% next to the model name and brightens like it on hover.
+                  effortWord !== null &&
+                    "text-foreground/55 dark:text-foreground/55 hover:text-(--foreground-solid) dark:hover:text-(--foreground-solid) data-pressed:text-(--foreground-solid) data-popup-open:text-(--foreground-solid)",
+                )}
               />
-            </>
-          ) : isCodexStyle ? (
-            <span
-              className={cn(
-                "flex min-w-0 w-full items-center",
-                size === "xs" ? "gap-1" : "gap-1.5",
-              )}
-            >
-              <ComposerControlIcon icon={GaugeIcon} size={size} />
-              <span data-composer-control-label className="min-w-0 truncate">
+            }
+          />
+        }
+        label={triggerDescription}
+      >
+        {effortGlyph ? (
+          <span className="flex items-center gap-1.5">
+            {effortWord === null ? (
+              <EffortGlyph count={effortGlyph.count} filled={effortGlyph.filled} size={size} />
+            ) : null}
+            {effortWord !== null ? (
+              <>
+                <span data-composer-control-label>{effortWord}</span>
+                {/* Icon-only footers hide labels and reveal this instead. */}
+                <GaugeIcon
+                  aria-hidden="true"
+                  data-composer-control-compact-icon
+                  className="invisible absolute size-3.5"
+                />
+              </>
+            ) : (
+              <span data-composer-control-label className="sr-only">
                 {triggerLabel}
               </span>
+            )}
+            {speedLabel === "Ultrafast" ||
+            (speedLabel === "Fast" && fastModeDescriptor === undefined) ? (
+              <FastBolt ultra={speedLabel === "Ultrafast"} />
+            ) : null}
+          </span>
+        ) : effortWord !== null ? (
+          <>
+            <span data-composer-control-label>{effortWord}</span>
+            <GaugeIcon
+              aria-hidden="true"
+              data-composer-control-compact-icon
+              className="invisible absolute size-3.5"
+            />
+          </>
+        ) : isCodexStyle ? (
+          <span
+            className={cn("flex min-w-0 w-full items-center", size === "xs" ? "gap-1" : "gap-1.5")}
+          >
+            <ComposerControlIcon icon={GaugeIcon} size={size} />
+            <span data-composer-control-label className="min-w-0 truncate">
+              {triggerLabel}
             </span>
-          ) : (
-            <>
-              <ComposerControlIcon icon={GaugeIcon} size={size} />
-              <span data-composer-control-label>{triggerLabel}</span>
-            </>
-          )}
-        </TooltipTrigger>
-        <TooltipPopup side="top">{triggerDescription}</TooltipPopup>
-      </Tooltip>
+          </span>
+        ) : (
+          <>
+            <ComposerControlIcon icon={GaugeIcon} size={size} />
+            <span data-composer-control-label>{triggerLabel}</span>
+          </>
+        )}
+      </SharedTooltipTrigger>
       <MenuPopup align="start" {...(isComposerOwned ? composerFloatingLayerProps : {})}>
         <TraitsMenuContent
           provider={provider}
@@ -826,43 +821,37 @@ export const FastModeToggle = memo(function FastModeToggle({
   if (!fastMode || fastMode.type !== "boolean") return null;
   const on = fastMode.currentValue === true;
   return (
-    <Tooltip>
-      <TooltipTrigger
-        render={
-          <ComposerControl
-            size={size}
-            disabled={disabled}
-            aria-label={resolve(msg("Fast mode"))}
-            aria-pressed={on}
-            onClick={() =>
-              updateModelOptions(
-                buildProviderOptionSelectionsFromDescriptors(
-                  replaceDescriptorCurrentValue(descriptors, "fastMode", !on),
-                ),
-              )
-            }
-            // A 20px square overlapping the model button, the bolt about 7px from the name (5px felt
-            // cramped, 8px detached). On is the filled bolt alone; hover brightens it like the name and
-            // effort word, no box. Above the model button so the whole square is the click target.
-            className="z-10 size-5 px-0 -me-2.5 hover:bg-transparent aria-pressed:bg-transparent aria-pressed:hover:bg-transparent"
-          />
-        }
-      >
-        <ZapIcon
-          aria-hidden="true"
-          data-composer-control-icon
-          data-fast-mode-bolt
-          className={cn(
-            "size-2.75",
-            on
-              ? "fill-current text-foreground"
-              : "text-foreground/40 [:hover>&]:text-foreground/80",
-          )}
+    <SharedTooltipTrigger
+      render={
+        <ComposerControl
+          size={size}
+          disabled={disabled}
+          aria-label={resolve(msg("Fast mode"))}
+          aria-pressed={on}
+          onClick={() =>
+            updateModelOptions(
+              buildProviderOptionSelectionsFromDescriptors(
+                replaceDescriptorCurrentValue(descriptors, "fastMode", !on),
+              ),
+            )
+          }
+          // A 20px square overlapping the model button, the bolt about 7px from the name (5px felt
+          // cramped, 8px detached). On is the filled bolt alone; hover brightens it like the name and
+          // effort word, no box. Above the model button so the whole square is the click target.
+          className="z-10 size-5 px-0 -me-2.5 hover:bg-transparent aria-pressed:bg-transparent aria-pressed:hover:bg-transparent"
         />
-      </TooltipTrigger>
-      <TooltipPopup side="top">
-        {on ? resolve(msg("Fast mode on")) : resolve(msg("Fast mode off"))}
-      </TooltipPopup>
-    </Tooltip>
+      }
+      label={on ? resolve(msg("Fast mode on")) : resolve(msg("Fast mode off"))}
+    >
+      <ZapIcon
+        aria-hidden="true"
+        data-composer-control-icon
+        data-fast-mode-bolt
+        className={cn(
+          "size-2.75",
+          on ? "fill-current text-foreground" : "text-foreground/40 [:hover>&]:text-foreground/80",
+        )}
+      />
+    </SharedTooltipTrigger>
   );
 });

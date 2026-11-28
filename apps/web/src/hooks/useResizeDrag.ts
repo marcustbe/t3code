@@ -11,11 +11,12 @@ export interface ResizeBounds {
 interface ResizeSession {
   width: number;
   edge: "left" | "right";
-  /** Pointer widths are clamped to these before `resize` sees them. */
+  /** The first `resize` argument is clamped; the second retains pointer intent. */
   bounds: ResizeBounds;
   /** Widths the edge clicks onto when dragged near them (where it is usually left). */
   snapPoints?: readonly number[];
-  resize: (width: number) => number;
+  resize: (width: number, rawWidth: number) => number;
+  cancelOnInterrupt?: boolean;
   finish: (width: number, moved: boolean) => void;
   cleanup?: (committed: boolean) => void;
 }
@@ -48,8 +49,10 @@ function createResizeDrag<T extends HTMLElement>() {
     if (Math.abs(delta) > 2) active.moved = true;
     const { bounds, snapPoints = [] } = active.session;
     const inBounds = snapPoints.filter((point) => point >= bounds.min && point <= bounds.max);
+    const rawWidth = active.session.width + delta;
     active.width = active.session.resize(
-      snapWidth(clampToBounds(active.session.width + delta, bounds), inBounds),
+      snapWidth(clampToBounds(rawWidth, bounds), inBounds),
+      rawWidth,
     );
   };
 
@@ -81,7 +84,7 @@ function createResizeDrag<T extends HTMLElement>() {
     if (!active || active.pointerId !== event.pointerId) return;
     event.preventDefault();
     if (usePosition) active.pendingX = event.clientX;
-    finish(true);
+    finish(usePosition || !active.session.cancelOnInterrupt);
   };
 
   return {
@@ -106,8 +109,8 @@ function createResizeDrag<T extends HTMLElement>() {
       }
       event.preventDefault();
       event.stopPropagation();
-      // Leaving the window mid-drag commits where the pointer was.
-      const onBlur = () => finish(true);
+      // Leaving the window mid-drag commits where the pointer was, unless the session cancels.
+      const onBlur = () => finish(!session.cancelOnInterrupt);
       const pointerId = event.pointerId;
       // Backstop when capture is lost silently: any release, or a move with no button held, ends it.
       const onWindowPointer = (windowEvent: globalThis.PointerEvent) => {

@@ -31,7 +31,6 @@ import {
   SidebarTrigger,
   useSidebarMobileControls,
 } from "../ui/sidebar";
-import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { readPullRequestListPreferences } from "../pullRequest/pullRequestListPreferences";
 import { readIssueListPreferences } from "../issue/issueListPreferences";
 import { IssueGlyph } from "../issue/issuePresentation";
@@ -45,6 +44,7 @@ import { SidebarProviderUpdatePill } from "./SidebarProviderUpdatePill";
 import { SidebarUpdateArchitectureWarning, SidebarUpdatePill } from "./SidebarUpdatePill";
 import { PullRequestGlyph } from "~/components/pullRequest/pullRequestIcons";
 import { observeResize } from "~/lib/observeResize";
+import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import {
   ArrowLeftSymbol,
   HISTORY_ARROW_SIZE,
@@ -151,36 +151,37 @@ function HistoryNavigationButton({
     direction === "back" ? "navigation.back" : "navigation.forward",
   );
   return (
-    <Tooltip>
-      <TooltipTrigger
-        render={
-          <Button
-            aria-label={label}
-            className={cn(
-              "[-webkit-app-region:no-drag]",
-              onBackdrop && "relative top-auto translate-y-0",
-            )}
-            disabled={!enabled}
-            onClick={() => navigateHistory(direction)}
-            size="icon-xs"
-            variant={onBackdrop ? "media-navigation" : "ghost"}
-          />
-        }
-      >
-        <ArrowLeftSymbol
-          {...HISTORY_ARROW_STROKE}
+    <SharedTooltipTrigger
+      render={
+        <Button
+          aria-label={label}
           className={cn(
-            HISTORY_ARROW_SIZE,
-            "text-(--sidebar-icon-color)",
-            direction === "forward" && "-scale-x-100",
+            "[-webkit-app-region:no-drag]",
+            onBackdrop && "relative top-auto translate-y-0",
           )}
+          disabled={!enabled}
+          onClick={() => navigateHistory(direction)}
+          size="icon-xs"
+          variant={onBackdrop ? "media-navigation" : "ghost"}
         />
-      </TooltipTrigger>
-      <TooltipPopup side="bottom">
-        {label}
-        {shortcutLabel ? ` (${shortcutLabel})` : ""}
-      </TooltipPopup>
-    </Tooltip>
+      }
+      label={
+        <>
+          {label}
+          {shortcutLabel ? ` (${shortcutLabel})` : ""}
+        </>
+      }
+      side="bottom"
+    >
+      <ArrowLeftSymbol
+        {...HISTORY_ARROW_STROKE}
+        className={cn(
+          HISTORY_ARROW_SIZE,
+          "text-(--sidebar-icon-color)",
+          direction === "forward" && "-scale-x-100",
+        )}
+      />
+    </SharedTooltipTrigger>
   );
 }
 
@@ -199,22 +200,20 @@ function SidebarUtilityItem({
 }) {
   return (
     <SidebarMenuItem className={cn("shrink-0", className)}>
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <SidebarMenuButton
-              aria-label={label}
-              aria-pressed={isActive}
-              isActive={isActive}
-              onClick={onClick}
-              size="icon"
-            >
-              {icon}
-            </SidebarMenuButton>
-          }
-        />
-        <TooltipPopup side="top">{label}</TooltipPopup>
-      </Tooltip>
+      <SharedTooltipTrigger
+        render={
+          <SidebarMenuButton
+            aria-label={label}
+            aria-pressed={isActive}
+            isActive={isActive}
+            onClick={onClick}
+            size="icon"
+          >
+            {icon}
+          </SidebarMenuButton>
+        }
+        label={label}
+      />
     </SidebarMenuItem>
   );
 }

@@ -132,7 +132,7 @@ function DocEditorSession({
   const [titleDraft, setTitleDraft] = useState<string | null>(null);
   const syncRef = useRef<DocSync | null>(null);
   const renamingRef = useRef(false);
-  const titleRef = useRef<HTMLInputElement | null>(null);
+  const titleRef = useRef<HTMLTextAreaElement | null>(null);
   const surfaceRef = useRef<HTMLDivElement | null>(null);
   const summary = useDocSummary(environmentId, currentId);
   const title = summary?.title ?? titleFromId(currentId);
@@ -394,17 +394,24 @@ function DocEditorSession({
     <div data-doc-editor={variant}>
       <div data-doc-editor-column="">
         <div data-doc-editor-title-row="">
-          <input
+          {/* A textarea so a long title wraps instead of being cut off; it stays one paragraph. */}
+          <textarea
             ref={titleRef}
             data-doc-editor-title=""
+            rows={1}
             value={titleDraft ?? title}
             placeholder={gt("Untitled")}
             aria-label={gt("Doc title")}
-            onChange={(event) => setTitleDraft(event.target.value)}
+            onChange={(event) => setTitleDraft(event.target.value.replace(/\s*[\r\n]+\s*/g, " "))}
             onBlur={() => void commitTitle()}
             onKeyDown={(event) => {
               if (event.nativeEvent.isComposing) return;
-              if (event.key === "Enter" || event.key === "ArrowDown") {
+              // ArrowDown walks the title's wrapped lines first, then leaves from its end.
+              const field = event.currentTarget;
+              const oneLine =
+                field.scrollHeight < parseFloat(getComputedStyle(field).lineHeight) * 1.5;
+              const leaves = oneLine || field.selectionEnd === field.value.length;
+              if (event.key === "Enter" || (event.key === "ArrowDown" && leaves)) {
                 event.preventDefault();
                 if (event.key === "Enter") void commitTitle();
                 editor?.commands.focus("start");
@@ -557,31 +564,28 @@ function DocSlashMenu({ editor }: { editor: Editor }) {
       {items.length === 0 ? (
         <div data-doc-slash-empty="">{resolve(msg("No results"))}</div>
       ) : (
-        <>
-          <div data-doc-slash-group="">{resolve(msg("Basic blocks"))}</div>
-          {items.map((item, index) => (
-            <div
-              key={item.id}
-              role="option"
-              aria-selected={index === selected}
-              data-doc-slash-item=""
-              data-highlighted={index === selected ? "" : undefined}
-              ref={index === selected ? keepInView : undefined}
-              // Hover moves the highlight only when the pointer really moves, so a menu that opens
-              // under a resting pointer doesn't steal the keyboard's place.
-              onMouseMove={() => {
-                if (index !== selected) {
-                  editor.view.dispatch(editor.state.tr.setMeta(slashMenuKey, { set: index }));
-                }
-              }}
-              onClick={() => runSlashCommand(editor, slash, item.id)}
-            >
-              <span data-doc-slash-icon="">{SLASH_ICONS[item.id]}</span>
-              <span data-doc-slash-label="">{item.label}</span>
-              {item.hint ? <kbd data-doc-slash-hint="">{item.hint}</kbd> : null}
-            </div>
-          ))}
-        </>
+        items.map((item, index) => (
+          <div
+            key={item.id}
+            role="option"
+            aria-selected={index === selected}
+            data-doc-slash-item=""
+            data-highlighted={index === selected ? "" : undefined}
+            ref={index === selected ? keepInView : undefined}
+            // Hover moves the highlight only when the pointer really moves, so a menu that opens
+            // under a resting pointer doesn't steal the keyboard's place.
+            onMouseMove={() => {
+              if (index !== selected) {
+                editor.view.dispatch(editor.state.tr.setMeta(slashMenuKey, { set: index }));
+              }
+            }}
+            onClick={() => runSlashCommand(editor, slash, item.id)}
+          >
+            <span data-doc-slash-icon="">{SLASH_ICONS[item.id]}</span>
+            <span data-doc-slash-label="">{item.label}</span>
+            {item.hint ? <kbd data-doc-slash-hint="">{item.hint}</kbd> : null}
+          </div>
+        ))
       )}
     </div>,
     document.body,

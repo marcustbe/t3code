@@ -24,6 +24,14 @@ export const AssistantCitation = Schema.Struct({
   end: NonNegativeInt.check(Schema.isLessThanOrEqualTo(Number.MAX_SAFE_INTEGER)),
   prefix: Schema.String.check(Schema.isMaxLength(ASSISTANT_CITATION_CONTEXT_LENGTH)),
   suffix: Schema.String.check(Schema.isMaxLength(ASSISTANT_CITATION_CONTEXT_LENGTH)),
+  /**
+   * Set when the quote comes from a Ghost doc rather than a response: the doc's id and its file on
+   * disk. `threadId` is then the chat it was quoted into and `messageId` is a placeholder.
+   */
+  docId: Schema.optional(Schema.String.check(Schema.isMaxLength(ASSISTANT_CITATION_MAX_ID_LENGTH))),
+  docPath: Schema.optional(
+    Schema.String.check(Schema.isMaxLength(ASSISTANT_CITATION_MAX_ID_LENGTH)),
+  ),
 }).check(
   Schema.makeFilter((citation) => citation.end > citation.start && citation.text.trim().length > 0),
 );

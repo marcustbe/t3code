@@ -62,8 +62,12 @@ function sideChatParentId(sourceThread: SourceThread) {
   return sourceThread?.lineage.sideChat ? sourceThread.lineage.parentThreadId : null;
 }
 
-/** Side chat quotes open on their parent thread, where the side chat is a tab. */
+/** Side chat quotes open on their parent thread, where the side chat is a tab; doc quotes open
+ * their doc. */
 export function assistantCitationRoute(citation: AssistantCitation, sourceThread: SourceThread) {
+  if (citation.docId !== undefined) {
+    return { to: "/docs/$docId" as const, params: { docId: citation.docId }, resetScroll: false };
+  }
   return {
     to: "/$environmentId/$threadId" as const,
     params: {

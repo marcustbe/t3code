@@ -281,4 +281,39 @@ describe("assistant citation references", () => {
       ].join("\n"),
     );
   });
+
+  it("round-trips a doc quote and hands the provider its file instead of chat ids", () => {
+    const docQuote: AssistantCitation = {
+      ...citation,
+      messageId: MessageId.make("doc"),
+      docId: "@p-1/notes/Plan & ideas.md",
+      docPath: "/Users/me/Notes/Plan & ideas.md",
+      comment: "Tighten this",
+    };
+    expect(parseAssistantCitationHref(formatAssistantCitationHref(docQuote))).toEqual(docQuote);
+
+    const expanded = expandAssistantCitationsForProvider(
+      `About ${serializeAssistantCitation(docQuote)} and ${serializeAssistantCitation(citation)}`,
+    );
+    expect(expanded).toContain("About [doc-quote-1] and [assistant-quote-2]");
+    expect(expanded).toContain("from earlier assistant responses and from documents");
+    const data = JSON.parse(
+      expanded.slice(expanded.indexOf("\n[") + 1, expanded.lastIndexOf("]") + 1),
+    ) as Array<{ id: string; citation: Record<string, unknown> }>;
+    expect(data[0]).toEqual({
+      id: "doc-quote-1",
+      citation: {
+        source: "doc",
+        docId: docQuote.docId,
+        docPath: docQuote.docPath,
+        text: docQuote.text,
+        prefix: docQuote.prefix,
+        suffix: docQuote.suffix,
+        comment: "Tighten this",
+      },
+    });
+    expect(renderAssistantCitationsAsText(serializeAssistantCitation(docQuote))).toContain(
+      "> Doc quote:",
+    );
+  });
 });

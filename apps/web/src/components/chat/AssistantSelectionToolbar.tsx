@@ -21,13 +21,27 @@ import {
 import { Button } from "../ui/button";
 import { BackgroundThreadContext } from "./backgroundThread";
 
+/** What a selection quotes, for sources that are not responses (a doc's text). */
+export type CapturedCitationSelection = {
+  citation: AssistantCitation;
+  source: HTMLElement;
+  range: Range;
+};
+
 export function AssistantSelectionToolbar({
   viewport,
   threadRef,
+  capture,
+  focusOnTab = true,
   onCite,
 }: {
   viewport: HTMLElement | null;
-  threadRef: ScopedThreadRef;
+  /** The chat a response selection belongs to; unused with `capture`. */
+  threadRef?: ScopedThreadRef;
+  /** Reads a selection in place of the response reader. Keep it stable across renders. */
+  capture?: (viewport: HTMLElement, selection: Selection | null) => CapturedCitationSelection | null;
+  /** Tab moves to the Cite button; off where Tab already means something (a doc's lists). */
+  focusOnTab?: boolean;
   onCite: (citation: AssistantCitation, sourceAnchor: AssistantCitationSourceAnchor) => boolean;
 }) {
   const [selection, setSelection] = useState<{
@@ -55,9 +69,10 @@ export function AssistantSelectionToolbar({
     const clear = () => setSelection(null);
     const update = (pointer: SelectionActionPoint | null) => {
       const nativeSelection = window.getSelection();
-      const captured = captureAssistantTextSelection(viewport, nativeSelection);
-      const messageId = captured?.source.dataset.assistantCitationSource;
-      if (!captured || !messageId) {
+      const captured = capture
+        ? capture(viewport, nativeSelection)
+        : captureResponseSelection(viewport, nativeSelection, threadRef);
+      if (!captured) {
         clear();
         return;
       }
@@ -125,12 +140,7 @@ export function AssistantSelectionToolbar({
         );
       setSelection({
         sourceAnchor: { source: captured.source, range: captured.range, viewport },
-        citation: {
-          version: 1,
-          ...threadRef,
-          messageId: MessageId.make(messageId),
-          ...captured.selector,
-        },
+        citation: captured.citation,
         position: resolveSelectionActionPosition({
           bounds: viewportRect,
           selectionRect: rects.item(rects.length - 1) ?? rect,
@@ -169,7 +179,7 @@ export function AssistantSelectionToolbar({
       toolbar.focus({ preventScroll: true });
     };
     // Tab belongs to the foreground chat; a background timeline only follows its selection.
-    if (!backgroundThread) document.addEventListener("keydown", focusActions, true);
+    if (!backgroundThread && focusOnTab) document.addEventListener("keydown", focusActions, true);
     document.addEventListener("selectionchange", actions.selectionChanged);
     return () => {
       document.removeEventListener("keydown", focusActions, true);
@@ -177,7 +187,7 @@ export function AssistantSelectionToolbar({
       actions.dispose();
       actionsRef.current = null;
     };
-  }, [backgroundThread, threadRef, viewport]);
+  }, [backgroundThread, capture, focusOnTab, threadRef, viewport]);
 
   if (!selection) return null;
   const tooLong = selection.citation.text.length > ASSISTANT_CITATION_MAX_TEXT_LENGTH;
@@ -218,4 +228,24 @@ export function AssistantSelectionToolbar({
     </Button>,
     document.body,
   );
+}
+
+function captureResponseSelection(
+  viewport: HTMLElement,
+  selection: Selection | null,
+  threadRef: ScopedThreadRef | undefined,
+): CapturedCitationSelection | null {
+  const captured = captureAssistantTextSelection(viewport, selection);
+  const messageId = captured?.source.dataset.assistantCitationSource;
+  if (!captured || !messageId || !threadRef) return null;
+  return {
+    source: captured.source,
+    range: captured.range,
+    citation: {
+      version: 1,
+      ...threadRef,
+      messageId: MessageId.make(messageId),
+      ...captured.selector,
+    },
+  };
 }

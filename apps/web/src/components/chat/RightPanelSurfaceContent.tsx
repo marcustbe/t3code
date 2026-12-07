@@ -255,6 +255,7 @@ export function RightPanelSurfaceContent(props: {
           key={`${props.environmentId}:${surface.id}`}
           environmentId={props.environmentId}
           docId={surface.docId}
+          quoteThreadRef={threadRef}
           onShowList={() => useRightPanelStore.getState().showDocsList(threadRef, surface.id)}
           onRenamed={(newId) =>
             useRightPanelStore

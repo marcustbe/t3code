@@ -1,4 +1,4 @@
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId, ScopedThreadRef } from "@t3tools/contracts";
 import { useNavigate } from "@tanstack/react-router";
 import { T, useGT } from "gt-react";
 import { ChevronRightIcon, EllipsisIcon } from "lucide-react";
@@ -36,6 +36,8 @@ const DOC_PANEL_CRUMB_CLASS =
 export function DocPanel(props: {
   environmentId: EnvironmentId;
   docId: string;
+  /** The chat this panel belongs to; quotes from the doc go to its composer (else the last chat). */
+  quoteThreadRef?: ScopedThreadRef;
   onShowList: () => void;
   onRenamed: (newId: string) => void;
   /** Shows another note in this tab (a `[[link]]` was clicked). */
@@ -101,6 +103,7 @@ export function DocPanel(props: {
           environmentId={props.environmentId}
           docId={props.docId}
           variant="panel"
+          quoteThreadRef={props.quoteThreadRef ?? null}
           onRenamed={props.onRenamed}
           onDeleted={props.onClose}
           onOpenWikiLink={(target) => void openWikiLink(props.docId, target, props.onOpenDoc)}

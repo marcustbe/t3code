@@ -4,7 +4,12 @@ import {
   runAtomCommand,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
-import { DocsError, type DocsFailure, type EnvironmentId } from "@t3tools/contracts";
+import {
+  DocsError,
+  type DocsFailure,
+  type EnvironmentId,
+  type ScopedThreadRef,
+} from "@t3tools/contracts";
 import type { Editor } from "@tiptap/core";
 import * as Schema from "effect/Schema";
 import { EditorContent, useEditor, useEditorState } from "@tiptap/react";
@@ -48,6 +53,7 @@ import {
   slashMenuKey,
   wrapIndex,
 } from "./docEditorExtensions";
+import { DocQuoteToolbar } from "./DocQuoteToolbar";
 import { docJsonToMarkdown, markdownToDocJson, RAW_MARKDOWN_NODE } from "./docMarkdown";
 import { clearDocOutline, publishDocOutline } from "./docOutline";
 import { DocSync, type DocReadResult, type DocSyncStatus, type DocWriteResult } from "./docSync";
@@ -61,6 +67,8 @@ export interface DocEditorProps {
   readonly onDeleted?: () => void;
   /** A `[[Note]]` link was clicked; gets the note's name. */
   readonly onOpenWikiLink?: (target: string) => void;
+  /** The chat whose side panel shows this doc, which its quotes go to. */
+  readonly quoteThreadRef?: ScopedThreadRef | null;
 }
 
 /** A Notion-style editor for one Markdown doc, kept in sync with the file on disk. */
@@ -122,6 +130,7 @@ function DocEditorSession({
   onRenamed,
   onDeleted,
   onOpenWikiLink,
+  quoteThreadRef = null,
 }: DocEditorProps) {
   const gt = useGT();
   const registry = useContext(RegistryContext);
@@ -134,6 +143,7 @@ function DocEditorSession({
   const renamingRef = useRef(false);
   const titleRef = useRef<HTMLTextAreaElement | null>(null);
   const surfaceRef = useRef<HTMLDivElement | null>(null);
+  const [surface, setSurface] = useState<HTMLDivElement | null>(null);
   const summary = useDocSummary(environmentId, currentId);
   const title = summary?.title ?? titleFromId(currentId);
 
@@ -432,7 +442,10 @@ function DocEditorSession({
           ) : null}
         </div>
         <div
-          ref={surfaceRef}
+          ref={(element) => {
+            surfaceRef.current = element;
+            setSurface(element);
+          }}
           data-doc-editor-surface=""
           data-loading={status === "loading" || status === "failed" ? "" : undefined}
           onClick={openClickedLink}
@@ -440,6 +453,15 @@ function DocEditorSession({
         >
           <EditorContent editor={editor} />
           {editor ? <DocSlashMenu editor={editor} /> : null}
+          {editor ? (
+            <DocQuoteToolbar
+              editor={editor}
+              viewport={surface}
+              environmentId={environmentId}
+              docId={currentId}
+              quoteThreadRef={quoteThreadRef}
+            />
+          ) : null}
         </div>
       </div>
     </div>

@@ -144,6 +144,7 @@ import {
   useState,
 } from "react";
 import { BackgroundThreadContext } from "./chat/backgroundThread";
+import { registerComposerQuoteTarget } from "../lib/docQuotes";
 import { WorkspaceMutationIdContext } from "./chat/ChatMarkdownMedia";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import {
@@ -1833,6 +1834,15 @@ export default function ChatView(props: ChatViewProps) {
   };
   const keybindings = useAtomValue(primaryServerKeybindingsAtom);
   const backgroundThread = use(BackgroundThreadContext);
+  const takesDocQuotes = routeKind === "server" && !embedded && !backgroundThread;
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- registers this chat's composer in the module-level registry doc quotes are sent to
+  useEffect(() => {
+    if (!takesDocQuotes) return;
+    return registerComposerQuoteTarget(
+      scopeThreadRef(environmentId, threadId),
+      citeAssistantTextStable,
+    );
+  }, [takesDocQuotes, environmentId, threadId, citeAssistantTextStable]);
   const scriptKeybindings =
     useAtomValue(serverEnvironment.configValueAtom(environmentId))?.keybindings ??
     DEFAULT_RESOLVED_KEYBINDINGS;

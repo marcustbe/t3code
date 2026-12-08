@@ -1136,8 +1136,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         : undefined))
     : undefined;
   const resolvedCompactDisabledReason =
-    compactDisabledReason ??
-    (noProviderAvailable ? gt`Compacting is unavailable right now` : null);
+    compactDisabledReason ?? (noProviderAvailable ? gt`Compacting is unavailable right now` : null);
   const canManageProviders = useEnvironmentScope(environmentId, AuthProvidersManageScope);
   // One object per open, so a late close from an earlier wizard cannot clear a newer one.
   const [addProviderRequest, setAddProviderRequest] = useState<{
@@ -4636,8 +4635,9 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                         showMobilePendingAnswerActions && "max-sm:pb-12",
                       )}
                       placeholderClassName={cn(
-                        // Quieter than other fields' placeholders.
-                        "truncate opacity-65",
+                        // Quieter than other fields' placeholders, and a regular weight so the
+                        // grey reads light rather than smudgy at the chat text's 450.
+                        "truncate font-normal opacity-65",
                         promptMultiline ? "pt-3 pb-1" : "py-2.5 leading-6",
                       )}
                       onChange={onPromptChangeStable}

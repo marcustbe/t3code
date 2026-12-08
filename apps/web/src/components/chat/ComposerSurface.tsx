@@ -26,9 +26,13 @@ function Shell({
   );
 }
 
-// The outline darkens while the pill has focus, so clicking into it shows.
-const outlineClasses =
-  "after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:border after:border-(--chat-composer-contrast-outline) after:transition-[border-color] after:duration-150 focus-within:after:border-(--chat-composer-outline-focus)";
+// No stroke: the edge is a 1px blurred shadow (`--shadow-composer`), stronger while the pill has
+// focus, so clicking into it shows. Custom themes keep their own outline colour as a stroke.
+const edgeClasses = cn(
+  "shadow-composer transition-shadow duration-150 focus-within:shadow-composer-focus",
+  "dark:shadow-composer-dark dark:focus-within:shadow-composer-dark-focus",
+  "[html[data-theme-id]_&]:after:pointer-events-none [html[data-theme-id]_&]:after:absolute [html[data-theme-id]_&]:after:inset-0 [html[data-theme-id]_&]:after:rounded-[inherit] [html[data-theme-id]_&]:after:border [html[data-theme-id]_&]:after:border-(--chat-composer-contrast-outline)",
+);
 
 // The pill is painted by the main surface, so the rows under it (model, context, branch) stay bare.
 function Host({ className, ...props }: ComponentProps<"div">) {
@@ -37,14 +41,14 @@ function Host({ className, ...props }: ComponentProps<"div">) {
   );
 }
 
-/** Ghost: the pill is always glass with a shadow, not only while a banner is attached. */
+/** Ghost: the pill is always glass with a shadow edge, not only while a banner is attached. */
 export function composerMainSurfaceClassName(className?: string) {
   return cn(
-    "group relative z-10 rounded-composer p-px shadow-composer dark:shadow-none",
+    "group relative z-10 rounded-composer p-px",
     // On the element itself: the ultrathink frame owns ::before.
     "bg-(--chat-composer-glass-surface)/(--glass-opacity) backdrop-blur-(--glass-blur) backdrop-saturate-(--glass-saturation)",
     "not-supports-[((backdrop-filter:blur(1px))_or_(-webkit-backdrop-filter:blur(1px)))]:bg-(--chat-composer-glass-surface)",
-    outlineClasses,
+    edgeClasses,
     "after:z-20",
     "group-has-data-[composer-banner-surface=attached]/composer-surface:**:data-[chat-composer-mobile-collapsed=true]:min-h-[calc(1rem+1px)]",
     className,

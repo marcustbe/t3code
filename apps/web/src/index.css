@@ -256,9 +256,16 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   /* The composer's elevation: a soft drop pulled in under the surface, shared
      by the composer, its context strip and attached banners. */
-  /* Only a faint lift that starts below the outline, so the stroke stays a clean edge. */
-  --shadow-composer: 0 10px 24px -14px rgb(0 0 0 / 9%);
-  --shadow-composer-dark: 0 14px 32px -18px rgb(0 0 0 / 75%);
+  /* No stroke: the edge is a 1px blurred shadow, like the floating Settings panel and tooltips,
+     over a faint lift. It strengthens while the composer has focus. */
+  --shadow-composer:
+    0 0 1px rgb(0 0 0 / 32%), 0 1px 2px rgb(0 0 0 / 5%), 0 10px 24px -14px rgb(0 0 0 / 10%);
+  --shadow-composer-focus:
+    0 0 1px rgb(0 0 0 / 50%), 0 1px 2px rgb(0 0 0 / 7%), 0 10px 24px -14px rgb(0 0 0 / 12%);
+  --shadow-composer-dark:
+    0 0 1px rgb(255 255 255 / 30%), 0 1px 2px rgb(0 0 0 / 30%), 0 14px 32px -18px rgb(0 0 0 / 75%);
+  --shadow-composer-dark-focus:
+    0 0 1px rgb(255 255 255 / 48%), 0 1px 2px rgb(0 0 0 / 30%), 0 14px 32px -18px rgb(0 0 0 / 75%);
   /* Overlap the lower toolbar backdrop by one pixel to cover the composer seam. */
   --spacing-composer-seam: calc(var(--spacing) * 4 - 1px);
   /* Dark-mode shade where an attached surface meets the composer: 10px of
@@ -3571,11 +3578,10 @@ html[data-window-translucent]:not(.dark) [data-workspace-titlebar-controls] {
   }
 }
 
-/* Dark composer: a solid #303030. A wash over the see-through glass fill landed anywhere from
-   #2d2d2d to #373737 depending on what showed through. */
+/* Dark composer: #303030 glass (the Glass opacity setting), so the chat scrolling under it shows
+   through, blurred. A white wash instead of a fixed colour would drift with what shows through. */
 html.dark:not([data-theme-id]) [data-chat-composer-main-surface] {
-  background-color: #303030;
-  backdrop-filter: none;
+  background-color: color-mix(in srgb, #303030 var(--glass-opacity), transparent);
 }
 /* Attached images and files in the composer use the primary blue, like the context ring. */
 [data-chat-composer-main-surface] {
@@ -3785,17 +3791,19 @@ html.dark:not([data-theme-id]) [data-chat-composer-main-surface] {
   display: none;
 }
 
-/* The conversation stops 24px into the composer box (ChatView sets `--composer-cover`). */
+/* The conversation runs under the composer's glass and fades out over the 16px above a line 6px
+   inside its bottom edge, so nothing shows in the row under it (ChatView sets `--composer-cover`, the
+   distance from the composer's top to the pane's bottom, and `--composer-glass-depth`). */
 .messages-timeline-scroll {
   mask-image: linear-gradient(
     to bottom,
-    #000 calc(100% - var(--composer-cover, 0px) - var(--composer-cover-overlap, 0px)),
-    transparent calc(100% - var(--composer-cover, 0px) - var(--composer-cover-overlap, 0px))
+    #000 calc(100% - var(--composer-cover, 0px) + max(0px, var(--composer-glass-depth, 0px) - 16px)),
+    transparent calc(100% - var(--composer-cover, 0px) + var(--composer-glass-depth, 0px))
   );
 }
 /* "Chat scrolls behind composer" off: the conversation stops at the composer's top edge. */
 [data-chat-above-composer] .messages-timeline-scroll {
-  --composer-cover-overlap: 24px;
+  --composer-glass-depth: 0px;
 }
 /* The chat draws its own scrollbar (`TimelineScrollbar`); the native one only keeps its 10px
    gutter, so the lane layout doesn't shift. */
@@ -3895,8 +3903,9 @@ html[data-content-translucent] .messages-timeline-under-header {
     ),
     linear-gradient(
       to bottom,
-      #000 calc(100% - var(--composer-cover, 0px) - var(--composer-cover-overlap, 0px)),
-      transparent calc(100% - var(--composer-cover, 0px) - var(--composer-cover-overlap, 0px))
+      #000
+        calc(100% - var(--composer-cover, 0px) + max(0px, var(--composer-glass-depth, 0px) - 16px)),
+      transparent calc(100% - var(--composer-cover, 0px) + var(--composer-glass-depth, 0px))
     );
   mask-composite: intersect;
 }

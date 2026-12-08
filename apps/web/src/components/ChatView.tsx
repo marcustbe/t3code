@@ -2655,16 +2655,23 @@ export default function ChatView(props: ChatViewProps) {
       stack?.querySelector('[data-chat-composer-mobile-collapsed="true"]'),
     );
     if (!mobileCollapsed) composerExpandedHeightRef.current = expandedComposerHeight;
-    // Messages stop 24px into the composer box (the timeline masks everything below), so nothing
-    // shows under the box, the row beneath it or the gap to the window edge. A mask rather than a
-    // fill: a see-through main area would get its tint twice where a fill sits on top of it.
+    // Messages run under the composer's glass and fade out by 6px above its bottom edge (the
+    // timeline masks everything below), so nothing shows in the row beneath it or the gap to the
+    // window edge. A mask rather than a fill: a see-through main area would get its tint twice
+    // where a fill sits on top of it.
     const pane = composerOverlayElement?.parentElement;
     const shell = composerOverlayElement?.querySelector<HTMLElement>(
       '[data-slot="composer-shell"]',
     );
+    const glass = composerOverlayElement?.querySelector<HTMLElement>(
+      '[data-chat-composer-main-surface="true"]',
+    );
     if (pane && shell) {
-      const cover = pane.getBoundingClientRect().bottom - shell.getBoundingClientRect().top - 24;
+      const shellTop = shell.getBoundingClientRect().top;
+      const cover = pane.getBoundingClientRect().bottom - shellTop;
+      const depth = glass ? glass.getBoundingClientRect().bottom - shellTop - 6 : 0;
       pane.style.setProperty("--composer-cover", `${Math.max(0, Math.round(cover))}px`);
+      pane.style.setProperty("--composer-glass-depth", `${Math.max(0, Math.round(depth))}px`);
     }
     const reservedHeight = Math.max(composerExpandedHeightRef.current, expandedComposerHeight);
     if (composerReservedHeightRef.current !== reservedHeight) {

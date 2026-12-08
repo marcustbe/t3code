@@ -13,7 +13,7 @@ function Shell({
       data-context-row={contextRow || undefined}
       className={cn(
         "@container/composer-surface group/composer-surface relative isolate mx-auto w-full max-w-(--chat-content-max-width)",
-        "[--chat-composer-drawer-inset:1.375rem] [--chat-composer-glass-surface:var(--card)] [--chat-composer-outline:rgb(0_0_0/8%)] [--chat-composer-outline-focus:rgb(0_0_0/18%)]",
+        "[--chat-composer-drawer-inset:1.375rem] [--chat-composer-glass-surface:var(--card)] [--chat-composer-outline:rgb(0_0_0/8%)] [--chat-composer-outline-focus:rgb(0_0_0/18%)] [--chat-composer-contrast-outline:color-mix(in_srgb,var(--chat-composer-outline),var(--foreground)_var(--appearance-contrast-border-boost))]",
         "dark:[--chat-composer-outline-focus:color-mix(in_srgb,var(--color-white)_14%,transparent)]",
         "dark:[--chat-composer-glass-surface:var(--surface-raised)] dark:[--chat-composer-highlight:rgb(255_255_255/3%)] dark:[--chat-composer-outline:color-mix(in_srgb,var(--color-white)_5%,transparent)]",
         "[html[data-theme-id]_&]:[--chat-composer-glass-surface:var(--app-theme-surface-raised)] [html[data-theme-id]_&]:[--chat-composer-outline:var(--app-theme-toolbar-border)]",
@@ -28,31 +28,26 @@ function Shell({
 
 // The outline darkens while the pill has focus, so clicking into it shows.
 const outlineClasses =
-  "after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:border after:border-(--chat-composer-outline) after:transition-[border-color] after:duration-150 focus-within:after:border-(--chat-composer-outline-focus)";
+  "after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:border after:border-(--chat-composer-contrast-outline) after:transition-[border-color] after:duration-150 focus-within:after:border-(--chat-composer-outline-focus)";
 
-// The pill is painted by Main, so the rows under it (model, context, branch) stay bare.
+// The pill is painted by the main surface, so the rows under it (model, context, branch) stay bare.
 function Host({ className, ...props }: ComponentProps<"div">) {
   return (
     <div data-slot="composer-host" className={cn("relative z-10 w-full", className)} {...props} />
   );
 }
 
-function Main({ className, ...props }: ComponentProps<"div">) {
-  return (
-    <div
-      data-chat-composer-main-surface="true"
-      className={cn(
-        "group relative z-10 rounded-composer p-px shadow-composer dark:shadow-none",
-        // On the element itself: the ultrathink frame owns ::before.
-        "bg-(--chat-composer-glass-surface)/(--glass-opacity) backdrop-blur-(--glass-blur) backdrop-saturate-(--glass-saturation)",
-        "not-supports-[((backdrop-filter:blur(1px))_or_(-webkit-backdrop-filter:blur(1px)))]:bg-(--chat-composer-glass-surface)",
-        outlineClasses,
-        "after:z-20",
-        "group-has-data-[composer-banner-surface=attached]/composer-surface:**:data-[chat-composer-mobile-collapsed=true]:min-h-[calc(1rem+1px)]",
-        className,
-      )}
-      {...props}
-    />
+/** Ghost: the pill is always glass with a shadow, not only while a banner is attached. */
+export function composerMainSurfaceClassName(className?: string) {
+  return cn(
+    "group relative z-10 rounded-composer p-px shadow-composer dark:shadow-none",
+    // On the element itself: the ultrathink frame owns ::before.
+    "bg-(--chat-composer-glass-surface)/(--glass-opacity) backdrop-blur-(--glass-blur) backdrop-saturate-(--glass-saturation)",
+    "not-supports-[((backdrop-filter:blur(1px))_or_(-webkit-backdrop-filter:blur(1px)))]:bg-(--chat-composer-glass-surface)",
+    outlineClasses,
+    "after:z-20",
+    "group-has-data-[composer-banner-surface=attached]/composer-surface:**:data-[chat-composer-mobile-collapsed=true]:min-h-[calc(1rem+1px)]",
+    className,
   );
 }
 
@@ -70,4 +65,4 @@ function ContextStrip({ className, ...props }: ComponentProps<"div">) {
   );
 }
 
-export const ComposerSurface = { Shell, Host, Main, ContextStrip };
+export const ComposerSurface = { Shell, Host, ContextStrip };

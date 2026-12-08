@@ -123,7 +123,7 @@ function EnvironmentSkills({ environment }: { readonly environment: EnvironmentP
             <SearchIcon />
           </InputGroupAddon>
           <InputGroupInput
-            aria-label={gt("Search skills")}
+            aria-label={gt`Search skills`}
             onChange={(event) => setSearch(event.currentTarget.value)}
             onKeyDown={(event) => {
               if (event.key !== "Escape" || search === "") return;
@@ -131,7 +131,7 @@ function EnvironmentSkills({ environment }: { readonly environment: EnvironmentP
               event.stopPropagation();
               setSearch("");
             }}
-            placeholder={gt("Search skills…")}
+            placeholder={gt`Search skills…`}
             role="searchbox"
             size="sm"
             type="text"
@@ -233,9 +233,7 @@ function SkillRow({
               <TooltipTrigger
                 render={
                   <Button
-                    aria-label={gt("Open SKILL.md in {editor}", {
-                      editor: EDITOR_LABELS.get(editor) ?? editor,
-                    })}
+                    aria-label={gt`Open SKILL.md in ${{ editor: EDITOR_LABELS.get(editor) ?? editor }}`}
                     size="icon-sm"
                     variant="ghost"
                     onClick={() =>
@@ -251,7 +249,7 @@ function SkillRow({
                 <SquarePenIcon />
               </TooltipTrigger>
               <TooltipPopup>
-                {gt("Open SKILL.md in {editor}", { editor: EDITOR_LABELS.get(editor) ?? editor })}
+                {gt`Open SKILL.md in ${{ editor: EDITOR_LABELS.get(editor) ?? editor }}`}
               </TooltipPopup>
             </Tooltip>
           )}

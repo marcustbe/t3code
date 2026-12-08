@@ -38,8 +38,8 @@ export function SidebarThreadHeader({
   const gt = useGT();
   const routinesActive = useLocation({ select: (location) => location.pathname === "/routines" });
   const newThreadLabel = newThreadShortcutLabel
-    ? gt("New thread ({shortcut})", { shortcut: newThreadShortcutLabel })
-    : gt("New thread");
+    ? gt`New thread (${{ shortcut: newThreadShortcutLabel }})`
+    : gt`New thread`;
 
   // Laid out after his Figma (node 21:1129): New, Routines and Search rows (Docs opens from ⌘K
   // and the right panel), then the list toolbar
@@ -84,8 +84,8 @@ export function SidebarThreadHeader({
               onClick={onSearch}
               title={
                 searchShortcutLabel
-                  ? gt("Search ({shortcut})", { shortcut: searchShortcutLabel })
-                  : gt("Search")
+                  ? gt`Search (${{ shortcut: searchShortcutLabel }})`
+                  : gt`Search`
               }
             >
               <SearchSymbol />
@@ -115,7 +115,7 @@ export function SidebarThreadHeader({
         {/* Pulled 3px out so the add-project icon's ink ends on the rows' right line, like the times. */}
         <div className="-me-0.75 flex items-center">
           {hasProjects ? projectScope : null}
-          <SidebarHeaderIconButton label={gt("Add project")} onClick={onNewProject}>
+          <SidebarHeaderIconButton label={gt`Add project`} onClick={onNewProject}>
             <AddProjectSymbol />
           </SidebarHeaderIconButton>
         </div>

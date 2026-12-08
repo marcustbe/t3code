@@ -2,6 +2,7 @@ import { T, useGT, Var } from "gt-react";
 import { Button } from "../ui/button";
 import type { ContextWindowSnapshot } from "@t3tools/client-runtime/state/context-window";
 import { formatContextWindowTokens } from "~/lib/contextWindow";
+import { useFormattingLocale } from "../../i18n/I18nProvider";
 import { Popover, PopoverPopup, PopoverTrigger } from "../ui/popover";
 import { formatContextWindowCompactionMessage } from "./compaction.logic";
 import { formatContextWindowCost } from "./ContextWindowMeter.logic";
@@ -26,6 +27,7 @@ export function ContextWindowMeter(props: {
   compactDisabledReason?: string | null | undefined;
 }) {
   const gt = useGT();
+  const formattingLocale = useFormattingLocale();
   const { usage, onCompact, compactDisabled, compactDisabledReason } = props;
   const usedPercentage = formatPercentage(usage.usedPercentage);
   const normalizedPercentage = Math.max(0, Math.min(100, usage.usedPercentage ?? 0));
@@ -46,10 +48,8 @@ export function ContextWindowMeter(props: {
             variant="ghost-muted"
             aria-label={
               usage.maxTokens !== null && usedPercentage
-                ? gt("Context window {percentage} used", { percentage: usedPercentage })
-                : gt("Context window {tokens} tokens used", {
-                    tokens: formatContextWindowTokens(usage.usedTokens),
-                  })
+                ? gt`Context window ${{ percentage: usedPercentage }} used`
+                : gt`Context window ${{ tokens: formatContextWindowTokens(usage.usedTokens, formattingLocale) }} tokens used`
             }
           >
             <ContextWindowRing percentage={normalizedPercentage} color={usageColor} />
@@ -75,13 +75,13 @@ export function ContextWindowMeter(props: {
                 <span>{usedPercentage}</span>
                 <span className="mx-1">·</span>
                 <span>
-                  {formatContextWindowTokens(usage.usedTokens)}/
-                  {formatContextWindowTokens(usage.maxTokens ?? null)}
+                  {formatContextWindowTokens(usage.usedTokens, formattingLocale)}/
+                  {formatContextWindowTokens(usage.maxTokens ?? null, formattingLocale)}
                 </span>
               </div>
             ) : (
               <div className="text-secondary-label text-2xs tabular-nums">
-                {formatContextWindowTokens(usage.usedTokens)}
+                {formatContextWindowTokens(usage.usedTokens, formattingLocale)}
               </div>
             )}
           </div>
@@ -92,7 +92,7 @@ export function ContextWindowMeter(props: {
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={Math.round(normalizedPercentage)}
-              aria-label={gt("Context window usage")}
+              aria-label={gt`Context window usage`}
             >
               <div
                 className="h-full rounded-full transition-[width,background-color] duration-500 ease-out motion-reduce:transition-none"
@@ -106,7 +106,7 @@ export function ContextWindowMeter(props: {
                 <T>Total processed</T>
               </span>
               <span className="font-medium tabular-nums text-secondary-label">
-                {formatContextWindowTokens(totalProcessedTokens)}
+                {formatContextWindowTokens(totalProcessedTokens, formattingLocale)}
               </span>
             </div>
           ) : null}
@@ -173,7 +173,7 @@ export function SessionLimitMeter(props: {
           <Button
             size="icon-xs"
             variant="ghost-muted"
-            aria-label={gt("{label} {used} used", { label: props.label, used })}
+            aria-label={gt`${{ label: props.label }} ${{ used }} used`}
           >
             <ContextWindowRing percentage={percentage} color={color} />
           </Button>
@@ -203,7 +203,7 @@ export function SessionLimitMeter(props: {
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={Math.round(percentage)}
-            aria-label={gt("{label} usage", { label: props.label })}
+            aria-label={gt`${{ label: props.label }} usage`}
           >
             <div
               className="h-full rounded-full"
@@ -212,7 +212,7 @@ export function SessionLimitMeter(props: {
           </div>
           {props.resetsAtLabel ? (
             <div className="text-secondary-label text-2xs">
-              {gt("Resets {resetsAt}", { resetsAt: props.resetsAtLabel })}
+              {gt`Resets ${{ resetsAt: props.resetsAtLabel }}`}
             </div>
           ) : null}
         </div>

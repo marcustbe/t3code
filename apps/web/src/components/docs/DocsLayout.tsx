@@ -29,7 +29,7 @@ export function DocsLayout(props: {
   const navigate = useNavigate();
   const [open, setOpen] = useLocalStorage(SIDEBAR_OPEN_KEY, true, Schema.Boolean);
   const contentArea = workspaceAreaProps("docs", 1, props.areaLabel);
-  const toggleLabel = open ? gt("Hide folders") : gt("Show folders");
+  const toggleLabel = open ? gt`Hide folders` : gt`Show folders`;
   return (
     <SidebarInset className="h-dvh min-h-0 overflow-hidden overscroll-y-none">
       <div {...contentArea} className="flex min-h-0 min-w-0 flex-1 flex-col bg-background">

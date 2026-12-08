@@ -154,7 +154,7 @@ function DocEditorSession({
       attributes: {
         class:
           "doc-editor-body chat-markdown composer-tiptap text-chat leading-relaxed text-foreground",
-        "aria-label": gt("Doc"),
+        "aria-label": gt`Doc`,
       },
     },
   }));
@@ -354,8 +354,8 @@ function DocEditorSession({
           type: "error",
           title:
             failure === "already_exists"
-              ? gt("A doc with that name already exists")
-              : gt("Could not rename the doc"),
+              ? gt`A doc with that name already exists`
+              : gt`Could not rename the doc`,
           ...(error?.message ? { description: error.message } : {}),
         });
       }
@@ -410,8 +410,8 @@ function DocEditorSession({
             data-doc-editor-title=""
             rows={1}
             value={titleDraft ?? title}
-            placeholder={gt("Untitled")}
-            aria-label={gt("Doc title")}
+            placeholder={gt`Untitled`}
+            aria-label={gt`Doc title`}
             onChange={(event) => setTitleDraft(event.target.value.replace(/\s*[\r\n]+\s*/g, " "))}
             onBlur={() => void commitTitle()}
             onKeyDown={(event) => {

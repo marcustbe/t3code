@@ -3,217 +3,233 @@ import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
-import { HttpClient, HttpClientResponse } from "effect/http";
+import * as HostProcess from "@t3tools/shared/HostProcess";
 
-import {
-  antigravityLanguageServerPort,
-  antigravityQuotaToUsageLimits,
-  readAntigravityQuotaSummary,
-} from "./antigravityUsageLimits.ts";
+import { makeAntigravityUsageProbe, withAntigravityWindowModels } from "./antigravityUsageLimits.ts";
 
-const checkedAt = "2026-12-01T10:30:00.000Z";
-
-// Shape returned by agy 1.5.20's RetrieveUserQuotaSummary for a Google AI Pro account.
-const summary = {
-  response: {
-    groups: [
-      {
-        displayName: "Gemini Models",
-        description:
-          "Models within this group: Gemini 4 Neon, Gemini 4 Carbon, Orchestrator (Neon)",
-        buckets: [
-          {
-            bucketId: "gemini-weekly",
-            displayName: "Weekly Limit Remaining",
-            window: "weekly",
-            remainingFraction: 1,
-            resetTime: "2026-12-08T10:26:32Z",
-          },
-          {
-            bucketId: "gemini-5h",
-            displayName: "Five Hour Limit Remaining",
-            window: "5h",
-            remainingFraction: 0.25,
-            resetTime: "2026-12-01T15:26:32Z",
-          },
-        ],
-      },
-      {
-        displayName: "Claude and GPT models",
-        description: "Models within this group: Claude Opus 5.5, Claude Sonnet 5.5",
-        buckets: [
-          {
-            bucketId: "3p-weekly",
-            window: "weekly",
-            remainingFraction: 0.5,
-            resetTime: "2026-12-07T16:04:12Z",
-          },
-          // Proto3 JSON drops a zero fraction.
-          { bucketId: "3p-5h", window: "5h", resetTime: "2026-12-01T12:00:00Z" },
-        ],
-      },
-    ],
+// Recorded from `agy usage --json` 1.5.22 (descriptions trimmed).
+const USAGE_OUTPUT = {
+  conversation_id: "",
+  status: "SUCCESS",
+  response: "",
+  command: {
+    name: "usage",
+    data: {
+      groups: [
+        {
+          name: "Gemini Models",
+          buckets: [
+            {
+              id: "gemini-weekly",
+              name: "Weekly Limit Remaining",
+              window: "weekly",
+              remaining_fraction: 0.4327886402606964,
+              reset_time: "2026-12-08T06:54:52Z",
+            },
+            {
+              id: "gemini-5h",
+              name: "Five Hour Limit Remaining",
+              window: "5h",
+              remaining_fraction: 0,
+              reset_time: "2026-12-02T20:37:12Z",
+            },
+          ],
+        },
+        {
+          name: "Claude and GPT models",
+          buckets: [
+            {
+              id: "3p-5h",
+              name: "Five Hour Limit Remaining",
+              window: "5h",
+              remaining_fraction: 1,
+              reset_time: "1970-01-01T00:00:00Z",
+            },
+          ],
+        },
+      ],
+    },
   },
 };
 
-const models = [
-  { slug: "gemini-4-neon", name: "Gemini 4 Neon" },
-  { slug: "gemini-4-carbon", name: "Gemini 4 Carbon" },
-  { slug: "gemini-pro-orchestrator-neon", name: "Orchestrator (Neon)" },
-  { slug: "claude-opus-5-5", name: "Claude Opus 5.5" },
-  { slug: "claude-opus-5-5-alt", name: "Claude Opus 5.5 (claude-opus-5-5-alt)" },
-  { slug: "claude-sonnet-5-5", name: "Claude Sonnet 5.5" },
-];
+const shellQuote = (value: string) => `'${value.replaceAll("'", `'\\''`)}'`;
 
-describe("antigravityQuotaToUsageLimits", () => {
-  it("maps each group's 5-hour and weekly buckets to windows limited to its models", () => {
-    const gemini = ["gemini-4-neon", "gemini-4-carbon", "gemini-pro-orchestrator-neon"];
-    const thirdParty = ["claude-opus-5-5", "claude-opus-5-5-alt", "claude-sonnet-5-5"];
-    expect(antigravityQuotaToUsageLimits({ summary, models, checkedAt })).toEqual({
-      checkedAt,
-      windows: [
-        {
-          id: "3p-5h",
-          kind: "session",
-          label: "Session · Claude and GPT",
-          modelIds: thirdParty,
-          usedPercent: 100,
-          windowDurationMins: 300,
-          resetsAt: "2026-12-01T12:00:00.000Z",
-        },
-        {
-          id: "gemini-5h",
-          kind: "session",
-          label: "Session · Gemini",
-          modelIds: gemini,
-          usedPercent: 75,
-          windowDurationMins: 300,
-          resetsAt: "2026-12-01T15:26:32.000Z",
-        },
-        {
-          id: "3p-weekly",
-          kind: "weekly",
-          label: "Weekly · Claude and GPT",
-          modelIds: thirdParty,
-          usedPercent: 50,
-          windowDurationMins: 10080,
-          resetsAt: "2026-12-07T16:04:12.000Z",
-        },
-        {
-          id: "gemini-weekly",
-          kind: "weekly",
-          label: "Weekly · Gemini",
-          modelIds: gemini,
-          usedPercent: 0,
-          windowDurationMins: 10080,
-          resetsAt: "2026-12-08T10:26:32.000Z",
-        },
-      ],
-    });
+const probeWith = Effect.fn("probeWith")(function* (input: {
+  readonly script: string;
+  readonly version?: string | null;
+  readonly signedIn?: boolean;
+}) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const root = yield* fs.makeTempDirectoryScoped({ prefix: "t3-agy-usage-" });
+  const profileDirectory = path.join(root, "profile");
+  if (input.signedIn !== false) {
+    yield* fs.makeDirectory(path.join(profileDirectory, "antigravity-acp"), { recursive: true });
+    yield* fs.writeFileString(
+      path.join(profileDirectory, "antigravity-acp", "antigravity-oauth-token"),
+      "instance-token",
+    );
+  }
+  const executablePath = path.join(root, "agy");
+  yield* fs.writeFileString(executablePath, `#!/bin/sh\n${input.script}\n`);
+  yield* fs.chmod(executablePath, 0o755);
+  const usage = yield* makeAntigravityUsageProbe({
+    profileDirectory,
+    authMethod: "oauth-personal",
+    environment: { PATH: "/usr/bin:/bin" },
+    executable: Effect.succeed({
+      executablePath,
+      version: input.version === undefined ? "1.5.22" : input.version,
+    }),
   });
+  return yield* usage.probe;
+});
 
-  it("limits no model when a group's models cannot be matched", () => {
-    const limits = antigravityQuotaToUsageLimits({ summary, models: [], checkedAt });
-    expect(limits?.windows.map((window) => window.modelIds)).toEqual([[], [], [], []]);
-  });
-
-  it("skips disabled and unknown buckets and reports nothing without windows", () => {
-    expect(
-      antigravityQuotaToUsageLimits({
-        summary: {
-          response: {
-            groups: [
-              {
-                displayName: "Gemini Models",
-                buckets: [
-                  { bucketId: "gemini-5h", window: "5h", remainingFraction: 1, disabled: true },
-                  { bucketId: "gemini-daily", window: "daily", remainingFraction: 1 },
-                ],
-              },
-            ],
+// The fake agy is a POSIX shell script.
+describe("Antigravity usage limits", () => {
+  it.layer(NodeServices.layer)((it) => {
+    it.effect("reads `agy usage --json` with the instance's sign-in", () =>
+      Effect.gen(function* () {
+        if (yield* HostProcess.isWindows) return;
+        const limits = yield* probeWith({
+          script: [
+            `[ "$1 $2" = "usage --json" ] || exit 9`,
+            `[ "$(cat "$HOME/.gemini/antigravity-cli/antigravity-oauth-token")" = instance-token ] || exit 8`,
+            `printf '%s' ${shellQuote(JSON.stringify(USAGE_OUTPUT))}`,
+          ].join("\n"),
+        });
+        expect(limits.unavailable).toBeUndefined();
+        expect(limits.windows).toEqual([
+          {
+            id: "gemini-5h",
+            kind: "session",
+            label: "Gemini Models · 5-hour",
+            usedPercent: 100,
+            resetsAt: "2026-12-02T20:37:12.000Z",
+            windowDurationMins: 300,
           },
-        },
-        models,
-        checkedAt,
-      }),
-    ).toBeUndefined();
-    expect(antigravityQuotaToUsageLimits({ summary: {}, models, checkedAt })).toBeUndefined();
+          {
+            id: "gemini-weekly",
+            kind: "weekly",
+            label: "Gemini Models · Weekly",
+            usedPercent: expect.closeTo(56.72, 2),
+            resetsAt: "2026-12-08T06:54:52.000Z",
+            windowDurationMins: 10080,
+          },
+          {
+            id: "3p-5h",
+            kind: "session",
+            label: "Claude and GPT models · 5-hour",
+            usedPercent: 0,
+            windowDurationMins: 300,
+          },
+        ]);
+      }).pipe(Effect.scoped),
+    );
+
+    it.effect("groups Gemini 5-hour and weekly ahead of Claude and GPT windows", () =>
+      Effect.gen(function* () {
+        if (yield* HostProcess.isWindows) return;
+        const payload = {
+          ...USAGE_OUTPUT,
+          command: {
+            ...USAGE_OUTPUT.command,
+            data: {
+              groups: [
+                {
+                  name: "Claude and GPT models",
+                  buckets: [
+                    {
+                      id: "3p-weekly",
+                      name: "Weekly Limit Remaining",
+                      window: "weekly",
+                      remaining_fraction: 0.6,
+                      reset_time: "2026-12-08T06:54:52Z",
+                    },
+                    {
+                      id: "3p-5h",
+                      name: "Five Hour Limit Remaining",
+                      window: "5h",
+                      remaining_fraction: 0.9,
+                      reset_time: "2026-12-02T20:37:12Z",
+                    },
+                  ],
+                },
+                USAGE_OUTPUT.command.data.groups[0],
+              ],
+            },
+          },
+        };
+        const limits = yield* probeWith({
+          script: `printf '%s' ${shellQuote(JSON.stringify(payload))}`,
+        });
+        expect(limits.windows.map((window) => [window.id, window.label])).toEqual([
+          ["gemini-5h", "Gemini Models · 5-hour"],
+          ["gemini-weekly", "Gemini Models · Weekly"],
+          ["3p-5h", "Claude and GPT models · 5-hour"],
+          ["3p-weekly", "Claude and GPT models · Weekly"],
+        ]);
+      }).pipe(Effect.scoped),
+    );
+
+    it.effect.each([
+      {
+        name: "a runtime older than 1.5.22",
+        version: "1.5.21",
+        script: "exit 9",
+        expected: { reason: "unsupported", message: expect.stringContaining("1.5.22") },
+      },
+      {
+        name: "an unversioned runtime without the subcommand",
+        version: null,
+        script: `echo 'Error: unexpected argument "usage".' >&2; exit 1`,
+        expected: { reason: "unsupported", message: expect.stringContaining("1.5.22") },
+      },
+      {
+        name: "a signed-out CLI",
+        script: "echo 'Error: Please sign in to view account usage.' >&2; exit 1",
+        expected: { reason: "unsupported", message: expect.stringContaining("Sign in") },
+      },
+      {
+        name: "a failed read",
+        script: "echo 'Error: network unreachable' >&2; exit 1",
+        expected: { reason: "probeFailed" },
+      },
+      {
+        name: "an unexpected payload",
+        script: `echo '{"status":"SUCCESS","command":{"name":"usage","data":{}}}'`,
+        expected: { reason: "probeFailed" },
+      },
+    ])("reports $name as unavailable", ({ script, version, expected }) =>
+      Effect.gen(function* () {
+        if (yield* HostProcess.isWindows) return;
+        const limits = yield* probeWith({ script, ...(version === undefined ? {} : { version }) });
+        expect(limits.windows).toEqual([]);
+        expect(limits.unavailable).toMatchObject(expected);
+      }).pipe(Effect.scoped),
+    );
   });
-});
 
-describe("antigravityLanguageServerPort", () => {
-  it("reads the HTTP port of the last start in the log", () => {
-    const log = [
-      "I1201 11:17:31.539094 83 server.go:1347] Language server listening on random port at 57670 for HTTPS (gRPC)",
-      "I1201 11:17:31.539228 83 server.go:1355] Language server listening on random port at 57671 for HTTP",
-      "I1201 11:20:00.000000 83 server.go:1355] Language server listening on random port at 60001 for HTTP",
-    ].join("\n");
-    expect(antigravityLanguageServerPort(log)).toBe(60001);
-    expect(antigravityLanguageServerPort("no server here")).toBeUndefined();
+  it("limits each window to the models its group meters", () => {
+    const limits = withAntigravityWindowModels(
+      {
+        checkedAt: "2026-12-08T00:00:00.000Z",
+        windows: [
+          { id: "gemini-5h", kind: "session", label: "Gemini Models · 5-hour", usedPercent: 10 },
+          { id: "3p-5h", kind: "session", label: "Claude and GPT models · 5-hour", usedPercent: 0 },
+          { id: "other", kind: "other", label: "Antigravity · Quota", usedPercent: 0 },
+        ],
+      },
+      [
+        { slug: "gemini-3-pro", aliases: ["default"] },
+        { slug: "claude-sonnet-4-5" },
+        { slug: "gpt-oss-120b" },
+      ],
+    );
+    expect(limits.windows.map((window) => window.modelIds)).toEqual([
+      ["gemini-3-pro", "default"],
+      ["claude-sonnet-4-5", "gpt-oss-120b"],
+      undefined,
+    ]);
   });
-});
-
-describe("readAntigravityQuotaSummary", () => {
-  const portLine = (port: number) =>
-    `I1201 server.go:1355] Language server listening on random port at ${port} for HTTP\n`;
-
-  it.effect("asks a live agent's language server with T3's CSRF token, never a dead one", () =>
-    Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const acpDirectory = yield* fs.makeTempDirectoryScoped({ prefix: "t3-agy-quota-" });
-      const logDirectory = path.join(acpDirectory, "log");
-      yield* fs.makeDirectory(logDirectory, { recursive: true });
-      yield* fs.writeFileString(
-        path.join(logDirectory, "acp-server-20261201_120000-222.log"),
-        portLine(50002),
-      );
-      yield* fs.writeFileString(
-        path.join(logDirectory, "acp-server-20261201_110000-111.log"),
-        portLine(50001),
-      );
-      const requests: Array<{ url: string; csrf: string | undefined }> = [];
-      const http = HttpClient.make((request) =>
-        Effect.sync(() => {
-          requests.push({ url: request.url, csrf: request.headers["x-codeium-csrf-token"] });
-          return HttpClientResponse.fromWeb(request, Response.json(summary));
-        }),
-      );
-      const result = yield* readAntigravityQuotaSummary({
-        acpDirectory,
-        csrfToken: "token-1",
-        isAlive: (pid) => pid === 111,
-      }).pipe(Effect.provideService(HttpClient.HttpClient, http));
-      expect(result?.response?.groups).toHaveLength(2);
-      expect(requests).toEqual([
-        {
-          url: "http://127.0.0.1:50001/exa.language_server_pb.LanguageServerService/RetrieveUserQuotaSummary",
-          csrf: "token-1",
-        },
-      ]);
-    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
-  );
-
-  it.effect("succeeds empty when no agent is running or the server refuses", () =>
-    Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const acpDirectory = yield* fs.makeTempDirectoryScoped({ prefix: "t3-agy-quota-" });
-      const http = HttpClient.make((request) =>
-        Effect.succeed(HttpClientResponse.fromWeb(request, new Response("", { status: 403 }))),
-      );
-      const read = readAntigravityQuotaSummary({
-        acpDirectory,
-        csrfToken: "token-1",
-        isAlive: () => true,
-      }).pipe(Effect.provideService(HttpClient.HttpClient, http));
-      expect(yield* read).toBeUndefined();
-      yield* fs.makeDirectory(path.join(acpDirectory, "log"));
-      yield* fs.writeFileString(
-        path.join(acpDirectory, "log", "acp-server-20261201_110000-111.log"),
-        portLine(50001),
-      );
-      expect(yield* read).toBeUndefined();
-    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
-  );
 });

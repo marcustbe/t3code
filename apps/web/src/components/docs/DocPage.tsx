@@ -40,7 +40,7 @@ export function DocPage({ docId }: { docId: string }) {
       areaLabel={title}
       header={
         <>
-          <WorkspaceBreadcrumb ariaLabel={gt("Docs")}>
+          <WorkspaceBreadcrumb ariaLabel={gt`Docs`}>
             <WorkspaceBreadcrumbItem>
               <Link to="/docs" className="hover:text-foreground">
                 <T>Docs</T>
@@ -65,7 +65,7 @@ export function DocPage({ docId }: { docId: string }) {
           <div className="ms-auto flex items-center">
             <Menu>
               <MenuTrigger
-                render={<Button size="icon-sm" variant="ghost" aria-label={gt("Doc actions")} />}
+                render={<Button size="icon-sm" variant="ghost" aria-label={gt`Doc actions`} />}
               >
                 <EllipsisIcon />
               </MenuTrigger>

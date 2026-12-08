@@ -1,196 +1,269 @@
-import type {
-  ServerProviderModel,
-  ServerProviderUsageLimits,
-  ServerProviderUsageWindow,
+import {
+  ProviderDriverKind,
+  type AntigravitySettings,
+  type ServerProviderModel,
+  type ServerProviderUsageLimits,
+  type ServerProviderUsageWindow,
 } from "@t3tools/contracts";
-import { clampPercent, makeUsageLimits } from "@t3tools/provider-core/server/usageLimits";
+import * as HostProcess from "@t3tools/shared/HostProcess";
+import { compareSemverVersions } from "@t3tools/shared/semver";
+import { resolveSpawnCommand } from "@t3tools/shared/shell";
+import { sortUsageWindows } from "@t3tools/shared/usageLimits";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
-import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
+import type * as Scope from "effect/Scope";
+import * as ChildProcess from "effect/process/ChildProcess";
+import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
-/**
- * agy serves the quota its `/usage` panel shows from the language server inside every `agy acp`
- * process. The server listens on a random localhost port that only its log names, and accepts
- * calls carrying the CSRF token T3 hands it through `ANTIGRAVITY_SERVER_CSRF_TOKEN`.
- */
-export const ANTIGRAVITY_SERVER_CSRF_TOKEN_ENV = "ANTIGRAVITY_SERVER_CSRF_TOKEN";
-const QUOTA_SUMMARY_PATH = "/exa.language_server_pb.LanguageServerService/RetrieveUserQuotaSummary";
-const LOG_FILE = /^acp-server-(\d{8}_\d{6})-(\d+)\.log$/;
-const HTTP_PORT_LINE = /Language server listening on random port at (\d+) for HTTP$/gm;
-// Sessions, text generation and catalog probes each run their own process; any live one answers.
-const MAX_CANDIDATE_LOGS = 4;
-const MAX_LOG_BYTES = 256 * 1024;
+import { collectUint8StreamText } from "@t3tools/provider-core/server/collectStreamText";
+import {
+  clampPercent,
+  makeUnavailableUsageLimits,
+} from "@t3tools/provider-core/server/usageLimits";
 
-const Bucket = Schema.Struct({
-  bucketId: Schema.optionalKey(Schema.String),
-  window: Schema.optionalKey(Schema.String),
-  // Proto3 JSON leaves out zero, so an absent fraction means the bucket is spent.
-  remainingFraction: Schema.optionalKey(Schema.Number),
-  resetTime: Schema.optionalKey(Schema.String),
-  disabled: Schema.optionalKey(Schema.Boolean),
-});
-const Group = Schema.Struct({
-  displayName: Schema.optionalKey(Schema.String),
-  description: Schema.optionalKey(Schema.String),
-  buckets: Schema.optionalKey(Schema.Array(Bucket)),
-});
-export const AntigravityQuotaSummary = Schema.Struct({
-  response: Schema.optionalKey(Schema.Struct({ groups: Schema.optionalKey(Schema.Array(Group)) })),
-});
-export type AntigravityQuotaSummary = typeof AntigravityQuotaSummary.Type;
+import {
+  antigravityUsageEnvironment,
+  resolveAntigravityCaBundle,
+} from "./antigravityAuthSupport.ts";
+import type { AntigravityInstallationError } from "./AntigravityInstallation.ts";
 
-const WINDOWS: Readonly<
-  Record<
-    string,
-    { kind: ServerProviderUsageWindow["kind"]; label: string; windowDurationMins: number }
-  >
+/** The first release with `agy usage`. */
+const ANTIGRAVITY_USAGE_MIN_VERSION = "1.5.22";
+
+const UPDATE_MESSAGE = `Update Antigravity to ${ANTIGRAVITY_USAGE_MIN_VERSION} or newer to see limits.`;
+const SIGN_IN_MESSAGE = "Sign in with Google to see Antigravity limits.";
+const FAILED_MESSAGE = "Could not read Antigravity limits. Refresh provider status to retry.";
+
+const UsageBucket = Schema.Struct({
+  id: Schema.String,
+  name: Schema.optional(Schema.String),
+  window: Schema.optional(Schema.String),
+  remaining_fraction: Schema.optional(Schema.Number),
+  reset_time: Schema.optional(Schema.String),
+});
+
+const UsageOutput = Schema.Struct({
+  status: Schema.String,
+  command: Schema.Struct({
+    name: Schema.Literal("usage"),
+    data: Schema.Struct({
+      groups: Schema.Array(
+        Schema.Struct({
+          name: Schema.optional(Schema.String),
+          buckets: Schema.optional(Schema.Array(UsageBucket)),
+        }),
+      ),
+    }),
+  }),
+});
+const decodeUsageOutput = Schema.decodeUnknownOption(Schema.fromJsonString(UsageOutput));
+
+const WINDOWS: Record<
+  string,
+  { kind: ServerProviderUsageWindow["kind"]; label: string; mins: number }
 > = {
-  "5h": { kind: "session", label: "Session", windowDurationMins: 5 * 60 },
-  weekly: { kind: "weekly", label: "Weekly", windowDurationMins: 7 * 24 * 60 },
+  "5h": { kind: "session", label: "5-hour", mins: 5 * 60 },
+  weekly: { kind: "weekly", label: "Weekly", mins: 7 * 24 * 60 },
 };
 
-const GROUP_MODELS_PREFIX = /^\s*Models within this group:\s*/i;
-
-/** The group description is the only place the summary names its models: "Models within this group: A, B". */
-function groupModelNames(description: string | undefined): ReadonlySet<string> {
-  if (!description || !GROUP_MODELS_PREFIX.test(description)) return new Set();
-  return new Set(
-    description
-      .replace(GROUP_MODELS_PREFIX, "")
-      .split(",")
-      .map((name) => name.trim().toLowerCase())
-      .filter(Boolean),
-  );
-}
-
-/** The picker suffixes a repeated name with its slug; the summary uses the plain name. */
-function baseModelName(model: Pick<ServerProviderModel, "slug" | "name">): string {
-  const suffix = ` (${model.slug})`;
-  const name = model.name.endsWith(suffix) ? model.name.slice(0, -suffix.length) : model.name;
-  return name.trim().toLowerCase();
-}
-
-function isoOrUndefined(value: string | undefined): string | undefined {
-  if (!value) return undefined;
-  const parsed = DateTime.make(value);
-  return Option.isSome(parsed) ? DateTime.formatIso(parsed.value) : undefined;
-}
-
-/**
- * One window per group and refresh window ("Session · Gemini"), limited to the group's models.
- * A group whose models cannot be matched limits no model rather than every model.
- */
-export function antigravityQuotaToUsageLimits(input: {
-  readonly summary: AntigravityQuotaSummary;
-  readonly models: ReadonlyArray<Pick<ServerProviderModel, "slug" | "name">>;
-  readonly checkedAt: string;
-}): ServerProviderUsageLimits | undefined {
+/** Maps `agy usage --json` output; groups such as Gemini and Claude/GPT are metered apart. */
+function antigravityUsageOutputToLimits(
+  stdout: string,
+  checkedAt: string,
+): ServerProviderUsageLimits {
+  const decoded = decodeUsageOutput(stdout.trim());
+  if (Option.isNone(decoded) || decoded.value.status !== "SUCCESS") {
+    return makeUnavailableUsageLimits({
+      checkedAt,
+      reason: "probeFailed",
+      message: FAILED_MESSAGE,
+    });
+  }
   const windows: ServerProviderUsageWindow[] = [];
-  const seen = new Set<string>();
-  for (const group of input.summary.response?.groups ?? []) {
-    const groupName =
-      group.displayName?.replace(/\s+models?$/i, "").trim() || group.displayName?.trim();
-    const names = groupModelNames(group.description);
-    const modelIds = input.models
-      .filter((model) => names.has(baseModelName(model)))
-      .map((model) => model.slug);
+  for (const group of decoded.value.command.data.groups) {
     for (const bucket of group.buckets ?? []) {
-      const shape = bucket.window ? WINDOWS[bucket.window] : undefined;
-      const id = bucket.bucketId?.trim();
-      if (!shape || !id || bucket.disabled || seen.has(id)) continue;
-      seen.add(id);
-      const remaining = bucket.remainingFraction ?? 0;
-      const resetsAt = isoOrUndefined(bucket.resetTime);
+      const fraction = bucket.remaining_fraction;
+      if (fraction === undefined || !Number.isFinite(fraction)) continue;
+      const window = WINDOWS[bucket.window ?? ""];
+      const reset = DateTime.make(bucket.reset_time ?? "");
+      // An untouched bucket reports the Unix epoch: its window has not started.
+      const resetsAt =
+        Option.isSome(reset) && DateTime.toEpochMillis(reset.value) > 0
+          ? DateTime.formatIso(reset.value)
+          : undefined;
       windows.push({
-        id,
-        kind: shape.kind,
-        label: groupName ? `${shape.label} · ${groupName}` : shape.label,
-        modelIds,
-        usedPercent: clampPercent((1 - remaining) * 100),
-        windowDurationMins: shape.windowDurationMins,
+        id: bucket.id,
+        kind: window?.kind ?? "other",
+        label: `${group.name?.trim() || "Antigravity"} · ${window?.label ?? (bucket.name?.trim() || "Quota")}`,
+        usedPercent: clampPercent((1 - fraction) * 100),
         ...(resetsAt ? { resetsAt } : {}),
+        ...(window ? { windowDurationMins: window.mins } : {}),
       });
     }
   }
-  return windows.length > 0 ? makeUsageLimits({ checkedAt: input.checkedAt, windows }) : undefined;
+  return windows.length > 0
+    ? { checkedAt, windows: sortUsageWindows(ProviderDriverKind.make("antigravity"), windows) }
+    : makeUnavailableUsageLimits({
+        checkedAt,
+        reason: "probeFailed",
+        message: "Antigravity did not return usable quota information.",
+      });
 }
 
-/** A log can hold several starts; the last one names the live port. */
-export function antigravityLanguageServerPort(log: string): number | undefined {
-  const matches = [...log.matchAll(HTTP_PORT_LINE)];
-  const port = Number(matches.at(-1)?.[1]);
-  return Number.isInteger(port) && port > 0 && port < 65_536 ? port : undefined;
+/** Model family a window meters, from its bucket id: Gemini, or Claude and GPT ("3p-"). */
+function windowFamily(windowId: string): "gemini" | "3p" | undefined {
+  return windowId.match(/^(gemini|3p)-/)?.[1] as "gemini" | "3p" | undefined;
 }
 
-function isProcessAlive(pid: number): boolean {
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch (error) {
-    return (error as NodeJS.ErrnoException).code === "EPERM";
-  }
+function modelFamily(slug: string): "gemini" | "3p" | undefined {
+  const family = slug.match(/^(gemini|claude|gpt)-/)?.[1];
+  return family === undefined ? undefined : family === "gemini" ? "gemini" : "3p";
 }
-
-const decodeSummary = HttpClientResponse.schemaBodyJson(AntigravityQuotaSummary);
 
 /**
- * Reads the quota summary from a running `agy acp` process of this profile. Never starts one:
- * the agent unpacks about 1 GB per launch. Succeeds with `undefined` when none answers.
+ * Ghost: limits each window to the models its group meters (slugs and their aliases), so the
+ * composer ring shows the active model's 5-hour window (`sessionUsageWindow`). Windows of an
+ * unknown family, or with no matching model, stay unrestricted.
  */
-export const readAntigravityQuotaSummary = Effect.fn("readAntigravityQuotaSummary")(
-  function* (input: {
-    readonly acpDirectory: string;
-    readonly csrfToken: string;
-    readonly isAlive?: (pid: number) => boolean;
-  }) {
-    const fs = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    const http = yield* HttpClient.HttpClient;
-    const isAlive = input.isAlive ?? isProcessAlive;
-    const logDirectory = path.join(input.acpDirectory, "log");
-    const names = yield* fs
-      .readDirectory(logDirectory)
-      .pipe(Effect.orElseSucceed((): ReadonlyArray<string> => []));
-    const candidates = names
-      .flatMap((name) => {
-        const match = LOG_FILE.exec(name);
-        return match ? [{ name, startedAt: match[1]!, pid: Number(match[2]) }] : [];
-      })
-      .filter((log) => isAlive(log.pid))
-      .toSorted((left, right) => right.startedAt.localeCompare(left.startedAt))
-      .slice(0, MAX_CANDIDATE_LOGS);
-    for (const candidate of candidates) {
-      const logPath = path.join(logDirectory, candidate.name);
-      const size = yield* fs.stat(logPath).pipe(
-        Effect.map((info) => Number(info.size)),
-        Effect.orElseSucceed(() => Number.POSITIVE_INFINITY),
-      );
-      if (size > MAX_LOG_BYTES) continue;
-      const log = yield* fs.readFileString(logPath).pipe(Effect.orElseSucceed(() => ""));
-      const port = antigravityLanguageServerPort(log);
-      if (port === undefined) continue;
-      const summary = yield* http
-        .execute(
-          HttpClientRequest.post(`http://127.0.0.1:${port}${QUOTA_SUMMARY_PATH}`).pipe(
-            HttpClientRequest.setHeaders({
-              "Connect-Protocol-Version": "1",
-              "x-codeium-csrf-token": input.csrfToken,
-            }),
-            HttpClientRequest.bodyText("{}", "application/json"),
-          ),
-        )
-        .pipe(
-          Effect.flatMap(HttpClientResponse.filterStatusOk),
-          Effect.flatMap(decodeSummary),
-          Effect.timeout("5 seconds"),
-          Effect.option,
-        );
-      if (Option.isSome(summary)) return summary.value;
+export function withAntigravityWindowModels(
+  limits: ServerProviderUsageLimits,
+  models: ReadonlyArray<Pick<ServerProviderModel, "slug" | "aliases">>,
+): ServerProviderUsageLimits {
+  if (limits.windows.length === 0 || models.length === 0) return limits;
+  return {
+    ...limits,
+    windows: limits.windows.map((window) => {
+      const family = windowFamily(window.id);
+      if (family === undefined) return window;
+      const modelIds = models
+        .filter((model) => modelFamily(model.slug) === family)
+        .flatMap((model) => [model.slug, ...(model.aliases ?? [])]);
+      return modelIds.length > 0 ? { ...window, modelIds } : window;
+    }),
+  };
+}
+
+export const makeAntigravityUsageProbe = Effect.fn("makeAntigravityUsageProbe")(function* (input: {
+  readonly profileDirectory: string;
+  readonly authMethod: AntigravitySettings["authMethod"];
+  readonly environment: NodeJS.ProcessEnv;
+  /** The executable sessions use, held for the duration of the read. */
+  readonly executable: Effect.Effect<
+    { readonly executablePath: string; readonly version: string | null },
+    AntigravityInstallationError,
+    Scope.Scope
+  >;
+}) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+  const caBundlePath = yield* resolveAntigravityCaBundle(
+    yield* HostProcess.Platform,
+    input.environment,
+  );
+  const tokenPath = path.join(input.profileDirectory, "antigravity-acp", "antigravity-oauth-token");
+  const usageHome = path.join(input.profileDirectory, "usage-home");
+  const usageTokenPath = path.join(
+    usageHome,
+    ".gemini",
+    "antigravity-cli",
+    "antigravity-oauth-token",
+  );
+
+  const read = Effect.gen(function* () {
+    const checkedAt = DateTime.formatIso(yield* DateTime.now);
+    // API-key and Agent Platform sign-ins have no account quota.
+    if (input.authMethod !== "oauth-personal" && input.authMethod !== "oauth-business") {
+      return makeUnavailableUsageLimits({ checkedAt, reason: "unsupported" });
     }
-    return undefined;
-  },
-);
+    if (!(yield* fs.exists(tokenPath))) {
+      yield* fs.remove(usageTokenPath, { force: true });
+      return makeUnavailableUsageLimits({
+        checkedAt,
+        reason: "unsupported",
+        message: SIGN_IN_MESSAGE,
+      });
+    }
+    const executable = yield* input.executable;
+    if (
+      executable.version !== null &&
+      compareSemverVersions(executable.version, ANTIGRAVITY_USAGE_MIN_VERSION) < 0
+    ) {
+      return makeUnavailableUsageLimits({
+        checkedAt,
+        reason: "unsupported",
+        message: UPDATE_MESSAGE,
+      });
+    }
+    // Copy each time so the read follows the instance's current sign-in, not an older account.
+    yield* fs.makeDirectory(path.dirname(usageTokenPath), { recursive: true, mode: 0o700 });
+    yield* fs.copyFile(tokenPath, usageTokenPath);
+    yield* fs.chmod(usageTokenPath, 0o600);
+    const env = antigravityUsageEnvironment(input.environment, usageHome, caBundlePath);
+    const resolved = yield* resolveSpawnCommand(executable.executablePath, ["usage", "--json"], {
+      env,
+    });
+    const child = yield* spawner.spawn(
+      ChildProcess.make(resolved.command, resolved.args, {
+        cwd: usageHome,
+        env,
+        extendEnv: false,
+        shell: resolved.shell,
+        stdin: "ignore",
+      }),
+    );
+    const [stdout, stderr, exitCode] = yield* Effect.all(
+      [
+        collectUint8StreamText({ stream: child.stdout, maxBytes: 256 * 1024 }),
+        collectUint8StreamText({ stream: child.stderr, maxBytes: 16 * 1024 }),
+        child.exitCode,
+      ],
+      { concurrency: "unbounded" },
+    );
+    if (Number(exitCode) === 0) return antigravityUsageOutputToLimits(stdout.text, checkedAt);
+    if (/please sign in/i.test(stderr.text)) {
+      return makeUnavailableUsageLimits({
+        checkedAt,
+        reason: "unsupported",
+        message: SIGN_IN_MESSAGE,
+      });
+    }
+    // An unversioned custom or PATH executable has no known version until it rejects the subcommand.
+    if (/unexpected argument "usage"/.test(stderr.text)) {
+      return makeUnavailableUsageLimits({
+        checkedAt,
+        reason: "unsupported",
+        message: UPDATE_MESSAGE,
+      });
+    }
+    return yield* Effect.logWarning("Antigravity usage read failed.", {
+      exitCode: Number(exitCode),
+    }).pipe(
+      Effect.as(
+        makeUnavailableUsageLimits({ checkedAt, reason: "probeFailed", message: FAILED_MESSAGE }),
+      ),
+    );
+  });
+
+  return {
+    probe: read.pipe(
+      Effect.scoped,
+      Effect.timeout("30 seconds"),
+      Effect.catch(() =>
+        Effect.map(DateTime.now, (now) =>
+          makeUnavailableUsageLimits({
+            checkedAt: DateTime.formatIso(now),
+            reason: "probeFailed",
+            message: FAILED_MESSAGE,
+          }),
+        ),
+      ),
+    ),
+    // Sign-out removes the copied credential with the instance's own.
+    clear: fs.remove(usageTokenPath, { force: true }).pipe(Effect.ignore),
+  };
+});

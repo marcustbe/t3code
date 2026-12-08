@@ -4,16 +4,22 @@ import { resolveEnvironmentMachineKind, type ScopedProjectRef } from "@t3tools/c
 import { scopedProjectKey, scopeProjectRef } from "@t3tools/client-runtime/environment";
 import { isScratchProject } from "@t3tools/client-runtime/state/projects";
 import { T, useGT, Var } from "gt-react";
-import { CheckIcon, FolderPlusIcon, MessageSquareDashedIcon } from "lucide-react";
+import { CheckIcon, FolderPlusIcon, ListTreeIcon, MessageSquareDashedIcon } from "lucide-react";
 import { useRef } from "react";
 
 import { openCommandPalette } from "~/commandPaletteBus";
 import { useNewThreadHandler } from "~/hooks/useHandleNewThread";
 import { moveDraftToProject } from "~/lib/moveDraftToProject";
 import { useScratchProject } from "~/hooks/useScratchProject";
+import { useClientSettings } from "~/hooks/useSettings";
 import { isTriagePrompt } from "@t3tools/shared/triagePrompt";
 import { rememberNewChatProject } from "~/lib/chatThreadActions";
-import { pickableProjectGroups } from "@t3tools/client-runtime/state/project-grouping";
+import {
+  groupIconFallbacks,
+  pickableProjectGroups,
+  resolveProjectDisplayTitle,
+  selectProjectGroupingSettings,
+} from "@t3tools/client-runtime/state/project-grouping";
 import {
   buildSidebarProjectPickerEntries,
   projectGroupsSpanEnvironments,
@@ -46,14 +52,22 @@ export function DraftHeroHeadline({
   const gt = useGT();
   // The picker's text on a no-project draft reads on from the question: "What should we build
   // without a project?"
-  const scratchPickerLabel = gt("without a project");
+  const scratchPickerLabel = gt`without a project`;
   const projects = useProjects();
+  const projectGroupingSettings = useClientSettings(selectProjectGroupingSettings);
   const { environments } = useEnvironments();
   const primaryEnvironmentId = usePrimaryEnvironmentId();
   // A boolean, so typing in a draft does not re-render the hero.
   const isTriageDraftPrompt = useComposerDraftStore((store) =>
     draftId ? isTriagePrompt(store.getComposerDraft(draftId)?.prompt ?? "") : false,
   );
+  const groupName = useComposerDraftStore((store) =>
+    draftId ? (store.getDraftSession(draftId)?.group?.name ?? null) : null,
+  );
+  // A machine with Thread groups off starts the thread ungrouped, so the draft names no group.
+  const sendsToGroup =
+    environments.find((entry) => entry.environmentId === activeProjectRef?.environmentId)
+      ?.serverConfig?.settings.threadGroupsEnabled === true;
   const openAddProject = () => openCommandPalette({ open: "add-project", draftId });
   const { scratchEnvironmentId, scratchWorkspaceRootFor, openScratchProject } = useScratchProject();
   const openProjectDraft = useNewThreadHandler();
@@ -103,6 +117,9 @@ export function DraftHeroHeadline({
             project.environmentId === activeProjectRef.environmentId &&
             project.id === activeProjectRef.projectId,
         ) ?? null);
+  const resolvedProjectTitle = activeProject
+    ? resolveProjectDisplayTitle(activeProject, projects, projectGroupingSettings)
+    : activeProjectTitle;
   const scratchTargetEnvironmentId = scratchEnvironmentId(activeProjectRef?.environmentId ?? null);
   const scratchWorkspaceRoot = scratchWorkspaceRootFor(scratchTargetEnvironmentId);
   const isScratchDraft =
@@ -127,7 +144,7 @@ export function DraftHeroHeadline({
     pendingScratchRef.current = null;
     rememberNewChatProject(scopeProjectRef(project.environmentId, project.id));
     if (!moveDraftToProject(draftId, project)) {
-      void openProjectDraft(scopeProjectRef(project.environmentId, project.id));
+      return openProjectDraft(scopeProjectRef(project.environmentId, project.id));
     }
   };
   const startScratch = async (): Promise<boolean> => {
@@ -142,7 +159,7 @@ export function DraftHeroHeadline({
       return false;
     }
     pendingScratchRef.current = null;
-    selectProject(project);
+    await selectProject(project);
     return true;
   };
 
@@ -168,13 +185,13 @@ export function DraftHeroHeadline({
           ) : null}
           <DraftProjectName
             value={
-              isScratchDraft ? scratchPickerLabel : (activeProjectTitle ?? gt("Choose a project"))
+              isScratchDraft ? scratchPickerLabel : (resolvedProjectTitle ?? gt`Choose a project`)
             }
             singleLine
           />
         </TooltipTrigger>
-        {activeProjectTitle && !isScratchDraft ? (
-          <TooltipPopup side="top">{activeProjectTitle}</TooltipPopup>
+        {resolvedProjectTitle && !isScratchDraft ? (
+          <TooltipPopup side="top">{resolvedProjectTitle}</TooltipPopup>
         ) : null}
       </Tooltip>
       <MenuPopup align="center" className="w-72">
@@ -190,7 +207,7 @@ export function DraftHeroHeadline({
           >
             <MessageSquareDashedIcon />
             <span className="min-w-0 flex-1">
-              <DraftProjectName value={gt("No project")} />
+              <DraftProjectName value={gt`No project`} />
             </span>
             {isScratchDraft ? <CheckIcon aria-hidden className="size-3.5 text-foreground" /> : null}
           </MenuItem>
@@ -198,7 +215,7 @@ export function DraftHeroHeadline({
         <MenuItem onClick={openAddProject}>
           <FolderPlusIcon />
           <span className="min-w-0 flex-1">
-            <DraftProjectName value={gt("Add project")} />
+            <DraftProjectName value={gt`Add project`} />
           </span>
         </MenuItem>
         {menuEntries.length > 0 ? <MenuSeparator /> : null}
@@ -208,10 +225,14 @@ export function DraftHeroHeadline({
             <MenuItem
               key={group.projectKey}
               onClick={() => {
-                if (!isActive) selectProject(targetProject);
+                if (!isActive) void selectProject(targetProject);
               }}
             >
-              <ProjectFavicon project={group} className="-mx-0.5 size-4 shrink-0" />
+              <ProjectFavicon
+                project={group}
+                fallbackProjects={groupIconFallbacks(group.memberProjects, group)}
+                className="-mx-0.5 size-4 shrink-0"
+              />
               <SharedTooltipTrigger
                 render={<span className="min-w-0 flex-1" />}
                 label={group.displayName}
@@ -237,7 +258,7 @@ export function DraftHeroHeadline({
       onClick={openAddProject}
       className="pointer-events-auto inline min-w-0 max-w-full cursor-pointer border-muted-foreground/35 border-b border-dotted text-muted-foreground/60 transition-colors hover:border-muted-foreground/60 hover:text-muted-foreground/80 focus-visible:rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
     >
-      <DraftProjectName value={activeProjectTitle ?? gt("Add a project")} singleLine />
+      <DraftProjectName value={resolvedProjectTitle ?? gt`Add a project`} singleLine />
     </button>
   );
 
@@ -267,7 +288,7 @@ export function DraftHeroHeadline({
           {projectSelector}
         </DraftHeroProjectHeading>
       ) : hasResolvedProject ? (
-        <DraftHeroProjectHeading projectName={activeProjectTitle ?? gt("Choose a project")}>
+        <DraftHeroProjectHeading projectName={resolvedProjectTitle ?? gt`Choose a project`}>
           {projectSelector}
         </DraftHeroProjectHeading>
       ) : (
@@ -280,6 +301,12 @@ export function DraftHeroHeadline({
             <T>Add a project to start</T>
           )}
         </h1>
+      )}
+      {groupName === null || !sendsToGroup ? null : (
+        <p className="mt-2 flex max-w-full items-center justify-center gap-1.5 text-muted-foreground text-sm">
+          <ListTreeIcon aria-hidden className="size-4 shrink-0" />
+          <span className="min-w-0 truncate">{gt`In group ${{ name: groupName }}`}</span>
+        </p>
       )}
     </div>
   );

@@ -13,11 +13,13 @@ import { useRef, useState } from "react";
 import {
   deregisterManagedRelayEnvironmentCommand,
   useManagedRelayEnvironments,
+  useManagedRelayHostRequests,
   useManagedTunnelUsage,
 } from "../../cloud/managedRelayState";
 import { relayFailureReason } from "../../cloud/relayFailureReason";
 import { relayEnvironmentDiscovery } from "../../state/relay";
 import { useAtomCommand } from "../../state/use-atom-command";
+import { T3ConnectHostRequests } from "../cloud/HostRequests";
 import { T3CHAT_SUBSCRIPTION_URL, TunnelUsageMeter, tunnelUpgradeCopy } from "../cloud/TunnelUsage";
 import { Button, InlineButton } from "../ui/button";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "../ui/collapsible";
@@ -31,15 +33,20 @@ import {
   ClerkUserProfileSection,
 } from "./ClerkUserProfilePage";
 import { m, type MessageResolver } from "../../i18n/messages";
+import { useFormattingLocale } from "../../i18n/I18nProvider";
 import { useT3ChatLink } from "./useT3ChatLink";
 
-const linkedAtFormatter = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
-
-function linkedAtLabel(value: string, resolve: MessageResolver): string {
+function linkedAtLabel(
+  value: string,
+  locale: string | undefined,
+  resolve: MessageResolver,
+): string {
   const linkedAt = new Date(value);
   return Number.isNaN(linkedAt.getTime())
     ? resolve(msg("Link date unavailable"))
-    : resolve(msg("Linked {date}", { date: linkedAtFormatter.format(linkedAt) }));
+    : resolve(
+        msg`Linked ${{ date: new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(linkedAt) }}`,
+      );
 }
 
 function endpointLabel(
@@ -61,6 +68,7 @@ function T3ConnectEnvironmentRow(props: {
   const { environment } = props;
   const gt = useGT();
   const m = useMessages();
+  const locale = useFormattingLocale();
   return (
     <ClerkUserProfileRow icon={<ServerIcon className="size-4" />}>
       <Collapsible open={props.confirmationOpen} onOpenChange={props.onConfirmationChange}>
@@ -70,7 +78,7 @@ function T3ConnectEnvironmentRow(props: {
               {environment.label}
             </h3>
             <p className="mt-1 text-xs leading-4.5 text-muted-foreground">
-              {linkedAtLabel(environment.linkedAt, m)} · {endpointLabel(environment, m)}
+              {linkedAtLabel(environment.linkedAt, locale, m)} · {endpointLabel(environment, m)}
             </p>
           </div>
           <CollapsibleTrigger
@@ -87,9 +95,7 @@ function T3ConnectEnvironmentRow(props: {
             <div
               className="rounded-lg border border-input bg-muted/32 px-5 py-4 shadow-xs/5"
               role="group"
-              aria-label={gt("Confirm deregistration of {environment}", {
-                environment: environment.label,
-              })}
+              aria-label={gt`Confirm deregistration of ${{ environment: environment.label }}`}
             >
               <h4 className="text-sm leading-4.5 font-semibold text-foreground">
                 <T>Deregister server</T>
@@ -120,7 +126,7 @@ function T3ConnectEnvironmentRow(props: {
                   disabled={props.mutationPending}
                   onClick={() => props.onDeregister(environment)}
                 >
-                  {props.mutationPending ? gt("Deregistering…") : gt("Deregister")}
+                  {props.mutationPending ? gt`Deregistering…` : gt`Deregister`}
                 </Button>
               </div>
             </div>
@@ -137,11 +143,11 @@ export function T3ConnectAccountSection() {
   const clerk = useClerk();
   const gt = useGT();
   return (
-    <ClerkUserProfileSection title={gt("Signed in as")}>
+    <ClerkUserProfileSection title={gt`Signed in as`}>
       <ClerkUserProfileRow icon={<UserRoundIcon className="size-4" />}>
         <div className="flex items-center gap-4">
           <p className="min-w-0 flex-1 truncate text-sm leading-4.5 font-medium text-foreground">
-            {user?.primaryEmailAddress?.emailAddress ?? user?.username ?? gt("T3 Connect account")}
+            {user?.primaryEmailAddress?.emailAddress ?? user?.username ?? gt`T3 Connect account`}
           </p>
           <Button size="sm" variant="outline" onClick={() => void clerk.signOut()}>
             <LogOutIcon />
@@ -160,7 +166,7 @@ function T3ConnectTunnelUsage() {
   const m = useMessages();
   if (usage.used === null || usage.limit === null) return null;
   return (
-    <ClerkUserProfileSection title={gt("Tunnel usage")}>
+    <ClerkUserProfileSection title={gt`Tunnel usage`}>
       <div className="px-3 py-3">
         <TunnelUsageMeter used={usage.used} limit={usage.limit} />
         {usage.upgrade ? (
@@ -186,7 +192,7 @@ function T3ConnectTunnelUsage() {
                     disabled={t3Chat.pending !== null}
                     onClick={() => void t3Chat.link()}
                   >
-                    {t3Chat.pending === "link" ? gt("Opening…") : gt("Link T3 Chat")}
+                    {t3Chat.pending === "link" ? gt`Opening…` : gt`Link T3 Chat`}
                   </InlineButton>
                 ) : (
                   <a
@@ -251,8 +257,8 @@ export function T3ConnectUserProfilePage() {
       void refreshRelayEnvironments();
       toastManager.add({
         type: "success",
-        title: gt("Server deregistered"),
-        description: gt("T3 Connect access was revoked and a host space is now available."),
+        title: gt`Server deregistered`,
+        description: gt`T3 Connect access was revoked and a host space is now available.`,
       });
       return;
     }
@@ -261,7 +267,7 @@ export function T3ConnectUserProfilePage() {
     // The relay may have removed it before failing.
     environmentsState.refresh();
     const cause = squashAtomCommandFailure(result);
-    const message = thrownErrorMessage(cause, m) ?? gt("Could not deregister the server.");
+    const message = thrownErrorMessage(cause, m) ?? gt`Could not deregister the server.`;
     const traceId = findErrorTraceId(cause);
     console.error("[t3-connect] Could not deregister environment", {
       environmentId: environment.environmentId,
@@ -272,12 +278,12 @@ export function T3ConnectUserProfilePage() {
     toastManager.add(
       stackedThreadToast({
         type: "error",
-        title: gt("Could not deregister server"),
+        title: gt`Could not deregister server`,
         description: relayFailureReason(cause) ?? message,
         ...(traceId
           ? {
               actionProps: {
-                children: gt("Copy trace ID"),
+                children: gt`Copy trace ID`,
                 onClick: () => void navigator.clipboard?.writeText(traceId),
               },
               actionVariant: "outline",
@@ -297,7 +303,11 @@ export function T3ConnectUserProfilePage() {
       removedEnvironmentLinkedAt.get(environment.environmentId) !== environment.linkedAt,
   );
   const usage = useManagedTunnelUsage();
-  const refreshAll = usage.refresh;
+  const hostRequests = useManagedRelayHostRequests();
+  const refreshAll = () => {
+    usage.refresh();
+    hostRequests.refresh();
+  };
   const isInitialLoad =
     !environmentsState.accountId || (environmentsState.data === null && !environmentsState.error);
 
@@ -305,9 +315,7 @@ export function T3ConnectUserProfilePage() {
     <ClerkUserProfilePage
       id="t3-connect"
       title="T3 Connect"
-      description={gt(
-        "Environments registered to your account. Connections on this device are managed in Settings.",
-      )}
+      description={gt`Environments registered to your account. Connections on this device are managed in Settings.`}
       action={
         <ClerkUserProfileRefreshButton
           disabled={deregisteringEnvironmentId !== null}
@@ -316,8 +324,9 @@ export function T3ConnectUserProfilePage() {
         />
       }
     >
+      <T3ConnectHostRequests />
       <T3ConnectTunnelUsage />
-      <ClerkUserProfileSection title={gt("Environments")} list={environments.length > 0}>
+      <ClerkUserProfileSection title={gt`Environments`} list={environments.length > 0}>
         {environmentsState.error ? (
           <div className="px-3 py-3 text-xs" role="alert">
             <p className="font-medium text-destructive-foreground">

@@ -53,7 +53,7 @@ export function SettingsSliderRow({
       resetAction={
         value !== defaultValue ? (
           <SettingResetButton
-            ariaLabel={gt("Reset {title} to default", { title: label })}
+            ariaLabel={gt`Reset ${{ title: label }} to default`}
             onClick={() => onChange(defaultValue)}
           />
         ) : null

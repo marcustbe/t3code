@@ -29,7 +29,7 @@ export function DocsPanelList(props: {
         <Tooltip>
           <TooltipTrigger
             render={
-              <Button size="icon-xs" variant="ghost" onClick={newDoc} aria-label={gt("New doc")} />
+              <Button size="icon-xs" variant="ghost" onClick={newDoc} aria-label={gt`New doc`} />
             }
           >
             <PlusIcon />

@@ -73,7 +73,7 @@ function DocBreadcrumb(props: {
   };
   const titleText = splitLeadingEmoji(props.title).text;
   return (
-    <nav aria-label={gt("Docs")} className="flex h-7 min-w-0 flex-1 items-center gap-0.5">
+    <nav aria-label={gt`Docs`} className="flex h-7 min-w-0 flex-1 items-center gap-0.5">
       <button
         type="button"
         className={cn(DOC_PANEL_CRUMB_CLASS, "shrink-0")}
@@ -169,7 +169,7 @@ export function DocPanel(props: {
         />
         <Menu>
           <MenuTrigger
-            render={<Button size="icon-xs" variant="ghost" aria-label={gt("Doc actions")} />}
+            render={<Button size="icon-xs" variant="ghost" aria-label={gt`Doc actions`} />}
           >
             <EllipsisIcon />
           </MenuTrigger>

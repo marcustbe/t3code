@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { msg, useGT, useMessages } from "gt-react";
+import { msg, useGT, useMessages, type Msg } from "gt-react";
 import {
   DEFAULT_UNIFIED_SETTINGS,
   type ClientSettings,
@@ -48,26 +48,26 @@ import { ThreadDetailsItemsRow } from "./ThreadDetailsItemsRow";
 const CHAT_WIDTH_LABELS = {
   comfortable: msg("Comfortable"),
   wide: msg("Wide"),
-  full: msg("Full", { $context: "chat width" }),
+  full: msg({ context: "chat width" })`Full`,
 };
 
-const HTML_PREVIEW_WIDTH_LABELS: Record<HtmlPreviewWidth, string> = {
-  chat: msg("Match chat", { $context: "HTML preview width" }),
+const HTML_PREVIEW_WIDTH_LABELS: Record<HtmlPreviewWidth, string | Msg> = {
+  chat: msg({ context: "HTML preview width" })`Match chat`,
   wide: CHAT_WIDTH_LABELS.wide,
   full: CHAT_WIDTH_LABELS.full,
 };
 
-const EFFORT_DISPLAY_LABELS: Record<EffortDisplay, string> = {
-  label: msg("Word", { $context: "show effort as a word" }),
-  bars: msg("Bars", { $context: "show effort as bars" }),
+const EFFORT_DISPLAY_LABELS: Record<EffortDisplay, string | Msg> = {
+  label: msg({ context: "show effort as a word" })`Word`,
+  bars: msg({ context: "show effort as bars" })`Bars`,
 };
 
-const SETTINGS_ICON_STYLE_LABELS: Record<SettingsIconStyle, string> = {
-  gradient: msg("Gradient", { $context: "settings icon style" }),
-  flat: msg("Flat", { $context: "settings icon style" }),
-  duotone: msg("Duotone", { $context: "settings icon style" }),
-  tint: msg("Soft tint", { $context: "settings icon style" }),
-  glyph: msg("Icon only", { $context: "settings icon style" }),
+const SETTINGS_ICON_STYLE_LABELS: Record<SettingsIconStyle, string | Msg> = {
+  gradient: msg({ context: "settings icon style" })`Gradient`,
+  flat: msg({ context: "settings icon style" })`Flat`,
+  duotone: msg({ context: "settings icon style" })`Duotone`,
+  tint: msg({ context: "settings icon style" })`Soft tint`,
+  glyph: msg({ context: "settings icon style" })`Icon only`,
 };
 const SETTINGS_ICON_STYLES = Object.keys(SETTINGS_ICON_STYLE_LABELS) as SettingsIconStyle[];
 
@@ -137,7 +137,7 @@ function ColorPairRow({
       resetAction={
         light !== "" || dark !== "" ? (
           <SettingResetButton
-            ariaLabel={gt("Reset {name} to default", { name: setting.title })}
+            ariaLabel={gt`Reset ${{ name: setting.title }} to default`}
             onClick={() => onChange({ [lightKey]: "", [darkKey]: "" })}
           />
         ) : null
@@ -145,15 +145,15 @@ function ColorPairRow({
       control={
         <div className="flex w-full items-center justify-end gap-4 sm:w-52">
           <ColorSwatch
-            label={gt("Light")}
-            ariaLabel={gt("{name}, light mode", { name: setting.title })}
+            label={gt`Light`}
+            ariaLabel={gt`${{ name: setting.title }}, light mode`}
             value={light}
             fallback={fallback.light}
             onChange={(value) => onChange({ [lightKey]: value })}
           />
           <ColorSwatch
-            label={gt("Dark")}
-            ariaLabel={gt("{name}, dark mode", { name: setting.title })}
+            label={gt`Dark`}
+            ariaLabel={gt`${{ name: setting.title }}, dark mode`}
             value={dark}
             fallback={fallback.dark}
             onChange={(value) => onChange({ [darkKey]: value })}
@@ -212,10 +212,10 @@ export function AppearanceSettingsPanel() {
 
   return (
     <SettingsPageContainer>
-      <SettingsSection id="appearance" title={gt("Colors")}>
+      <SettingsSection id="appearance" title={gt`Colors`}>
         <SettingsRow
           {...searchableSetting("color-scheme")}
-          description={gt("Follow the system, or always use light or dark.")}
+          description={gt`Follow the system, or always use light or dark.`}
           control={
             <div className="w-full sm:w-40">
               <Select
@@ -225,7 +225,7 @@ export function AppearanceSettingsPanel() {
                     setAppearanceMode(value);
                 }}
               >
-                <SelectTrigger size="sm" className="w-full min-w-0" aria-label={gt("Color scheme")}>
+                <SelectTrigger size="sm" className="w-full min-w-0" aria-label={gt`Color scheme`}>
                   <SelectValue>{m(APPEARANCE_MODE_LABELS[appearanceMode])}</SelectValue>
                 </SelectTrigger>
                 <SelectPopup align="end" alignItemWithTrigger={false}>
@@ -241,7 +241,7 @@ export function AppearanceSettingsPanel() {
         />
         <ColorPairRow
           searchId="sidebar-color"
-          description={gt("The left sidebar in light and dark mode.")}
+          description={gt`The left sidebar in light and dark mode.`}
           lightKey="sidebarColor"
           darkKey="sidebarColorDark"
           light={settings.sidebarColor}
@@ -251,7 +251,7 @@ export function AppearanceSettingsPanel() {
         />
         <ColorPairRow
           searchId="main-area-color"
-          description={gt("The chat and other pages in light and dark mode.")}
+          description={gt`The chat and other pages in light and dark mode.`}
           lightKey="mainAreaColor"
           darkKey="mainAreaColorDark"
           light={settings.mainAreaColor}
@@ -261,7 +261,7 @@ export function AppearanceSettingsPanel() {
         />
         <ColorPairRow
           searchId="right-panel-color"
-          description={gt("The right panel in light and dark mode.")}
+          description={gt`The right panel in light and dark mode.`}
           lightKey="rightPanelColor"
           darkKey="rightPanelColorDark"
           light={settings.rightPanelColor}
@@ -271,7 +271,7 @@ export function AppearanceSettingsPanel() {
         />
         <ColorPairRow
           searchId="message-bubble-color"
-          description={gt("Your messages in the chat, in light and dark mode.")}
+          description={gt`Your messages in the chat, in light and dark mode.`}
           lightKey="messageBubbleColor"
           darkKey="messageBubbleColorDark"
           light={settings.messageBubbleColor}
@@ -282,8 +282,8 @@ export function AppearanceSettingsPanel() {
         <SettingsSliderRow
           searchId="message-bubble-opacity"
           inputId="message-bubble-opacity-input"
-          label={gt("Message opacity")}
-          description={gt("How solid the background of your messages is.")}
+          label={gt`Message opacity`}
+          description={gt`How solid the background of your messages is.`}
           value={settings.messageBubbleOpacity}
           defaultValue={DEFAULT_UNIFIED_SETTINGS.messageBubbleOpacity}
           onChange={(messageBubbleOpacity) => updateSettings({ messageBubbleOpacity })}
@@ -292,11 +292,11 @@ export function AppearanceSettingsPanel() {
         />
         <SettingsRow
           {...searchableSetting("setting-appearance-contrast")}
-          description={gt("Adjust the contrast of colors and borders across the interface.")}
+          description={gt`Adjust the contrast of colors and borders across the interface.`}
           resetAction={
             settings.appearanceContrast !== DEFAULT_UNIFIED_SETTINGS.appearanceContrast ? (
               <SettingResetButton
-                ariaLabel={gt("Reset contrast to default")}
+                ariaLabel={gt`Reset contrast to default`}
                 onClick={() =>
                   updateSettings({
                     appearanceContrast: DEFAULT_UNIFIED_SETTINGS.appearanceContrast,
@@ -314,7 +314,7 @@ export function AppearanceSettingsPanel() {
                 {settings.appearanceContrast}%
               </output>
               <input
-                aria-label={gt("Contrast")}
+                aria-label={gt`Contrast`}
                 className="settings-slider min-w-0 flex-1"
                 id="appearance-contrast"
                 max={MAX_APPEARANCE_CONTRAST}
@@ -339,14 +339,14 @@ export function AppearanceSettingsPanel() {
         />
       </SettingsSection>
 
-      <SettingsSection id="appearance-window" title={gt("Window")}>
+      <SettingsSection id="appearance-window" title={gt`Window`}>
         <SettingsRow
           {...searchableSetting("setting-glass-opacity")}
-          description={gt("Higher values make menus, dialogs, and the composer more solid.")}
+          description={gt`Higher values make menus, dialogs, and the composer more solid.`}
           resetAction={
             settings.glassOpacity !== DEFAULT_UNIFIED_SETTINGS.glassOpacity ? (
               <SettingResetButton
-                ariaLabel={gt("Reset glass opacity to default")}
+                ariaLabel={gt`Reset glass opacity to default`}
                 onClick={() =>
                   updateSettings({ glassOpacity: DEFAULT_UNIFIED_SETTINGS.glassOpacity })
                 }
@@ -362,7 +362,7 @@ export function AppearanceSettingsPanel() {
                 {settings.glassOpacity}%
               </output>
               <input
-                aria-label={gt("Glass opacity")}
+                aria-label={gt`Glass opacity`}
                 className="settings-slider min-w-0 flex-1"
                 id="glass-opacity"
                 max={MAX_GLASS_OPACITY}
@@ -389,13 +389,11 @@ export function AppearanceSettingsPanel() {
           <>
             <SettingsRow
               {...searchableSetting("window-material")}
-              description={gt(
-                "Ghost's adjustable see-through blur, or the sidebar macOS's own apps use (the rest of the window stays solid).",
-              )}
+              description={gt`Ghost's adjustable see-through blur, or the sidebar macOS's own apps use (the rest of the window stays solid).`}
               resetAction={
                 settings.windowMaterial !== DEFAULT_UNIFIED_SETTINGS.windowMaterial ? (
                   <SettingResetButton
-                    ariaLabel={gt("Reset window background to default")}
+                    ariaLabel={gt`Reset window background to default`}
                     onClick={() =>
                       updateSettings({ windowMaterial: DEFAULT_UNIFIED_SETTINGS.windowMaterial })
                     }
@@ -414,17 +412,15 @@ export function AppearanceSettingsPanel() {
                     <SelectTrigger
                       size="sm"
                       className="w-full min-w-0"
-                      aria-label={gt("Window background")}
+                      aria-label={gt`Window background`}
                     >
                       <SelectValue>
-                        {settings.windowMaterial === "apple"
-                          ? gt("Apple sidebar")
-                          : gt("Ghost blur")}
+                        {settings.windowMaterial === "apple" ? gt`Apple sidebar` : gt`Ghost blur`}
                       </SelectValue>
                     </SelectTrigger>
                     <SelectPopup align="end" alignItemWithTrigger={false}>
-                      <SelectItem value="ghost">{gt("Ghost blur (default)")}</SelectItem>
-                      <SelectItem value="apple">{gt("Apple sidebar")}</SelectItem>
+                      <SelectItem value="ghost">{gt`Ghost blur (default)`}</SelectItem>
+                      <SelectItem value="apple">{gt`Apple sidebar`}</SelectItem>
                     </SelectPopup>
                   </Select>
                 </div>
@@ -434,8 +430,8 @@ export function AppearanceSettingsPanel() {
               <SettingsSliderRow
                 searchId="sidebar-surface-opacity"
                 inputId="sidebar-surface-opacity-input"
-                label={gt("Sidebar opacity")}
-                description={gt("Lower values let the desktop show through the left sidebar.")}
+                label={gt`Sidebar opacity`}
+                description={gt`Lower values let the desktop show through the left sidebar.`}
                 value={settings.sidebarSurfaceOpacity}
                 defaultValue={DEFAULT_UNIFIED_SETTINGS.sidebarSurfaceOpacity}
                 onChange={(sidebarSurfaceOpacity) => updateSettings({ sidebarSurfaceOpacity })}
@@ -445,10 +441,8 @@ export function AppearanceSettingsPanel() {
               <SettingsSliderRow
                 searchId="content-surface-opacity"
                 inputId="content-surface-opacity-input"
-                label={gt("Main area opacity")}
-                description={gt(
-                  "Lower values let the desktop show through the chat and other pages.",
-                )}
+                label={gt`Main area opacity`}
+                description={gt`Lower values let the desktop show through the chat and other pages.`}
                 value={settings.contentSurfaceOpacity}
                 defaultValue={DEFAULT_UNIFIED_SETTINGS.contentSurfaceOpacity}
                 onChange={(contentSurfaceOpacity) => updateSettings({ contentSurfaceOpacity })}
@@ -459,8 +453,8 @@ export function AppearanceSettingsPanel() {
                 <SettingsSliderRow
                   searchId="panel-surface-opacity"
                   inputId="panel-surface-opacity-input"
-                  label={gt("Right panel opacity")}
-                  description={gt("Lower values let the desktop show through the right panel.")}
+                  label={gt`Right panel opacity`}
+                  description={gt`Lower values let the desktop show through the right panel.`}
                   value={settings.panelSurfaceOpacity}
                   defaultValue={DEFAULT_UNIFIED_SETTINGS.panelSurfaceOpacity}
                   onChange={(panelSurfaceOpacity) => updateSettings({ panelSurfaceOpacity })}
@@ -468,8 +462,8 @@ export function AppearanceSettingsPanel() {
                 <SettingsSliderRow
                   searchId="window-blur-radius"
                   inputId="window-blur-radius-input"
-                  label={gt("Background blur")}
-                  description={gt("How much the desktop behind see-through areas is blurred.")}
+                  label={gt`Background blur`}
+                  description={gt`How much the desktop behind see-through areas is blurred.`}
                   value={settings.windowBlurRadius}
                   defaultValue={DEFAULT_UNIFIED_SETTINGS.windowBlurRadius}
                   onChange={(windowBlurRadius) => updateSettings({ windowBlurRadius })}
@@ -484,8 +478,8 @@ export function AppearanceSettingsPanel() {
         <SettingsSliderRow
           searchId="background-grain"
           inputId="background-grain-input"
-          label={gt("Background grain")}
-          description={gt("Noise texture over the sidebar, main area and panels.")}
+          label={gt`Background grain`}
+          description={gt`Noise texture over the sidebar, main area and panels.`}
           value={settings.backgroundGrain}
           defaultValue={DEFAULT_UNIFIED_SETTINGS.backgroundGrain}
           onChange={(backgroundGrain) => updateSettings({ backgroundGrain })}
@@ -494,12 +488,12 @@ export function AppearanceSettingsPanel() {
         />
       </SettingsSection>
 
-      <SettingsSection id="appearance-text" title={gt("Text")}>
+      <SettingsSection id="appearance-text" title={gt`Text`}>
         <SettingsSliderRow
           searchId="primary-text-strength"
           inputId="primary-text-strength-input"
-          label={gt("Text strength")}
-          description={gt("Opacity of primary text and icons.")}
+          label={gt`Text strength`}
+          description={gt`Opacity of primary text and icons.`}
           value={settings.primaryTextStrength}
           defaultValue={DEFAULT_UNIFIED_SETTINGS.primaryTextStrength}
           onChange={(primaryTextStrength) => updateSettings({ primaryTextStrength })}
@@ -509,8 +503,8 @@ export function AppearanceSettingsPanel() {
         <SettingsSliderRow
           searchId="text-weight"
           inputId="text-weight-input"
-          label={gt("Text weight")}
-          description={gt("Thinner or bolder interface text. Chat text has its own weight.")}
+          label={gt`Text weight`}
+          description={gt`Thinner or bolder interface text. Chat text has its own weight.`}
           value={settings.fontWeightInterface}
           defaultValue={DEFAULT_UNIFIED_SETTINGS.fontWeightInterface}
           onChange={(fontWeightInterface) => updateSettings({ fontWeightInterface })}
@@ -523,8 +517,8 @@ export function AppearanceSettingsPanel() {
         <SettingsSliderRow
           searchId="letter-spacing"
           inputId="letter-spacing-input"
-          label={gt("Letter spacing")}
-          description={gt("Tighter or looser interface and chat text. Code keeps its own.")}
+          label={gt`Letter spacing`}
+          description={gt`Tighter or looser interface and chat text. Code keeps its own.`}
           value={settings.letterSpacing}
           defaultValue={DEFAULT_UNIFIED_SETTINGS.letterSpacing}
           onChange={(letterSpacing) => updateSettings({ letterSpacing })}
@@ -538,10 +532,8 @@ export function AppearanceSettingsPanel() {
             <SettingsSliderRow
               searchId="sidebar-text-opacity"
               inputId="sidebar-text-opacity-input"
-              label={gt("Sidebar text opacity (light)")}
-              description={gt(
-                "How solid sidebar text is over a see-through background in light mode. Icons and menu rows sit a step below.",
-              )}
+              label={gt`Sidebar text opacity (light)`}
+              description={gt`How solid sidebar text is over a see-through background in light mode. Icons and menu rows sit a step below.`}
               value={settings.sidebarTextOpacity}
               defaultValue={DEFAULT_UNIFIED_SETTINGS.sidebarTextOpacity}
               onChange={(sidebarTextOpacity) => updateSettings({ sidebarTextOpacity })}
@@ -551,10 +543,8 @@ export function AppearanceSettingsPanel() {
             <SettingsSliderRow
               searchId="sidebar-text-opacity-dark"
               inputId="sidebar-text-opacity-dark-input"
-              label={gt("Sidebar text opacity (dark)")}
-              description={gt(
-                "How solid sidebar text is over a see-through background in dark mode. Icons and menu rows sit a step below.",
-              )}
+              label={gt`Sidebar text opacity (dark)`}
+              description={gt`How solid sidebar text is over a see-through background in dark mode. Icons and menu rows sit a step below.`}
               value={settings.sidebarTextOpacityDark}
               defaultValue={DEFAULT_UNIFIED_SETTINGS.sidebarTextOpacityDark}
               onChange={(sidebarTextOpacityDark) => updateSettings({ sidebarTextOpacityDark })}
@@ -565,58 +555,54 @@ export function AppearanceSettingsPanel() {
         ) : null}
       </SettingsSection>
 
-      <SettingsSection id="appearance-sidebar" title={gt("Sidebar")}>
+      <SettingsSection id="appearance-sidebar" title={gt`Sidebar`}>
         <SettingsRow
           {...searchableSetting("sidebar-pull-requests")}
-          description={gt("Show the pull requests button at the bottom of the sidebar.")}
+          description={gt`Show the pull requests button at the bottom of the sidebar.`}
           control={
             <Switch
               checked={settings.sidebarShowPullRequests}
               onCheckedChange={(checked) =>
                 updateSettings({ sidebarShowPullRequests: Boolean(checked) })
               }
-              aria-label={gt("Show pull requests in sidebar")}
+              aria-label={gt`Show pull requests in sidebar`}
             />
           }
         />
         <SettingsRow
           {...searchableSetting("sidebar-settled-count")}
-          description={gt("Show how many chats are settled beside the Settled shelf.")}
+          description={gt`Show how many chats are settled beside the Settled shelf.`}
           control={
             <Switch
               checked={settings.sidebarShowSettledCount}
               onCheckedChange={(checked) =>
                 updateSettings({ sidebarShowSettledCount: Boolean(checked) })
               }
-              aria-label={gt("Show settled count in sidebar")}
+              aria-label={gt`Show settled count in sidebar`}
             />
           }
         />
         <SettingsRow
           {...searchableSetting("sidebar-toggle-static-icon")}
-          description={gt(
-            "Always show the sidebar button's collapsed icon, instead of switching icons as the sidebar opens and closes.",
-          )}
+          description={gt`Always show the sidebar button's collapsed icon, instead of switching icons as the sidebar opens and closes.`}
           control={
             <Switch
               checked={settings.sidebarToggleStaticIcon}
               onCheckedChange={(checked) =>
                 updateSettings({ sidebarToggleStaticIcon: Boolean(checked) })
               }
-              aria-label={gt("Static sidebar button icon")}
+              aria-label={gt`Static sidebar button icon`}
             />
           }
         />
       </SettingsSection>
 
-      <SettingsSection id="appearance-chat" title={gt("Chat")}>
+      <SettingsSection id="appearance-chat" title={gt`Chat`}>
         <SettingsSliderRow
           searchId="chat-width"
           inputId="chat-width-input"
-          label={gt("Chat width")}
-          description={gt(
-            "How wide messages and the composer can grow. Far left is the comfortable default, far right fills the window.",
-          )}
+          label={gt`Chat width`}
+          description={gt`How wide messages and the composer can grow. Far left is the comfortable default, far right fills the window.`}
           value={settings.chatWidthPercent}
           defaultValue={DEFAULT_UNIFIED_SETTINGS.chatWidthPercent}
           onChange={(chatWidthPercent) => updateSettings({ chatWidthPercent })}
@@ -635,8 +621,8 @@ export function AppearanceSettingsPanel() {
         <SettingsSliderRow
           searchId="top-bar-blur"
           inputId="top-bar-blur-input"
-          label={gt("Top bar blur")}
-          description={gt("How much the chat's top bar blurs what scrolls under it.")}
+          label={gt`Top bar blur`}
+          description={gt`How much the chat's top bar blurs what scrolls under it.`}
           value={settings.topBarBlur}
           defaultValue={DEFAULT_UNIFIED_SETTINGS.topBarBlur}
           onChange={(topBarBlur) => updateSettings({ topBarBlur })}
@@ -648,8 +634,8 @@ export function AppearanceSettingsPanel() {
         <SettingsSliderRow
           searchId="top-bar-opacity"
           inputId="top-bar-opacity-input"
-          label={gt("Top bar opacity")}
-          description={gt("How solid the chat's top bar is over what scrolls under it.")}
+          label={gt`Top bar opacity`}
+          description={gt`How solid the chat's top bar is over what scrolls under it.`}
           value={settings.topBarOpacity}
           defaultValue={DEFAULT_UNIFIED_SETTINGS.topBarOpacity}
           onChange={(topBarOpacity) => updateSettings({ topBarOpacity })}
@@ -658,14 +644,12 @@ export function AppearanceSettingsPanel() {
         />
         <SettingsRow
           {...searchableSetting("chat-behind-composer")}
-          description={gt(
-            "Let the conversation run a little into the composer box as it scrolls. Off stops it at the composer's top edge.",
-          )}
+          description={gt`Let the conversation run a little into the composer box as it scrolls. Off stops it at the composer's top edge.`}
           resetAction={
             settings.chatScrollsBehindComposer !==
             DEFAULT_UNIFIED_SETTINGS.chatScrollsBehindComposer ? (
               <SettingResetButton
-                ariaLabel={gt("Reset chat scrolls behind composer to default")}
+                ariaLabel={gt`Reset chat scrolls behind composer to default`}
                 onClick={() =>
                   updateSettings({
                     chatScrollsBehindComposer: DEFAULT_UNIFIED_SETTINGS.chatScrollsBehindComposer,
@@ -680,19 +664,17 @@ export function AppearanceSettingsPanel() {
               onCheckedChange={(checked) =>
                 updateSettings({ chatScrollsBehindComposer: Boolean(checked) })
               }
-              aria-label={gt("Chat scrolls behind composer")}
+              aria-label={gt`Chat scrolls behind composer`}
             />
           }
         />
         <SettingsRow
           {...searchableSetting("chat-minimap")}
-          description={gt(
-            "Short lines beside the conversation, one per message you sent. Hover one to preview it, click to jump there.",
-          )}
+          description={gt`Short lines beside the conversation, one per message you sent. Hover one to preview it, click to jump there.`}
           resetAction={
             settings.chatMinimapVisible !== DEFAULT_UNIFIED_SETTINGS.chatMinimapVisible ? (
               <SettingResetButton
-                ariaLabel={gt("Reset chat minimap to default")}
+                ariaLabel={gt`Reset chat minimap to default`}
                 onClick={() =>
                   updateSettings({
                     chatMinimapVisible: DEFAULT_UNIFIED_SETTINGS.chatMinimapVisible,
@@ -707,19 +689,17 @@ export function AppearanceSettingsPanel() {
               onCheckedChange={(checked) =>
                 updateSettings({ chatMinimapVisible: Boolean(checked) })
               }
-              aria-label={gt("Chat minimap")}
+              aria-label={gt`Chat minimap`}
             />
           }
         />
         <SettingsRow
           {...searchableSetting("composer-prompt-layout")}
-          description={gt(
-            "Where a prompt goes once it wraps: above the + and send buttons, or between them.",
-          )}
+          description={gt`Where a prompt goes once it wraps: above the + and send buttons, or between them.`}
           resetAction={
             settings.composerPromptLayout !== DEFAULT_UNIFIED_SETTINGS.composerPromptLayout ? (
               <SettingResetButton
-                ariaLabel={gt("Reset long prompts to default")}
+                ariaLabel={gt`Reset long prompts to default`}
                 onClick={() =>
                   updateSettings({
                     composerPromptLayout: DEFAULT_UNIFIED_SETTINGS.composerPromptLayout,
@@ -737,16 +717,16 @@ export function AppearanceSettingsPanel() {
                     updateSettings({ composerPromptLayout: value });
                 }}
               >
-                <SelectTrigger size="sm" className="w-full min-w-0" aria-label={gt("Long prompts")}>
+                <SelectTrigger size="sm" className="w-full min-w-0" aria-label={gt`Long prompts`}>
                   <SelectValue>
                     {settings.composerPromptLayout === "inline"
-                      ? gt("Between buttons")
-                      : gt("Above buttons")}
+                      ? gt`Between buttons`
+                      : gt`Above buttons`}
                   </SelectValue>
                 </SelectTrigger>
                 <SelectPopup align="end" alignItemWithTrigger={false}>
-                  <SelectItem value="stack">{gt("Above buttons (default)")}</SelectItem>
-                  <SelectItem value="inline">{gt("Between buttons")}</SelectItem>
+                  <SelectItem value="stack">{gt`Above buttons (default)`}</SelectItem>
+                  <SelectItem value="inline">{gt`Between buttons`}</SelectItem>
                 </SelectPopup>
               </Select>
             </div>
@@ -754,13 +734,11 @@ export function AppearanceSettingsPanel() {
         />
         <SettingsRow
           {...searchableSetting("html-preview-width")}
-          description={gt(
-            "Let HTML previews in a chat grow wider than its messages, which stay centered.",
-          )}
+          description={gt`Let HTML previews in a chat grow wider than its messages, which stay centered.`}
           resetAction={
             settings.htmlPreviewWidth !== DEFAULT_UNIFIED_SETTINGS.htmlPreviewWidth ? (
               <SettingResetButton
-                ariaLabel={gt("Reset HTML preview width to default")}
+                ariaLabel={gt`Reset HTML preview width to default`}
                 onClick={() =>
                   updateSettings({ htmlPreviewWidth: DEFAULT_UNIFIED_SETTINGS.htmlPreviewWidth })
                 }
@@ -779,14 +757,14 @@ export function AppearanceSettingsPanel() {
                 <SelectTrigger
                   size="sm"
                   className="w-full min-w-0"
-                  aria-label={gt("HTML preview width")}
+                  aria-label={gt`HTML preview width`}
                 >
                   <SelectValue>
                     {m(HTML_PREVIEW_WIDTH_LABELS[settings.htmlPreviewWidth])}
                   </SelectValue>
                 </SelectTrigger>
                 <SelectPopup align="end" alignItemWithTrigger={false}>
-                  <SelectItem value="chat">{gt("Match chat (default)")}</SelectItem>
+                  <SelectItem value="chat">{gt`Match chat (default)`}</SelectItem>
                   <SelectItem value="wide">{m(HTML_PREVIEW_WIDTH_LABELS.wide)}</SelectItem>
                   <SelectItem value="full">{m(HTML_PREVIEW_WIDTH_LABELS.full)}</SelectItem>
                 </SelectPopup>
@@ -797,13 +775,11 @@ export function AppearanceSettingsPanel() {
         <ThreadDetailsItemsRow />
         <SettingsRow
           {...searchableSetting("effort-display")}
-          description={gt(
-            "Show reasoning effort in the composer as its name, such as High, or as bars.",
-          )}
+          description={gt`Show reasoning effort in the composer as its name, such as High, or as bars.`}
           resetAction={
             settings.effortDisplay !== DEFAULT_UNIFIED_SETTINGS.effortDisplay ? (
               <SettingResetButton
-                ariaLabel={gt("Reset effort display to default")}
+                ariaLabel={gt`Reset effort display to default`}
                 onClick={() =>
                   updateSettings({ effortDisplay: DEFAULT_UNIFIED_SETTINGS.effortDisplay })
                 }
@@ -819,15 +795,11 @@ export function AppearanceSettingsPanel() {
                     updateSettings({ effortDisplay: value });
                 }}
               >
-                <SelectTrigger
-                  size="sm"
-                  className="w-full min-w-0"
-                  aria-label={gt("Effort display")}
-                >
+                <SelectTrigger size="sm" className="w-full min-w-0" aria-label={gt`Effort display`}>
                   <SelectValue>{m(EFFORT_DISPLAY_LABELS[settings.effortDisplay])}</SelectValue>
                 </SelectTrigger>
                 <SelectPopup align="end" alignItemWithTrigger={false}>
-                  <SelectItem value="label">{gt("Word (default)")}</SelectItem>
+                  <SelectItem value="label">{gt`Word (default)`}</SelectItem>
                   <SelectItem value="bars">{m(EFFORT_DISPLAY_LABELS.bars)}</SelectItem>
                 </SelectPopup>
               </Select>
@@ -836,14 +808,12 @@ export function AppearanceSettingsPanel() {
         />
         <SettingsRow
           {...searchableSetting("composer-context")}
-          description={gt(
-            "Keep branch and worktree controls below the composer after a thread starts.",
-          )}
+          description={gt`Keep branch and worktree controls below the composer after a thread starts.`}
           resetAction={
             settings.persistComposerContextStrip !==
             DEFAULT_UNIFIED_SETTINGS.persistComposerContextStrip ? (
               <SettingResetButton
-                ariaLabel={gt("Reset composer context to default")}
+                ariaLabel={gt`Reset composer context to default`}
                 onClick={() =>
                   updateSettings({
                     persistComposerContextStrip:
@@ -859,19 +829,17 @@ export function AppearanceSettingsPanel() {
               onCheckedChange={(checked) =>
                 updateSettings({ persistComposerContextStrip: Boolean(checked) })
               }
-              aria-label={gt("Keep composer context visible in active threads")}
+              aria-label={gt`Keep composer context visible in active threads`}
             />
           }
         />
         <SettingsRow
           {...searchableSetting("math-rendering")}
-          description={gt(
-            "Typeset LaTeX math, such as $x^2$ or \\[x^2\\], in messages and Markdown previews. The composer keeps TeX source editable.",
-          )}
+          description={gt`Typeset LaTeX math, such as $x^2$ or \\[x^2\\], in messages and Markdown previews. The composer keeps TeX source editable.`}
           resetAction={
             settings.mathRenderingEnabled !== DEFAULT_UNIFIED_SETTINGS.mathRenderingEnabled ? (
               <SettingResetButton
-                ariaLabel={gt("Reset math rendering to default")}
+                ariaLabel={gt`Reset math rendering to default`}
                 onClick={() =>
                   updateSettings({
                     mathRenderingEnabled: DEFAULT_UNIFIED_SETTINGS.mathRenderingEnabled,
@@ -886,35 +854,33 @@ export function AppearanceSettingsPanel() {
               onCheckedChange={(checked) =>
                 updateSettings({ mathRenderingEnabled: Boolean(checked) })
               }
-              aria-label={gt("Render math")}
+              aria-label={gt`Render math`}
             />
           }
         />
       </SettingsSection>
 
-      <SettingsSection id="appearance-interface" title={gt("Settings and motion")}>
+      <SettingsSection id="appearance-interface" title={gt`Settings and motion`}>
         <SettingsRow
           {...searchableSetting("settings-floating-panel")}
-          description={gt(
-            "Open Settings as a panel floating over the chat, instead of a page that takes over the window.",
-          )}
+          description={gt`Open Settings as a panel floating over the chat, instead of a page that takes over the window.`}
           control={
             <Switch
               checked={settings.settingsFloatingPanel}
               onCheckedChange={(checked) =>
                 updateSettings({ settingsFloatingPanel: Boolean(checked) })
               }
-              aria-label={gt("Floating settings panel")}
+              aria-label={gt`Floating settings panel`}
             />
           }
         />
         <SettingsRow
           {...searchableSetting("settings-icon-style")}
-          description={gt("Choose how the icons beside each Settings section look.")}
+          description={gt`Choose how the icons beside each Settings section look.`}
           resetAction={
             settings.settingsIconStyle !== DEFAULT_UNIFIED_SETTINGS.settingsIconStyle ? (
               <SettingResetButton
-                ariaLabel={gt("Reset settings icons to default")}
+                ariaLabel={gt`Reset settings icons to default`}
                 onClick={() =>
                   updateSettings({ settingsIconStyle: DEFAULT_UNIFIED_SETTINGS.settingsIconStyle })
                 }
@@ -930,11 +896,7 @@ export function AppearanceSettingsPanel() {
                   if (style) updateSettings({ settingsIconStyle: style });
                 }}
               >
-                <SelectTrigger
-                  size="sm"
-                  className="w-full min-w-0"
-                  aria-label={gt("Settings icons")}
-                >
+                <SelectTrigger size="sm" className="w-full min-w-0" aria-label={gt`Settings icons`}>
                   <SelectValue>
                     {m(SETTINGS_ICON_STYLE_LABELS[settings.settingsIconStyle])}
                   </SelectValue>
@@ -952,7 +914,7 @@ export function AppearanceSettingsPanel() {
         />
         <SettingsRow
           {...searchableSetting("panel-animations")}
-          description={gt("Set how fast panels open and close.")}
+          description={gt`Set how fast panels open and close.`}
           control={
             <div className="grid w-full grid-cols-[5rem_minmax(0,1fr)] items-center gap-3 sm:w-auto sm:grid-cols-[7rem_13rem] sm:gap-4">
               <PanelAnimationsPreview durationMs={settings.panelAnimationDurationMs} />
@@ -964,7 +926,7 @@ export function AppearanceSettingsPanel() {
                   {settings.panelAnimationDurationMs} ms
                 </output>
                 <input
-                  aria-label={gt("Panel animation duration")}
+                  aria-label={gt`Panel animation duration`}
                   className="settings-slider min-w-0 flex-1"
                   id="panel-animation-duration"
                   max={MAX_PANEL_ANIMATION_DURATION_MS}
@@ -991,7 +953,7 @@ export function AppearanceSettingsPanel() {
             settings.panelAnimationDurationMs !==
             DEFAULT_UNIFIED_SETTINGS.panelAnimationDurationMs ? (
               <SettingResetButton
-                ariaLabel={gt("Reset panel animations to default")}
+                ariaLabel={gt`Reset panel animations to default`}
                 onClick={() =>
                   updateSettings({
                     panelAnimationDurationMs: DEFAULT_UNIFIED_SETTINGS.panelAnimationDurationMs,
@@ -1063,7 +1025,7 @@ function EdgePaddingSection() {
   const settings = useScopedSettings();
   const updateSettings = useUpdateScopedSettings();
   return (
-    <SettingsSection id="appearance-layout" title={gt("Layout")}>
+    <SettingsSection id="appearance-layout" title={gt`Layout`}>
       {EDGE_PADDING_ROWS.map((row) => (
         <SettingsSliderRow
           key={row.key}

@@ -52,7 +52,7 @@ function RoutinesRoute() {
   const gt = useGT();
   const target = Route.useSearch();
   const [scope, setScope] = useState<SettingsScopeSearch>({});
-  const contentArea = workspaceAreaProps("routines", 1, gt("Routines"));
+  const contentArea = workspaceAreaProps("routines", 1, gt`Routines`);
   const keybindings = useAtomValue(primaryServerKeybindingsAtom);
   const environmentId = usePrimaryEnvironmentId();
   const panelRef = ROUTINES_PANEL_REF;
@@ -101,7 +101,7 @@ function RoutinesRoute() {
             reserveNativeControls={!panelState.isOpen}
             className="border-b border-border"
           >
-            <WorkspaceBreadcrumb ariaLabel={gt("Routines")}>
+            <WorkspaceBreadcrumb ariaLabel={gt`Routines`}>
               <WorkspaceBreadcrumbItem current className="truncate">
                 <h1 className="truncate">
                   <T>Routines</T>
@@ -158,6 +158,12 @@ function RoutinesRoute() {
               useRightPanelStore.getState().activateSurface(panelRef, surface.id)
             }
             onCloseSurface={closeSurface}
+            onCloseSelectedSurfaces={(surfaces) =>
+              useRightPanelStore.getState().closeSurfaces(
+                panelRef,
+                surfaces.map((surface) => surface.id),
+              )
+            }
             onCloseOtherSurfaces={(surface) =>
               useRightPanelStore.getState().closeOtherSurfaces(panelRef, surface.id)
             }
@@ -165,8 +171,8 @@ function RoutinesRoute() {
               useRightPanelStore.getState().closeSurfacesToRight(panelRef, surface.id)
             }
             onCloseAllSurfaces={() => useRightPanelStore.getState().closeAllSurfaces(panelRef)}
-            onMoveSurface={(surfaceId, toIndex) =>
-              useRightPanelStore.getState().moveSurface(panelRef, surfaceId, toIndex)
+            onMoveSurfaces={(surfaceIds, targetId) =>
+              useRightPanelStore.getState().moveSurfaces(panelRef, surfaceIds, targetId)
             }
             onCopyFilePath={() => undefined}
             onAddBrowser={() => undefined}

@@ -63,9 +63,7 @@ function EnvironmentMcpSignIns({ environment }: { readonly environment: Environm
           <SettingsRow
             key={entry.server}
             title={entry.server}
-            description={gt("{agent} MCP server, needs a sign-in", {
-              agent: PROVIDER_DISPLAY_NAMES[entry.driver as ProviderDriverKind] ?? entry.driver,
-            })}
+            description={gt`${{ agent: PROVIDER_DISPLAY_NAMES[entry.driver as ProviderDriverKind] ?? entry.driver }} MCP server, needs a sign-in`}
             control={
               <McpSignInAction
                 environmentId={environmentId}

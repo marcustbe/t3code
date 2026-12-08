@@ -37,7 +37,6 @@ const SIDEBAR_RESIZE_DEFAULT_MIN_WIDTH = 16 * 16;
 /** Remembered widths closer than this to the minimum don't snap (px). */
 const SIDEBAR_SNAP_MIN_CLEARANCE = 32;
 const SIDEBAR_COLLAPSE_DRAG_RATIO = 0.75;
-const SIDEBAR_TITLEBAR_CONTROL_SIZE = "max-sm:[--workspace-titlebar-control-size:--spacing(8)]";
 
 type SidebarContextProps = {
   state: ResponsiveSidebarState;
@@ -94,10 +93,12 @@ type SidebarInstanceContextProps = {
   side: "left" | "right";
 };
 
+type SidebarMobileContextProps = Pick<SidebarContextProps, "isMobile" | "setOpenMobile">;
+
 const SidebarContext = React.createContext<SidebarContextProps | null>(null);
-/** Only what never changes on a desktop toggle, so the thread list doesn't re-render when the sidebar opens or closes. */
-type SidebarMobileControls = Pick<SidebarContextProps, "isMobile" | "setOpenMobile">;
-const SidebarMobileControlsContext = React.createContext<SidebarMobileControls | null>(null);
+// Only what never changes on a desktop toggle, so the thread list doesn't re-render when the
+// sidebar opens or closes.
+const SidebarMobileControlsContext = React.createContext<SidebarMobileContextProps | null>(null);
 const SidebarInstanceContext = React.createContext<SidebarInstanceContextProps | null>(null);
 
 function useSidebar() {
@@ -114,6 +115,7 @@ function useSidebarMobileControls() {
   if (!context) {
     throw new Error("useSidebarMobileControls must be used within a SidebarProvider.");
   }
+
   return context;
 }
 
@@ -250,17 +252,16 @@ function SidebarProvider({
     toggleSidebar: store.toggle,
     onCollapse: store.onCollapse,
   };
-  const mobileControls: SidebarMobileControls = { isMobile, setOpenMobile: store.setOpenMobile };
+  const mobileControls: SidebarMobileContextProps = {
+    isMobile,
+    setOpenMobile: store.setOpenMobile,
+  };
 
   return (
-    <SidebarMobileControlsContext value={mobileControls}>
-      <SidebarContext value={contextValue}>
+    <SidebarContext value={contextValue}>
+      <SidebarMobileControlsContext value={mobileControls}>
         <div
-          className={cn(
-            "group/sidebar-wrapper flex min-h-svh w-full",
-            SIDEBAR_TITLEBAR_CONTROL_SIZE,
-            className,
-          )}
+          className={cn("group/sidebar-wrapper flex min-h-svh w-full", className)}
           data-sidebar-state={state}
           data-slot="sidebar-wrapper"
           style={
@@ -276,8 +277,8 @@ function SidebarProvider({
         >
           {children}
         </div>
-      </SidebarContext>
-    </SidebarMobileControlsContext>
+      </SidebarMobileControlsContext>
+    </SidebarContext>
   );
 }
 
@@ -380,7 +381,7 @@ function Sidebar({
             }
           >
             <SheetHeader className="sr-only">
-              <SheetTitle>{props["aria-label"] ?? gt("Sidebar")}</SheetTitle>
+              <SheetTitle>{props["aria-label"] ?? gt`Sidebar`}</SheetTitle>
               <SheetDescription>
                 <T>Displays the mobile sidebar.</T>
               </SheetDescription>
@@ -388,7 +389,6 @@ function Sidebar({
             <div
               className={cn(
                 "flex h-full w-full flex-col pb-safe pt-safe",
-                SIDEBAR_TITLEBAR_CONTROL_SIZE,
                 side === "left" ? "pl-safe" : "pr-safe",
               )}
               {...props}
@@ -573,7 +573,7 @@ function SidebarRestoreHandle({ options }: { options: SidebarResolvedResizableOp
       onPointerLeave={() => setNear(false)}
     >
       <button
-        aria-label={gt("Show sidebar")}
+        aria-label={gt`Show sidebar`}
         className={cn(
           "absolute inset-0 cursor-e-resize before:absolute before:inset-y-0 before:left-0 before:w-1/2 before:rounded-md before:bg-sidebar-border",
           !near && "opacity-0",
@@ -616,8 +616,8 @@ function SidebarRail({
   const suppressClickRef = React.useRef(false);
   const resolvedResizable = sidebarInstance?.resizable ?? null;
   const canResize = resolvedResizable !== null && open;
-  const railLabel = canResize ? gt("Resize Sidebar") : gt("Toggle Sidebar");
-  const railTitle = canResize ? gt("Drag to resize sidebar") : gt("Toggle Sidebar");
+  const railLabel = canResize ? gt`Resize Sidebar` : gt`Toggle Sidebar`;
+  const railTitle = canResize ? gt`Drag to resize sidebar` : gt`Toggle Sidebar`;
   const resize = useResizeDrag<HTMLButtonElement>((event) => {
     const options = resolvedResizable;
     if (!options || !open) return null;

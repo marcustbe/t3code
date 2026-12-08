@@ -68,7 +68,7 @@ export function useForkChat(input: {
       },
     });
     if (fork._tag === "Failure") {
-      reportFailure(fork, gt("Could not fork the chat."));
+      reportFailure(fork, gt`Could not fork the chat.`);
       return null;
     }
     // Drops the empty fork a failed start leaves behind; one that got its message stays.
@@ -78,7 +78,7 @@ export function useForkChat(input: {
         input: { threadId: targetThreadId, onlyIfUnused: true },
       });
     if (!(await waitForThreadShell(targetRef))) {
-      input.onError(gt("The fork was created, but it did not reach this client."));
+      input.onError(gt`The fork was created, but it did not reach this client.`);
       discard();
       return null;
     }
@@ -88,7 +88,7 @@ export function useForkChat(input: {
         message = await messagePromise;
       } catch (error) {
         input.onError(
-          error instanceof Error ? error.message : gt("Could not upload the attachments."),
+          error instanceof Error ? error.message : gt`Could not upload the attachments.`,
         );
         discard();
         return null;
@@ -112,7 +112,7 @@ export function useForkChat(input: {
       },
     });
     if (turn._tag === "Failure") {
-      reportFailure(turn, gt("Could not send the message to the fork."));
+      reportFailure(turn, gt`Could not send the message to the fork.`);
       discard();
       return null;
     }

@@ -71,12 +71,8 @@ export function useMessageEditAttachments(input: {
       if (!result.ok) {
         setError(
           result.reason === "unreadable"
-            ? m(msg("''{name}'' could not be read as an image.", { name: file.name }))
-            : m(
-                msg("''{name}'' is too large to attach, even after compression.", {
-                  name: file.name,
-                }),
-              ),
+            ? m(msg`'${{ name: file.name }}' could not be read as an image.`)
+            : m(msg`'${{ name: file.name }}' is too large to attach, even after compression.`),
         );
         continue;
       }

@@ -27,9 +27,9 @@ export function useCopyThreadMarkdown() {
   });
   const { copyToClipboard } = useCopyToClipboard<void>({
     onCopy: () => {
-      toastManager.add({ type: "success", title: gt("Chat copied as Markdown") });
+      toastManager.add({ type: "success", title: gt`Chat copied as Markdown` });
     },
-    onError: (error) => failureToast(gt("Failed to copy chat"), error),
+    onError: (error) => failureToast(gt`Failed to copy chat`, error),
   });
 
   return async (threadRef: ScopedThreadRef) => {
@@ -38,7 +38,7 @@ export function useCopyThreadMarkdown() {
       input: { threadId: threadRef.threadId },
     });
     if (result._tag !== "Success") {
-      failureToast(gt("Failed to copy chat"), squashAtomCommandFailure(result));
+      failureToast(gt`Failed to copy chat`, squashAtomCommandFailure(result));
       return;
     }
     const entries = deriveTimelineEntriesFromVisibleTurnItems({

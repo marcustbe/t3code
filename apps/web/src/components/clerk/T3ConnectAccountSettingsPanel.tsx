@@ -149,7 +149,7 @@ export default function T3ConnectAccountSettingsPanel() {
           <ClerkUserProfileRow icon={<UserRoundIcon className="size-4" />}>
             <div className="flex items-center gap-4">
               <p className="min-w-0 flex-1 text-sm leading-4.5 text-muted-foreground">
-                {gt("Sign in to reach your environments from anywhere.")}
+                {gt`Sign in to reach your environments from anywhere.`}
               </p>
               <Button size="sm" onClick={openAuthPrompt}>
                 <T>Sign in</T>

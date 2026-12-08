@@ -41,7 +41,7 @@ export function YourCallsBox({
   return (
     <div className="chat-content-lane">
       <section
-        aria-label={gt("Waiting on you")}
+        aria-label={gt`Waiting on you`}
         data-your-calls="true"
         className="flex flex-col gap-1.5 rounded-2xl border border-foreground/8 px-4 py-3 text-chat leading-relaxed text-foreground"
       >
@@ -61,8 +61,8 @@ export function YourCallsBox({
                 <Button
                   size="icon-xs"
                   variant="ghost-muted"
-                  aria-label={gt("Dismiss: {question}", { question: call.question })}
-                  title={gt("Dismiss")}
+                  aria-label={gt`Dismiss: ${{ question: call.question }}`}
+                  title={gt`Dismiss`}
                   onClick={() => dismiss(call.id)}
                 >
                   <XIcon />
@@ -70,8 +70,8 @@ export function YourCallsBox({
                 <Button
                   size="icon-xs"
                   variant="ghost-muted"
-                  aria-label={gt("Cite in message: {question}", { question: call.question })}
-                  title={gt("Cite in message")}
+                  aria-label={gt`Cite in message: ${{ question: call.question }}`}
+                  title={gt`Cite in message`}
                   onPointerDown={(event) => event.preventDefault()}
                   onClick={(event) => {
                     const text = event.currentTarget

@@ -113,6 +113,7 @@ export const STATIC_KEYBINDING_COMMANDS = [
   "composer.sendSideChat",
   "composer.sendBackground",
   "composer.sendAndNewThread",
+  "composer.sendAndNextThread",
   "composer.dictation",
   "composer.host",
   "composer.cycleHost",

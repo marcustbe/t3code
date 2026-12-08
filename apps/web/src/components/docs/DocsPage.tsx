@@ -31,10 +31,10 @@ export function DocsPage() {
     <DocsLayout
       environmentId={environmentId}
       currentDocId={null}
-      areaLabel={gt("Docs")}
+      areaLabel={gt`Docs`}
       header={
         <>
-          <WorkspaceBreadcrumb ariaLabel={gt("Docs")}>
+          <WorkspaceBreadcrumb ariaLabel={gt`Docs`}>
             <WorkspaceBreadcrumbItem current className="truncate">
               <h1 className="truncate">
                 <T>Docs</T>
@@ -114,7 +114,7 @@ function DocRow(props: {
       <div className="absolute end-1.5 flex items-center">
         <Menu>
           <MenuTrigger
-            render={<Button size="icon-xs" variant="ghost-meta" aria-label={gt("Doc actions")} />}
+            render={<Button size="icon-xs" variant="ghost-meta" aria-label={gt`Doc actions`} />}
           >
             <EllipsisIcon />
           </MenuTrigger>

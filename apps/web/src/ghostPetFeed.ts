@@ -7,7 +7,10 @@ import * as DateTime from "effect/DateTime";
 import * as Option from "effect/Option";
 import type { AtomRegistry } from "effect/reactivity";
 
-import { hasUnseenCompletion, resolveSidebarRowStatus } from "./components/Sidebar.logic";
+import {
+  hasUnseenCompletion,
+  resolveThreadListRowStatus,
+} from "@t3tools/client-runtime/state/thread-status";
 import {
   getClientSettings,
   subscribeClientSettings,
@@ -39,7 +42,7 @@ function collectChats(registry: AtomRegistry.AtomRegistry): GhostPetChat[] {
         continue;
       }
       const thread = presentThreadShell(environmentId, raw, requests.get(raw.id) ?? null);
-      const status = resolveSidebarRowStatus(thread);
+      const status = resolveThreadListRowStatus(thread);
       const state: GhostPetChat["state"] | null =
         status === "approval" || status === "input" || status === "request"
           ? "needs"

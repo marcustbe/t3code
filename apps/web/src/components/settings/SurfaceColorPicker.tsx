@@ -100,7 +100,7 @@ export function SurfaceColorPicker({
             <span className="font-mono text-sm text-muted-foreground">#</span>
             <input
               ref={hexInputRef}
-              aria-label={gt("{label} hex value", { label: ariaLabel })}
+              aria-label={gt`${{ label: ariaLabel }} hex value`}
               autoComplete="off"
               className="h-full min-w-0 flex-1 bg-transparent font-mono text-sm text-foreground uppercase outline-none"
               maxLength={7}
@@ -124,7 +124,7 @@ export function SurfaceColorPicker({
             value={hsv}
           />
           <ColorHueSlider
-            label={gt("{label} hue", { label: ariaLabel })}
+            label={gt`${{ label: ariaLabel }} hue`}
             onChange={(h) => commitHsv({ ...hsv, h })}
             onInteractionEnd={flush}
             value={hsv.h}

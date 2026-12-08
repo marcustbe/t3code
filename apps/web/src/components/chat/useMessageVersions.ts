@@ -163,9 +163,7 @@ export function useMessageVersions(input: MessageVersionsInput) {
     if (!added.ok) {
       setThreadError(
         thread.id,
-        added.error instanceof Error
-          ? added.error.message
-          : gt("Failed to send the edited message."),
+        added.error instanceof Error ? added.error.message : gt`Failed to send the edited message.`,
       );
       return false;
     }
@@ -194,11 +192,11 @@ export function useMessageVersions(input: MessageVersionsInput) {
         },
       });
       if (forkResult._tag === "Failure") {
-        reportFailure(thread.id, forkResult, gt("Failed to edit this message."));
+        reportFailure(thread.id, forkResult, gt`Failed to edit this message.`);
         return fail();
       }
       if (!(await waitForThreadShell(scopeThreadRef(environmentId, targetThreadId)))) {
-        setThreadError(thread.id, gt("The edited version was created but did not reach this app."));
+        setThreadError(thread.id, gt`The edited version was created but did not reach this app.`);
         return fail();
       }
     }
@@ -237,7 +235,7 @@ export function useMessageVersions(input: MessageVersionsInput) {
       },
     });
     if (startResult._tag === "Failure") {
-      reportFailure(thread.id, startResult, gt("Failed to send the edited message."));
+      reportFailure(thread.id, startResult, gt`Failed to send the edited message.`);
       return fail();
     }
 
@@ -275,9 +273,9 @@ export function useMessageVersions(input: MessageVersionsInput) {
     if (!(await waitForThreadShell(scopeThreadRef(environmentId, targetThreadId)))) {
       store.setThreadsHidden({ show: [keyFor(targetThreadId), keyFor(target.threadId)] });
       if (unarchived._tag === "Failure") {
-        reportFailure(thread.id, unarchived, gt("That version is no longer available."));
+        reportFailure(thread.id, unarchived, gt`That version is no longer available.`);
       } else {
-        setThreadError(thread.id, gt("That version is no longer available."));
+        setThreadError(thread.id, gt`That version is no longer available.`);
       }
       return;
     }

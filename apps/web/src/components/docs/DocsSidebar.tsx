@@ -103,7 +103,7 @@ export function DocsSidebar(props: {
   };
 
   return (
-    <nav aria-label={gt("Docs")} data-docs-sidebar="" className="flex flex-col gap-px text-sm">
+    <nav aria-label={gt`Docs`} data-docs-sidebar="" className="flex flex-col gap-px text-sm">
       {sources.map((source) => (
         <SourceSection
           key={source.id}
@@ -129,8 +129,8 @@ export function DocsSidebar(props: {
         <input
           autoFocus
           className="mt-1 h-7 w-full rounded-lg border border-input bg-transparent px-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70"
-          placeholder={gt("Folder path on this machine")}
-          aria-label={gt("Folder path")}
+          placeholder={gt`Folder path on this machine`}
+          aria-label={gt`Folder path`}
           onKeyDown={(event) => {
             if (event.key === "Escape") setTypingPath(false);
             if (event.key !== "Enter") return;
@@ -199,7 +199,7 @@ function SourceSection(props: {
             ) : null}
           </>
         }
-        menuLabel={gt("Folder actions")}
+        menuLabel={gt`Folder actions`}
       />
       {props.open ? (
         <SourceChildren {...props} onNewNote={(folder) => void newNote(folder)} />
@@ -283,7 +283,7 @@ function TreeNodes(props: {
                 </MenuItem>
               </>
             }
-            menuLabel={gt("Folder actions")}
+            menuLabel={gt`Folder actions`}
           />
           {open ? <TreeNodes {...props} nodes={node.children} depth={props.depth + 1} /> : null}
         </div>
@@ -375,7 +375,7 @@ function NoteRow(props: {
         >
           <span className="truncate">{props.doc.title}</span>
         </button>
-        <RowMenu label={gt("Doc actions")}>
+        <RowMenu label={gt`Doc actions`}>
           <MenuItem onClick={props.onOpen}>
             <T>Open</T>
           </MenuItem>

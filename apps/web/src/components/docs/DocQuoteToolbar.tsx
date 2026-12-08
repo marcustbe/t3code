@@ -86,9 +86,9 @@ export function DocQuoteToolbar({
         if (!quoteThreadRef) {
           toastManager.add({
             type: "success",
-            title: gt("Quoted in your last chat"),
+            title: gt`Quoted in your last chat`,
             actionProps: {
-              children: gt("Open chat"),
+              children: gt`Open chat`,
               onClick: () =>
                 void navigate({
                   to: "/$environmentId/$threadId",

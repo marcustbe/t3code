@@ -18,7 +18,7 @@ export function PlanChecklist({ todoList }: { readonly todoList: LatestTodoListS
   return (
     <div className="chat-content-lane">
       <ul
-        aria-label={gt("Plan", { $context: "noun, the agent task list" })}
+        aria-label={gt({ context: "noun, the agent task list" })`Plan`}
         data-plan-checklist="true"
         className="flex flex-col gap-1.5 rounded-2xl border border-foreground/8 px-4 py-3 text-chat leading-relaxed text-foreground"
       >

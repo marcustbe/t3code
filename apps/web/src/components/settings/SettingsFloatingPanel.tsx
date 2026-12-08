@@ -56,7 +56,7 @@ export function SettingsFloatingPanel({
             ref={popupRef}
             initialFocus={popupRef}
             finalFocus={false}
-            aria-label={label ?? gt("Settings")}
+            aria-label={label ?? gt`Settings`}
             data-slot="dialog-popup"
             data-app-modal=""
             data-settings-floating-panel=""
@@ -77,14 +77,14 @@ export function SettingsFloatingPanelClose({ label }: { label?: string } = {}) {
       <TooltipTrigger
         render={
           <DialogPrimitive.Close
-            aria-label={label ?? gt("Close settings")}
+            aria-label={label ?? gt`Close settings`}
             render={<Button size="icon-sm" variant="ghost" />}
           />
         }
       >
         <XIcon />
       </TooltipTrigger>
-      <TooltipPopup side="bottom">{gt("Close (Esc)")}</TooltipPopup>
+      <TooltipPopup side="bottom">{gt`Close (Esc)`}</TooltipPopup>
     </Tooltip>
   );
 }

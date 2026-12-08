@@ -72,7 +72,7 @@ export function PreviewExtensionsMenu(props: { readonly onChanged: () => void })
                 <span className="min-w-0 max-w-56 truncate">{extension.name}</span>
                 <span className="text-xs text-muted-foreground">
                   {extension.error
-                    ? gt("Missing", { $context: "extension files not found" })
+                    ? gt({ context: "extension files not found" })`Missing`
                     : extension.version}
                 </span>
               </MenuSubTrigger>
@@ -83,7 +83,7 @@ export function PreviewExtensionsMenu(props: { readonly onChanged: () => void })
                 <MenuItem
                   variant="destructive"
                   onClick={() =>
-                    run(gt("Couldn't remove the extension"), () => bridge.remove(extension.path))
+                    run(gt`Couldn't remove the extension`, () => bridge.remove(extension.path))
                   }
                 >
                   <T>Remove</T>
@@ -93,7 +93,7 @@ export function PreviewExtensionsMenu(props: { readonly onChanged: () => void })
           ))
         )}
         <MenuSeparator />
-        <MenuItem onClick={() => run(gt("Couldn't add the extension"), () => bridge.addUnpacked())}>
+        <MenuItem onClick={() => run(gt`Couldn't add the extension`, () => bridge.addUnpacked())}>
           <T>Add unpacked extension…</T>
         </MenuItem>
         <MenuSub onOpenChange={(open) => open && refreshChrome()}>
@@ -115,7 +115,7 @@ export function PreviewExtensionsMenu(props: { readonly onChanged: () => void })
                   key={candidate.path}
                   disabled={importedChromeIds.has(candidate.chromeId)}
                   onClick={() =>
-                    run(gt("Couldn't import the extension"), () =>
+                    run(gt`Couldn't import the extension`, () =>
                       bridge.importFromChrome(candidate.path),
                     )
                   }

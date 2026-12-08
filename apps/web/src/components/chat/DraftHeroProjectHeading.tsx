@@ -22,8 +22,8 @@ export function DraftHeroProjectHeading({
   // One sentence for translators; the layout places the project picker at the placeholder.
   // The flex gap stands in for the space before it; the suffix keeps its own leading space.
   const sentence = connector
-    ? gt("What should we build in {project}?", { project: PROJECT_SLOT })
-    : gt("What should we build {project}?", { project: PROJECT_SLOT });
+    ? gt`What should we build in ${{ project: PROJECT_SLOT }}?`
+    : gt`What should we build ${{ project: PROJECT_SLOT }}?`;
   const [before = "", after = ""] = sentence.split(PROJECT_SLOT);
   const buildIn = before.trim();
   const buildInSuffix = after.trimEnd();
@@ -88,7 +88,7 @@ export function DraftHeroProjectHeading({
       <h1 className="flex w-full flex-col items-center justify-center gap-2 text-center font-normal text-xl text-foreground tracking-hero group-data-[fit=large]/draft-hero:flex-row group-data-[fit=large]/draft-hero:items-baseline group-data-[fit=large]/draft-hero:gap-1.5 group-data-[fit=large]/draft-hero:text-hero group-data-[fit=small]/draft-hero:flex-row group-data-[fit=small]/draft-hero:items-baseline group-data-[fit=small]/draft-hero:gap-1.5 group-data-[fit=small]/draft-hero:text-2xl group-data-[fit=stack]/draft-hero:sm:text-2xl">
         <span className="max-w-full text-foreground group-data-[fit=large]/draft-hero:shrink-0 group-data-[fit=small]/draft-hero:shrink-0 [@media(max-height:28rem)]:sr-only">
           <span className="group-data-[fit=large]/draft-hero:hidden group-data-[fit=small]/draft-hero:hidden">
-            {gt("What should we build?")}
+            {gt`What should we build?`}
           </span>
           <span className="hidden group-data-[fit=large]/draft-hero:inline group-data-[fit=small]/draft-hero:inline">
             {buildIn}

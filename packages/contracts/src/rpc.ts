@@ -190,6 +190,7 @@ import {
   ProviderMcpSignInCompleteInput,
   ProviderMcpSignInCompleteResult,
   ProviderMcpSignInError,
+  ProviderMcpSignInListResult,
   ProviderMcpSignInStartInput,
   ProviderMcpSignInStartResult,
   ProviderUploadFeedbackError,
@@ -385,6 +386,7 @@ import {
   ServerProviderUpdatedPayload,
   ProviderRuntimeModeLimitsInput,
   ProviderRuntimeModeLimitsResult,
+  ServerListSkillsResult,
   ServerSelfUpdateError,
   ServerNpmRelease,
   ServerNpmReleaseError,
@@ -545,6 +547,7 @@ export const WS_METHODS = {
   providerUploadFeedback: "provider.uploadFeedback",
   providerMcpSignInStart: "provider.mcpSignIn.start",
   providerMcpSignInComplete: "provider.mcpSignIn.complete",
+  providerMcpSignInList: "provider.mcpSignIn.list",
   providerAuthStart: "provider.auth.start",
   providerConsumeResetCredit: "provider.consumeResetCredit",
   providerAuthComplete: "provider.auth.complete",
@@ -612,6 +615,7 @@ export const WS_METHODS = {
   serverGetNpmRelease: "server.getNpmRelease",
   serverRefreshProviders: "server.refreshProviders",
   serverGetProviderRuntimeModeLimits: "server.getProviderRuntimeModeLimits",
+  serverListSkills: "server.listSkills",
   serverUpdateProvider: "server.updateProvider",
   serverUpdateServer: "server.updateServer",
   serverUpdateServerWithProgress: "server.updateServerWithProgress",
@@ -842,6 +846,12 @@ export const WsServerRefreshProvidersRpc = Rpc.make(WS_METHODS.serverRefreshProv
   }),
   success: ServerProviderUpdatedPayload,
   error: Schema.Union([EnvironmentAuthorizationError, ProviderSetupError]),
+});
+
+const WsServerListSkillsRpc = Rpc.make(WS_METHODS.serverListSkills, {
+  payload: Schema.Struct({}),
+  success: ServerListSkillsResult,
+  error: EnvironmentAuthorizationError,
 });
 
 const WsServerGetProviderRuntimeModeLimitsRpc = Rpc.make(
@@ -1869,6 +1879,12 @@ const WsProviderMcpSignInCompleteRpc = Rpc.make(WS_METHODS.providerMcpSignInComp
   error: Schema.Union([ProviderMcpSignInError, EnvironmentAuthorizationError]),
 });
 
+const WsProviderMcpSignInListRpc = Rpc.make(WS_METHODS.providerMcpSignInList, {
+  payload: Schema.Struct({}),
+  success: ProviderMcpSignInListResult,
+  error: EnvironmentAuthorizationError,
+});
+
 const WsSubscribeVcsBranchRpc = Rpc.make(WS_METHODS.subscribeVcsBranch, {
   payload: VcsStatusInput,
   success: VcsBranchStatus,
@@ -2663,6 +2679,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsServerDeleteAcpRegistrySessionRpc,
   WsServerListAcpRegistryProvidersRpc,
   WsServerGetProviderRuntimeModeLimitsRpc,
+  WsServerListSkillsRpc,
   WsServerSetAcpRegistryProviderRpc,
   WsServerDisableAcpRegistryProviderRpc,
   WsServerLogoutAcpRegistryRpc,
@@ -2792,6 +2809,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsProviderUploadFeedbackRpc,
   WsProviderMcpSignInStartRpc,
   WsProviderMcpSignInCompleteRpc,
+  WsProviderMcpSignInListRpc,
   WsSubscribeVcsStatusRpc,
   WsSubscribeVcsBranchRpc,
   WsVcsRefreshBranchRpc,

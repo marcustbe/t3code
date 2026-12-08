@@ -4,7 +4,8 @@ const ICON_SIZES = [12, 13, 14, 16] as const;
 // to 4 on 2026-11-28.
 const ICON_STROKE = 4 / 3.456;
 const SEPARATOR_BASE = 2 / 3;
-const MINIMAP_STRIP_HEIGHT = 2;
+// 1.5px (5 screen px at his 3.456); 2px read too thick.
+const MINIMAP_STRIP_HEIGHT = 1.5;
 
 /**
  * An icon is sharp when its 24-unit grid lands on whole screen pixels (24, 48, 72… device px).

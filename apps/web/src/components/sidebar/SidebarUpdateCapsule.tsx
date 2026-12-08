@@ -8,6 +8,7 @@ import { environmentIdsKey } from "~/state/environmentAtomList";
 import { environmentUpdateStatesAtom } from "~/state/server";
 import { useServerUpdate } from "../ServerUpdateAction";
 import { Button } from "../ui/button";
+import { Spinner } from "../ui/spinner";
 import { Popover, PopoverPopup, PopoverTrigger } from "../ui/popover";
 import {
   describeUpdateCapsule,
@@ -179,7 +180,15 @@ export function SidebarUpdateCapsule({
               "rounded-full text-xs font-medium tabular-nums ring-1 ring-current/22 ring-inset",
           )}
         >
-          {restartSeconds !== null ? m(msg("{seconds}s", { seconds: restartSeconds })) : icon}
+          {restartSeconds !== null ? (
+            m(msg("{seconds}s", { seconds: restartSeconds }))
+          ) : hasActiveMachine && local?.status !== "downloading" ? (
+            // Servers or providers still updating: a spinner, so the capsule reads as working.
+            // This app's own download keeps its progress ring (`icon`).
+            <Spinner size="sm" />
+          ) : (
+            icon
+          )}
         </span>
       </div>
       <PopoverPopup side="top" align="end" padding="compact" width="sm">

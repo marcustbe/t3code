@@ -25,6 +25,7 @@ import {
   paceRemainingPercent,
   usesChatGptSharing,
   resolveNewThreadModelSelection,
+  sessionUsageWindow,
 } from "./usageLimits.ts";
 import { collectLimitNotices } from "./usageLimitsCopy.ts";
 
@@ -206,6 +207,37 @@ describe("new thread model fallback", () => {
       ).toEqual(usesFallback ? fallback : defaultSelection);
     },
   );
+});
+
+describe("sessionUsageWindow", () => {
+  const window = (id: string, modelIds?: string[]) => ({
+    id,
+    kind: "session" as const,
+    label: id,
+    usedPercent: 10,
+    ...(modelIds ? { modelIds } : {}),
+  });
+  const weekly = { id: "weekly", kind: "weekly" as const, label: "Weekly", usedPercent: 50 };
+
+  it("picks the session window of the active model's group", () => {
+    const windows = [
+      weekly,
+      window("gemini-5h", ["gemini-4-neon"]),
+      window("3p-5h", ["claude-opus-5-5"]),
+    ];
+    expect(sessionUsageWindow(windows, "claude-opus-5-5")?.id).toBe("3p-5h");
+    expect(sessionUsageWindow(windows, "gemini-4-neon")?.id).toBe("gemini-5h");
+  });
+
+  it("keeps the provider-wide session window for other providers and unknown models", () => {
+    expect(sessionUsageWindow([weekly, window("five_hour")], "claude-sonnet")?.id).toBe(
+      "five_hour",
+    );
+    expect(sessionUsageWindow([window("gemini-5h", ["gemini-4-neon"])], null)?.id).toBe(
+      "gemini-5h",
+    );
+    expect(sessionUsageWindow([weekly], "x")).toBeNull();
+  });
 });
 
 describe("pace", () => {

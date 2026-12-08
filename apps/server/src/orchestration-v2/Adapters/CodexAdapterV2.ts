@@ -137,6 +137,7 @@ import { codexAppServerArgs, resolveCodexLaunchArgs } from "../../provider/codex
 import { mergeProviderInstanceEnvironment } from "@t3tools/provider-core/server/instanceEnvironment";
 import * as McpProviderSession from "@t3tools/provider-core/server/mcpSession";
 import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
+import * as McpSignInsNeeded from "../../mcpApps/McpSignInsNeeded.ts";
 import {
   MCP_APP_EXTENSION_ID,
   MCP_APP_MIME_TYPE,
@@ -2126,6 +2127,7 @@ export const makeCodexAdapterV2 = Effect.fn("makeCodexAdapterV2")(function* (
   adapterOptions: CodexAdapterV2Options,
 ) {
   const mcpSessions = yield* McpProviderSessions.McpProviderSessions;
+  const mcpSignInsNeeded = yield* Effect.serviceOption(McpSignInsNeeded.McpSignInsNeeded);
   // The elicitation handler shows T3 Code's own requests and passes on the person's answer to each.
   yield* mcpSessions.showsApprovalRequests(adapterOptions.instanceId);
   const readMcpSession = (threadId: ThreadId | null) =>
@@ -2705,6 +2707,16 @@ export const makeCodexAdapterV2 = Effect.fn("makeCodexAdapterV2")(function* (
             if (failures === undefined) return;
             mcpStartupFailures.delete(nativeThreadId);
             for (const [name, failure] of failures) {
+              // Settings lists servers that need a sign-in; a notice in every chat was noise.
+              if (failure.signIn && Option.isSome(mcpSignInsNeeded)) {
+                yield* mcpSignInsNeeded.value.report({
+                  driver: CODEX_PROVIDER,
+                  server: name,
+                  threadId: context.projectionThreadId,
+                  providerThreadId: context.providerThread.id,
+                });
+                continue;
+              }
               const nativeItemId = `mcp-startup-failed:${context.providerTurnId}:${name}`;
               const { ordinal, startedAt } = yield* resolveItemPosition(context, nativeItemId);
               yield* emitProviderEvent({
@@ -5485,6 +5497,9 @@ export const makeCodexAdapterV2 = Effect.fn("makeCodexAdapterV2")(function* (
             } else {
               failures.delete(payload.name);
               if (failures.size === 0) mcpStartupFailures.delete(payload.threadId);
+              if (payload.status !== "starting" && Option.isSome(mcpSignInsNeeded)) {
+                yield* mcpSignInsNeeded.value.resolve(payload.name);
+              }
               return;
             }
             const context = yield* findActiveTurnByNativeThreadId(payload.threadId);

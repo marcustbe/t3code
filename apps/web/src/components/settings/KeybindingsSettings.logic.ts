@@ -552,6 +552,9 @@ export function commandLabel(command: KeybindingCommand, resolve: MessageResolve
   if (raw.startsWith("thread.jump.")) {
     return resolve(msg("Thread: Jump: {n}", { n: raw.slice("thread.jump.".length) }));
   }
+  if (raw.startsWith("chat.newInProject.")) {
+    return resolve(msg("Chat: New in Project {n}", { n: raw.slice("chat.newInProject.".length) }));
+  }
   if (raw.startsWith("modelPicker.jump.")) {
     return resolve(msg("Model Picker: Jump: {n}", { n: raw.slice("modelPicker.jump.".length) }));
   }

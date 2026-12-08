@@ -11,6 +11,7 @@ import * as CursorAgentSdkProcessRunner from "@t3tools/provider-cursor/server/Cu
 import * as CursorSdk from "@t3tools/provider-cursor/server/CursorSdk";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
 import * as OwnChanges from "../checkpointing/OwnChanges.ts";
+import * as McpSignInsNeeded from "../mcpApps/McpSignInsNeeded.ts";
 import * as ProviderContinuationRequests from "@t3tools/provider-core/server/ProviderContinuationRequests";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 
@@ -76,4 +77,6 @@ export const layer = Layer.mergeAll(
   ProviderContinuationRequests.layer,
   // Same reference as the checkpoint service's, so adapters and capture share one journal.
   OwnChanges.layer,
+  // Same reference as the sign-in service's, so Settings lists what adapters report.
+  McpSignInsNeeded.layer,
 );

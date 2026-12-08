@@ -69,6 +69,21 @@ export const ProviderMcpSignInCompleteResult = Schema.Struct({
 });
 export type ProviderMcpSignInCompleteResult = typeof ProviderMcpSignInCompleteResult.Type;
 
+/** An agent's MCP server that reported it needs a sign-in, and the thread whose session can do it. */
+export const ProviderMcpSignInNeeded = Schema.Struct({
+  ...ProviderMcpSignInStartInput.fields,
+  /** The agent driver that reported it, such as `claudeAgent`. */
+  driver: TrimmedNonEmptyString,
+  /** The environment's time of the latest report. */
+  reportedAt: IsoDateTime,
+});
+export type ProviderMcpSignInNeeded = typeof ProviderMcpSignInNeeded.Type;
+
+export const ProviderMcpSignInListResult = Schema.Struct({
+  servers: Schema.Array(ProviderMcpSignInNeeded),
+});
+export type ProviderMcpSignInListResult = typeof ProviderMcpSignInListResult.Type;
+
 /** Safe to show: never carries the callback URL, codes or tokens. */
 export class ProviderMcpSignInError extends Schema.TaggedError<ProviderMcpSignInError>()(
   "ProviderMcpSignInError",

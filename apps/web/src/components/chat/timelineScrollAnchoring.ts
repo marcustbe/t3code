@@ -149,3 +149,8 @@ export function rememberTimelinePosition(
     if (oldest !== undefined) rememberedTimelinePositions.delete(oldest);
   }
 }
+
+/** How far the list runs up under the chat header, by its negative top margin. */
+export function timelineHeaderOverlap(scrollNode: HTMLElement): number {
+  return Math.max(0, -parseFloat(getComputedStyle(scrollNode).marginTop) || 0);
+}

@@ -39,7 +39,6 @@ const EMPTY_RESPONDING_REQUEST_IDS: TimelineRowSharedState["respondingRequestIds
 
 const NOOP_OPEN_ATTACHMENT = (_attachment: ChatFileAttachment) => {};
 
-import { resolveChatListAnchoredEndSpace } from "@t3tools/shared/chatList";
 import { observeVisibleAnimation } from "../../lib/visibleAnimation";
 import {
   memo,
@@ -78,6 +77,7 @@ import {
   type RememberedTimelinePosition,
   rememberTimelinePosition,
   resolveDisclosureRevealScrollDelta,
+  timelineHeaderOverlap,
 } from "./timelineScrollAnchoring";
 import { AssistantSelectionToolbar } from "./AssistantSelectionToolbar";
 import type { AssistantCitationSourceAnchor } from "~/lib/assistantTextSelection";
@@ -222,10 +222,6 @@ const TIMELINE_MAINTAIN_SCROLL_AT_END = {
 } as const satisfies MaintainScrollAtEndOptions;
 const EMPTY_RUN_IDS: ReadonlySet<RunId> = new Set();
 const EMPTY_TIMELINE_ENTRIES: ReadonlyArray<TimelineEntry> = [];
-const TIMELINE_MAINTAIN_SCROLL_AT_END_SMOOTH = {
-  ...TIMELINE_MAINTAIN_SCROLL_AT_END,
-  animated: true,
-} as const satisfies MaintainScrollAtEndOptions;
 
 const CITED_HISTORY_LOADING: CitedHistory = { _tag: "loading" };
 
@@ -251,7 +247,6 @@ interface MessagesTimelineProps {
   onReplyToResponse?: TimelineRowSharedState["onReplyToResponse"];
   isWorking: boolean;
   /** The thread is catching up from a cached copy, whose working state may be stale. */
-  syncing?: boolean;
   runlessWorkActive?: boolean;
   activeTurnStartedAt?: string | null;
   /** Replaces "Thinking" while the active run's provider has not started a turn. */
@@ -333,12 +328,14 @@ interface MessagesTimelineProps {
   skills?: ReadonlyArray<ServerProviderSkill>;
   runs: ReadonlyArray<HandoffTimelineRun>;
   anchorMessageId: MessageId | null;
-  onAnchorReady: (messageId: MessageId, anchorIndex: number) => void;
+  onAnchorReady: (messageId: MessageId, anchorIndex: number, viewOffset: number) => void;
   onAnchorSizeChanged: (messageId: MessageId, size: number) => void;
   contentInsetEndAdjustment: number;
   onIsAtEndChange: (isAtEnd: boolean) => void;
   /** Disable while reading history to prevent LegendList re-pinning near the bottom. */
   liveFollowEnabled: boolean;
+  /** An idle thread opening at its end shows the start of a last reply too long to see whole. */
+  opensAtReplyStart?: boolean;
   /** Receives the list's viewport when it mounts; the returned cleanup runs when it goes away. */
   onViewportAttach?: (viewport: TimelineViewport) => () => void;
   /** The footer's content grew, such as a new queued turn or status line. */
@@ -376,7 +373,6 @@ const ConversationTimeline = memo(function ConversationTimeline({
   onCiteAssistantText,
   onReplyToResponse,
   isWorking,
-  syncing = false,
   runlessWorkActive = false,
   activeTurnStartedAt = null,
   providerStartingLabel = null,
@@ -441,6 +437,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
   contentInsetEndAdjustment: composerInsetEnd,
   onIsAtEndChange,
   liveFollowEnabled,
+  opensAtReplyStart = false,
   onViewportAttach,
   onFooterGrow,
   hideEmptyPlaceholder = false,
@@ -468,13 +465,15 @@ const ConversationTimeline = memo(function ConversationTimeline({
     () => listState.rememberedPosition?.disclosures?.attempts ?? new Set(),
   );
   // A list that opens on a thread with find open takes the opening step below,
-  // so the restore runs and releases follow once for find.
+  // so the restore runs and releases follow once for find; an idle one takes it to
+  // check whether its last reply should open at its start.
   const [positionedThreadKey, setPositionedThreadKey] = useState<string | null>(() =>
-    listState.rememberedPosition?.atEnd === false || findOpen ? null : listIdentityKey,
+    listState.rememberedPosition?.atEnd === false || findOpen || (opensAtReplyStart && !isWorking)
+      ? null
+      : listIdentityKey,
   );
   const restoringThreadPosition = positionedThreadKey !== listIdentityKey;
   const prefersReducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
-  const [settlingListIdentity, setSettlingListIdentity] = useState<string | null>(listIdentityKey);
   const [playingAudioRows, setPlayingAudioRows] = useState<ReadonlyMap<HTMLAudioElement, string>>(
     () => new Map(),
   );
@@ -495,7 +494,6 @@ const ConversationTimeline = memo(function ConversationTimeline({
       findOpenAtOpening: findOpen,
     });
     setPositionedThreadKey(null);
-    setSettlingListIdentity(listIdentityKey);
     // A viewer pinned in another thread must not keep live follow off here,
     // nor when that thread comes back.
     setFullscreenAppRowId(null);
@@ -664,6 +662,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
   }
 
   const preferredToolCallVisibility = useClientSettings((settings) => settings.toolCallVisibility);
+  const chatMinimapVisible = useClientSettings((settings) => settings.chatMinimapVisible);
   const screenReaderAnnouncements = useClientSettings(
     (settings) => settings.screenReaderAnnouncements,
   );
@@ -831,6 +830,12 @@ const ConversationTimeline = memo(function ConversationTimeline({
   // must land before paint, after LegendList's own layout effects applied the
   // new data. A citation request that arrives mid-restore takes over.
   const { findOpenAtOpening } = identityChanged ? { findOpenAtOpening: findOpen } : listState;
+  const readReplyStartInset = useStableCallback(() => {
+    const scrollNode = listRef.current?.getScrollableNode();
+    return !opensAtReplyStart || isWorking || anchorMessageId !== null || !scrollNode
+      ? null
+      : timelineHeaderOverlap(scrollNode);
+  });
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- restores LegendList's scroll position for the shown thread before paint, after the list's own layout
   useLayoutEffect(() => {
     const list = listRef.current;
@@ -844,6 +849,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
       rememberedPosition,
       citationPending: citationRequest !== null,
       releaseForFind: findOpenAtOpening,
+      replyStartInset: readReplyStartInset,
       onPositioned: setPositionedThreadKey,
     });
   }, [
@@ -852,6 +858,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
     listIdentityKey,
     listOpenedOn,
     listRef,
+    readReplyStartInset,
     rememberedPosition,
     restoreReady,
     viewportRef,
@@ -917,9 +924,12 @@ const ConversationTimeline = memo(function ConversationTimeline({
         };
   const [minimapHitStrip, setMinimapHitStrip] = useState({ left: 0, width: 0 });
   const [minimapCurrentIndex, setMinimapCurrentIndex] = useState<number | null>(null);
+  const [headerOverlap, setHeaderOverlap] = useState(0);
+  // A new turn lands under the chat header's bottom edge, never behind its controls.
+  const anchorOffset = headerOverlap + CHAT_TIMELINE_ANCHOR_OFFSET;
   const handleAnchorReady = (info: { anchorIndex: number | undefined }) => {
     if (anchorMessageId !== null && info.anchorIndex !== undefined) {
-      onAnchorReady(anchorMessageId, info.anchorIndex);
+      onAnchorReady(anchorMessageId, info.anchorIndex, anchorOffset);
     }
   };
   const handleAnchorSizeChanged = (size: number) => {
@@ -927,19 +937,26 @@ const ConversationTimeline = memo(function ConversationTimeline({
       onAnchorSizeChanged(anchorMessageId, size);
     }
   };
-  const anchoredEndSpaceConfig = resolveChatListAnchoredEndSpace(
-    rows,
-    anchorMessageId,
-    (row) => (row.kind === "message" && row.message.role === "user" ? row.message.id : null),
-    { anchorOffset: CHAT_TIMELINE_ANCHOR_OFFSET },
-  );
-  const anchoredEndSpace = anchoredEndSpaceConfig
-    ? {
-        ...anchoredEndSpaceConfig,
-        onReady: handleAnchorReady,
-        onSizeChanged: handleAnchorSizeChanged,
-      }
-    : undefined;
+  // Every sent message starts its turn at the top, not only a thread's first (the shared
+  // resolver's mobile rule); the reply then fills the space below it.
+  const anchorIndex =
+    anchorMessageId === null
+      ? -1
+      : rows.findIndex(
+          (row) =>
+            row.kind === "message" &&
+            row.message.role === "user" &&
+            row.message.id === anchorMessageId,
+        );
+  const anchoredEndSpace =
+    anchorIndex < 0
+      ? undefined
+      : {
+          anchorIndex,
+          anchorOffset,
+          onReady: handleAnchorReady,
+          onSizeChanged: handleAnchorSizeChanged,
+        };
   const maintainVisibleContentPosition = {
     data: true,
     size: true,
@@ -1084,14 +1101,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
   };
   // Rows added, removed or rewrapped (chat width) change the content size,
   // which moves the scroll position, the overflow, and the content lane width.
-  const handleContentSizeChanged = useStableCallback((laidOutData: unknown) => {
-    // The first laid-out content of a newly shown thread ends its settling; a
-    // frame the previous thread scheduled laid out the previous thread's rows.
-    if (laidOutData === rows) {
-      setSettlingListIdentity((current) => (current === listIdentityKey ? null : current));
-    }
-    handleScroll();
-  });
+  const handleContentSizeChanged = useStableCallback(() => handleScroll());
   // The content lane only moves or changes width with the viewport, the chat
   // width setting or the canvas insets (which resize its row frame), never with
   // streamed content; measuring per content frame would force a layout on every chunk.
@@ -1306,6 +1316,10 @@ const ConversationTimeline = memo(function ConversationTimeline({
     const stopPreservingReadingPosition = scrollNode
       ? preserveReadingPosition(scrollNode, shouldPreserveReadingPosition)
       : undefined;
+    // Running up under the header (or not, under a banner) and the zoom both resize the scroller.
+    const stopMeasuringHeaderOverlap = scrollNode
+      ? observeResize(scrollNode, () => setHeaderOverlap(timelineHeaderOverlap(scrollNode)))
+      : undefined;
     const detachViewport = viewport ? onViewportAttach?.(viewport) : undefined;
     const stopRememberingRelease = viewport?.onFollowReleased(rememberReleasedPosition);
     const stopDisclosureReveal = viewport?.subscribe(() => {
@@ -1324,7 +1338,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
       scheduledData = laidOutData;
       contentSizeFrame = requestAnimationFrame(() => {
         contentSizeFrame = null;
-        handleContentSizeChanged(laidOutData);
+        handleContentSizeChanged();
         revealExpandedDisclosure();
       });
     };
@@ -1335,6 +1349,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
     return () => {
       stopListeningToContentSize?.();
       stopPreservingReadingPosition?.();
+      stopMeasuringHeaderOverlap?.();
       stopRememberingRelease?.();
       stopDisclosureReveal?.();
       if (contentSizeFrame !== null) cancelAnimationFrame(contentSizeFrame);
@@ -1354,15 +1369,20 @@ const ConversationTimeline = memo(function ConversationTimeline({
     };
   });
 
-  // A reply that finishes while the end is followed leaves the view at its last line; take the
-  // reader back to where it starts. Two frames let the finished rows lay out first.
+  // A finished reply whose start is out of view (the end was followed past it, or work below the
+  // anchored turn pushed it under the composer) takes the reader to where it starts, unless they
+  // scrolled away. Two frames let the finished rows lay out first.
   const showFinishedReplyStart = useStableCallback(() => {
     const list = listRef.current;
     const scrollNode = list?.getScrollableNode() as HTMLElement | null | undefined;
-    if (!list || !scrollNode || !liveFollowEnabled || anchoredEndSpace || awaitingUser) return;
-    // The list runs up under the chat header by its negative top margin.
-    const headerOverlap = Math.max(0, -parseFloat(getComputedStyle(scrollNode).marginTop) || 0);
-    const index = resolveFinishedReplyStartIndex(rows, list.getState(), headerOverlap);
+    if (!list || !scrollNode || !liveFollowEnabled || awaitingUser) return;
+    const headerOverlap = timelineHeaderOverlap(scrollNode);
+    const index = resolveFinishedReplyStartIndex(
+      rows,
+      list.getState(),
+      headerOverlap,
+      contentInsetEndAdjustment,
+    );
     if (index === null) return;
     navigateTimeline();
     void list.scrollToIndex({
@@ -1543,9 +1563,9 @@ const ConversationTimeline = memo(function ConversationTimeline({
                 !liveFollowEnabled ||
                 fullscreenAppRowId !== null
                   ? false
-                  : isWorking && !syncing && !prefersReducedMotion && settlingListIdentity === null
-                    ? TIMELINE_MAINTAIN_SCROLL_AT_END_SMOOTH
-                    : TIMELINE_MAINTAIN_SCROLL_AT_END
+                  : // Never animated: a width change (sidebar, panel, window) rewraps rows, and an
+                    // animated follow first drops the reader up by the growth, then glides back.
+                    TIMELINE_MAINTAIN_SCROLL_AT_END
               }
               // A restore owns the scroll position until it lands. Anchoring would
               // move it for the previous thread's header as the list swaps threads.
@@ -1571,22 +1591,24 @@ const ConversationTimeline = memo(function ConversationTimeline({
               ListFooterComponent={timelineListFooter}
             />
             <TimelineScrollbar scrollNode={timelineScrollNode} />
-            <TimelineMinimap
-              items={minimapItems}
-              hasPersistentGutter={minimapHasPersistentGutter}
-              hitStrip={minimapHitStrip}
-              currentIndex={minimapCurrentIndex}
-              stripMap={minimapStripMap}
-              onWheel={forwardMinimapWheel}
-              onSelect={(item) => {
-                navigateTimeline();
-                void listRef.current?.scrollToIndex({
-                  index: item.rowIndex,
-                  animated: !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-                  viewOffset: TIMELINE_MINIMAP_TARGET_OFFSET,
-                });
-              }}
-            />
+            {chatMinimapVisible ? (
+              <TimelineMinimap
+                items={minimapItems}
+                hasPersistentGutter={minimapHasPersistentGutter}
+                hitStrip={minimapHitStrip}
+                currentIndex={minimapCurrentIndex}
+                stripMap={minimapStripMap}
+                onWheel={forwardMinimapWheel}
+                onSelect={(item) => {
+                  navigateTimeline();
+                  void listRef.current?.scrollToIndex({
+                    index: item.rowIndex,
+                    animated: !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+                    viewOffset: TIMELINE_MINIMAP_TARGET_OFFSET,
+                  });
+                }}
+              />
+            ) : null}
           </TooltipScrollDismissArea>
         </TimelineRowActivityCtx>
       </MarkdownFindContext>

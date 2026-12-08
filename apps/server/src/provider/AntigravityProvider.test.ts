@@ -27,7 +27,11 @@ import * as ServerSettings from "../serverSettings.ts";
 import * as ProviderHostLive from "./ProviderHostLive.ts";
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import type * as AcpSessionRuntime from "@t3tools/provider-acp/server/AcpSessionRuntime";
-import type { ServerProvider } from "@t3tools/contracts";
+import type {
+  ServerProvider,
+  ServerProviderModel,
+  ServerProviderUsageLimits,
+} from "@t3tools/contracts";
 import {
   buildAntigravityModelsFromSession,
   makeAntigravityProvider,
@@ -140,6 +144,9 @@ const makeHarness = Effect.fn("makeAntigravityProviderHarness")(function* (
     readonly enabled?: boolean;
     readonly safe?: boolean;
     readonly rememberedRuntimeModes?: ReadonlyArray<RuntimeMode>;
+    readonly readUsageLimits?: (
+      models: ReadonlyArray<ServerProviderModel>,
+    ) => Effect.Effect<ServerProviderUsageLimits | undefined>;
   } = {},
 ) {
   const savedRuntimeModes = yield* Ref.make<ReadonlyArray<ReadonlyArray<RuntimeMode>>>([]);
@@ -159,6 +166,7 @@ const makeHarness = Effect.fn("makeAntigravityProviderHarness")(function* (
         ? { rememberedRuntimeModes: options.rememberedRuntimeModes }
         : {}),
       rememberRuntimeModes: (modes) => Ref.update(savedRuntimeModes, (saved) => [...saved, modes]),
+      ...(options.readUsageLimits ? { readUsageLimits: options.readUsageLimits } : {}),
       probe: Ref.update(probeCalls, (count) => count + 1).pipe(
         Effect.andThen(Ref.get(probe)),
         Effect.flatten,
@@ -195,6 +203,43 @@ const makeHarness = Effect.fn("makeAntigravityProviderHarness")(function* (
     nextPublish,
     savedRuntimeModes,
   };
+});
+
+it.layer(layerTest)("Antigravity usage limits", (it) => {
+  it.effect("reads quota only for a signed-in account and drops it on sign-out", () =>
+    Effect.gen(function* () {
+      const usageLimits: ServerProviderUsageLimits = {
+        checkedAt: "2026-12-01T10:30:00.000Z",
+        windows: [
+          {
+            id: "gemini-5h",
+            kind: "session",
+            label: "Session · Gemini",
+            usedPercent: 40,
+            windowDurationMins: 300,
+          },
+        ],
+      };
+      const reads = yield* Ref.make<ReadonlyArray<ReadonlyArray<string>>>([]);
+      const harness = yield* makeHarness({
+        readUsageLimits: (models) =>
+          Ref.update(reads, (all) => [...all, models.map((model) => model.slug)]).pipe(
+            Effect.as(usageLimits),
+          ),
+      });
+      yield* harness.initialize;
+      expect(yield* Ref.get(reads)).toEqual([]);
+      expect((yield* harness.provider.snapshot.getSnapshot).usageLimits).toBeUndefined();
+
+      yield* harness.provider.onSessionStarted(started, "/workspace");
+      const refreshed = yield* harness.provider.snapshot.refresh;
+      expect(refreshed.usageLimits).toEqual(usageLimits);
+      expect((yield* Ref.get(reads)).at(-1)).toEqual(refreshed.models.map((model) => model.slug));
+
+      yield* harness.provider.onSignedOut;
+      expect((yield* harness.provider.snapshot.refresh).usageLimits).toBeUndefined();
+    }),
+  );
 });
 
 describe("Antigravity model catalog", () => {

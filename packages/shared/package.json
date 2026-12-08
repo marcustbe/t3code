@@ -331,6 +331,10 @@
       "types": "./src/composerContextReferences.ts",
       "import": "./src/composerContextReferences.ts"
     },
+    "./threadMessagePreview": {
+      "types": "./src/threadMessagePreview.ts",
+      "import": "./src/threadMessagePreview.ts"
+    },
     "./composerContextLegacy": {
       "types": "./src/composerContextLegacy.ts",
       "import": "./src/composerContextLegacy.ts"

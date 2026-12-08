@@ -4,6 +4,7 @@ import {
   ProviderDriverKind,
   ProviderSetupError,
   RuntimeMode,
+  type ServerProviderModel,
   settingsSecretLiteral,
 } from "@t3tools/contracts";
 import { writeFileStringAtomically } from "@t3tools/shared/atomicWrite";
@@ -16,7 +17,9 @@ import {
 import * as Digest from "effect/crypto/Digest";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Deferred from "effect/Deferred";
+import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
+import { FetchHttpClient } from "effect/http";
 import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
 import * as Option from "effect/Option";
@@ -72,6 +75,10 @@ import {
 import { makeAcpNativeLoggerFactory } from "@t3tools/provider-acp/server/nativeLogging";
 import { ProviderDriverError } from "../Errors.ts";
 import { makeAntigravityProvider } from "../AntigravityProvider.ts";
+import {
+  antigravityQuotaToUsageLimits,
+  readAntigravityQuotaSummary,
+} from "../antigravityUsageLimits.ts";
 import * as ProviderEventLoggers from "@t3tools/provider-core/server/ProviderEventLoggers";
 import * as ModelCatalog from "@t3tools/provider-core/server/ModelCatalog";
 import {
@@ -184,6 +191,8 @@ export const AntigravityDriver: ProviderDriver<
       ),
     );
     const profileDirectory = directories.profile;
+    // One token per instance and server run, so T3 can call any of its agents' language servers.
+    const serverCsrfToken = Buffer.from(yield* random.randomBytes(32)).toString("base64url");
     // Only a session reports whether agy offers Auto, so keep the last answer across restarts.
     const runtimeModesPath = path.join(profileDirectory, "t3-runtime-modes.json");
     const rememberedRuntimeModes = yield* fileSystem.readFileString(runtimeModesPath).pipe(
@@ -305,6 +314,7 @@ export const AntigravityDriver: ProviderDriver<
           baseEnv,
           auth,
           runtimeTempDirectory,
+          serverCsrfToken,
         }),
       };
     });
@@ -586,6 +596,24 @@ export const AntigravityDriver: ProviderDriver<
           Effect.provideService(Path.Path, path),
           Effect.catch(() => Effect.logWarning("Could not save Antigravity permission modes.")),
         ),
+      readUsageLimits: Effect.fn("AntigravityDriver.readUsageLimits")(
+        function* (models: ReadonlyArray<ServerProviderModel>) {
+          const summary = yield* readAntigravityQuotaSummary({
+            acpDirectory: path.join(profileDirectory, "antigravity-acp"),
+            csrfToken: serverCsrfToken,
+          });
+          if (!summary) return undefined;
+          return antigravityQuotaToUsageLimits({
+            summary,
+            models,
+            checkedAt: DateTime.formatIso(yield* DateTime.now),
+          });
+        },
+        Effect.provideService(FileSystem.FileSystem, fileSystem),
+        Effect.provideService(Path.Path, path),
+        Effect.provide(FetchHttpClient.layer),
+        Effect.orElseSucceed(() => undefined),
+      ),
       supportsTextGeneration: isAntigravityTextGenerationAvailable(profileDirectory).pipe(
         Effect.provideService(FileSystem.FileSystem, fileSystem),
         Effect.provideService(Path.Path, path),

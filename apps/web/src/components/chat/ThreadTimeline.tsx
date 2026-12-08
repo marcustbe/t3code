@@ -54,7 +54,5 @@ export function ThreadTimeline({
     }
     rememberReadyThreadTimeline({ threadKey: activeThreadKey, entries });
   }, [activeThreadKey, detailLoading, entries]);
-  return (
-    <MessagesTimeline {...timelineProps} syncing={syncing} timelineEntries={displayedEntries} />
-  );
+  return <MessagesTimeline {...timelineProps} timelineEntries={displayedEntries} />;
 }

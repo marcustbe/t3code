@@ -294,6 +294,11 @@ import {
   pickableProjectGroups,
 } from "@t3tools/client-runtime/state/project-grouping";
 import { buildSidebarProjectPickerEntries } from "../sidebarProjectGrouping";
+import { useSidebarProjectGroups } from "../hooks/useSidebarProjectGroups";
+import {
+  newChatInProjectCommandByGroupKey,
+  newChatInProjectIndexFromCommand,
+} from "../newChatInProject";
 import { PullRequestGlyph } from "~/components/pullRequest/pullRequestIcons";
 import { readPullRequestListPreferences } from "~/components/pullRequest/pullRequestListPreferences";
 import { readIssueListPreferences } from "~/components/issue/issueListPreferences";
@@ -989,15 +994,16 @@ function OpenCommandPaletteDialog(props: {
     rowOrderKey("new-thread-in"),
     true,
   );
-  // Root search suggestions copy these numbers; the picker renumbers its shown rows below.
-  const projectJumpItems = new Map(
-    enumerateCommandPaletteItems(
-      openingOrderThreadItems.filter((item) => item.value !== NEW_THREAD_NO_PROJECT_VALUE),
-    ).map((item) => [item.value, item] as const),
-  );
-  const projectThreadItems = openingOrderThreadItems.map(
-    (item) => projectJumpItems.get(item.value) ?? item,
-  );
+  // Root search suggestions show each project's global ⌥⌘N; the picker renumbers its shown rows below.
+  const sidebarProjectGroups = useSidebarProjectGroups();
+  const newChatInProjectCommands = newChatInProjectCommandByGroupKey(sidebarProjectGroups);
+  const projectThreadItems = openingOrderThreadItems.map((item) => {
+    if (item.value === NEW_THREAD_NO_PROJECT_VALUE) return item;
+    const { shortcutCommand: _shortcutCommand, ...itemWithoutShortcut } = item;
+    const group = projectGroupByTargetKey.get(item.value.slice("new-thread-in:".length));
+    const shortcutCommand = group ? newChatInProjectCommands.get(group.projectKey) : undefined;
+    return shortcutCommand ? { ...itemWithoutShortcut, shortcutCommand } : itemWithoutShortcut;
+  });
 
   const {
     threadItems: allThreadItems,
@@ -2735,14 +2741,19 @@ function OpenCommandPaletteDialog(props: {
     }
     // Global new-thread handlers ignore shortcuts while the palette is open.
     const isJump = threadJumpIndexFromCommand(command ?? "") !== null;
+    // ⌥⌘N reaches its project from any view, including the picker that renumbers its rows.
+    const isNewChatInProject = newChatInProjectIndexFromCommand(command ?? "") !== null;
     const isNewThread =
       !event.nativeEvent.isComposing &&
       event.keyCode !== 229 &&
       (command === "chat.new" ||
         command === "chat.newLocal" ||
         command === "chat.newWithoutProject");
-    const matchingItem =
-      isJump || isNewThread
+    const matchingItem = isNewChatInProject
+      ? projectThreadItems.find(
+          (item) => "shortcutCommand" in item && item.shortcutCommand === command,
+        )
+      : isJump || isNewThread
         ? displayedGroups
             .flatMap((group) => group.items)
             .find((item) => item.shortcutCommand === command)

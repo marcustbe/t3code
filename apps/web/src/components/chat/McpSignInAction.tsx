@@ -40,6 +40,7 @@ export function McpSignInAction({
   providerThreadId,
   server,
   noticeAt,
+  appearance = "inline",
 }: {
   readonly environmentId: EnvironmentId;
   readonly threadId: ThreadId;
@@ -47,6 +48,8 @@ export function McpSignInAction({
   readonly server: string;
   /** When the environment raised the notice, in epoch milliseconds. */
   readonly noticeAt: number;
+  /** A button where the row has room, as in Settings. */
+  readonly appearance?: "inline" | "button";
 }) {
   const gt = useGT();
   const formId = useId();
@@ -109,6 +112,15 @@ export function McpSignInAction({
         <span className="shrink-0 text-sm text-success-foreground">
           <T>Signed in</T>
         </span>
+      ) : appearance === "button" ? (
+        <Button
+          variant="outline"
+          size="xs"
+          aria-label={gt("Sign in to {server}", { server })}
+          onClick={() => void begin()}
+        >
+          <T>Sign in</T>
+        </Button>
       ) : (
         <InlineButton
           aria-label={gt("Sign in to {server}", { server })}

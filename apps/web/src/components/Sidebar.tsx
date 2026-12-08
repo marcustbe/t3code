@@ -942,6 +942,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const projectIconOnly = useClientSettings((s) => s.sidebarProjectIconOnly);
   const showTimestamps = useClientSettings((s) => s.sidebarShowTimestamps);
   const showSnoozeButton = useClientSettings((s) => s.sidebarShowSnoozeButton);
+  const showMessagePreview = useClientSettings((s) => s.sidebarShowMessagePreview);
   const projectGroupingSettings = useClientSettings(selectProjectGroupingSettings);
   const {
     settleThread,
@@ -3184,6 +3185,20 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           checked={showTimestamps}
                           onCheckedChange={(checked) =>
                             void updateClientSettings({ sidebarShowTimestamps: Boolean(checked) })
+                          }
+                        />
+                      </label>
+                      <label className="flex cursor-pointer items-center justify-between gap-3 px-3.5 py-2 text-sm">
+                        <T context="sidebar setting: show each chat's first message under its title">
+                          First message
+                        </T>
+                        <Switch
+                          size="sm"
+                          checked={showMessagePreview}
+                          onCheckedChange={(checked) =>
+                            void updateClientSettings({
+                              sidebarShowMessagePreview: Boolean(checked),
+                            })
                           }
                         />
                       </label>

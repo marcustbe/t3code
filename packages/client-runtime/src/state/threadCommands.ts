@@ -20,6 +20,7 @@ import {
   createAtomCommandScheduler,
   createEnvironmentCommand,
   createEnvironmentRpcCommand,
+  createEnvironmentRpcQueryAtomFamily,
   environmentConnectionAtom,
 } from "./runtime.ts";
 import { waitForTitleRegenerationOutcome } from "./threadTitleRegeneration.ts";
@@ -232,6 +233,16 @@ export function createThreadEnvironmentAtoms<R, E>(
     input: { readonly threadId: ThreadId; readonly server: string; readonly noticeAt: number },
   ) =>
     mcpNoticeSignedInFamily(JSON.stringify([mcpSignInKey(environmentId, input), input.noticeAt]));
+  // The agents' MCP servers that need a sign-in, for Settings.
+  const mcpSignInList = createEnvironmentRpcQueryAtomFamily(runtime, {
+    label: "environment-data:providers:mcp-sign-in-list",
+    tag: WS_METHODS.providerMcpSignInList,
+    staleTimeMs: 15_000,
+  });
+  const refreshMcpSignInList = (
+    registry: AtomRegistry.AtomRegistry,
+    environmentId: EnvironmentId,
+  ) => registry.refresh(mcpSignInList({ environmentId, input: {} }));
   const sent = {
     armTitleRegeneration: createEnvironmentCommand(runtime, {
       label: "environment-data:commands:thread:regenerate-title",
@@ -521,6 +532,7 @@ export function createThreadEnvironmentAtoms<R, E>(
         Effect.sync(() => {
           if (result.signedInAt !== null) {
             markMcpSignedIn(registry, environmentId, input, result.signedInAt);
+            refreshMcpSignInList(registry, environmentId);
           }
         }),
     }),
@@ -528,7 +540,10 @@ export function createThreadEnvironmentAtoms<R, E>(
       label: "environment-data:commands:thread:mcp-sign-in-complete",
       tag: WS_METHODS.providerMcpSignInComplete,
       onSuccess: ({ environmentId, input }, registry, result) =>
-        Effect.sync(() => markMcpSignedIn(registry, environmentId, input, result.signedInAt)),
+        Effect.sync(() => {
+          markMcpSignedIn(registry, environmentId, input, result.signedInAt);
+          refreshMcpSignInList(registry, environmentId);
+        }),
     }),
   };
   const commands = {
@@ -599,6 +614,7 @@ export function createThreadEnvironmentAtoms<R, E>(
     regenerateTitle,
     rowActionsAtom,
     mcpSignedInAtom,
+    mcpSignInList,
     snapshotAtom: optimistic.snapshotAtom,
     pendingThreadIdsAtom: optimistic.pendingThreadIdsAtom,
     pendingSyncAtom: triage.pendingSyncAtom,

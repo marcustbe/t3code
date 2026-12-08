@@ -2,6 +2,7 @@ import { EnvironmentId, type ThreadPullRequestLink } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
+  createTabSwipeTracker,
   resolvePullRequestTabLink,
   surfaceShortcutActionForKey,
   surfaceShortcutTargetsTypingContext,
@@ -165,5 +166,34 @@ describe("pull request tab snapshots", () => {
         link,
       ),
     ).toBe(newer);
+  });
+});
+
+describe("tab swipe tracker", () => {
+  const swipe = (track: (deltaX: number, at: number) => void, deltas: number[], startAt = 0) =>
+    deltas.forEach((delta, index) => track(delta, startAt + index * 16));
+
+  it("steps one tab per swipe, momentum included", () => {
+    const steps: number[] = [];
+    const track = createTabSwipeTracker((direction) => steps.push(direction));
+    // A push, then the decaying momentum macOS sends after the fingers lift.
+    swipe(track, [4, 12, 24, 30, 28, 22, 16, 12, 9, 6, 4, 3, 2, 1, 1]);
+    expect(steps).toEqual([1]);
+  });
+
+  it("counts a swipe after a pause, and a fresh push during momentum, as the next one", () => {
+    const steps: number[] = [];
+    const track = createTabSwipeTracker((direction) => steps.push(direction));
+    swipe(track, [-20, -30, -10, -4]);
+    swipe(track, [-25, -30], 1000);
+    swipe(track, [20, 30, 6, 3, 30, 30], 2000);
+    expect(steps).toEqual([-1, -1, 1, 1]);
+  });
+
+  it("ignores sideways travel below the threshold", () => {
+    const steps: number[] = [];
+    const track = createTabSwipeTracker((direction) => steps.push(direction));
+    swipe(track, [3, 5, 6, 4, 2]);
+    expect(steps).toEqual([]);
   });
 });

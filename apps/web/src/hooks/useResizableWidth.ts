@@ -17,6 +17,8 @@ export interface UseResizableWidthOptions {
   readonly minWidth: number;
   readonly maxWidth: number;
   readonly edge: "left" | "right";
+  /** Runs when a drag starts; the returned function runs when it ends, committed or not. */
+  readonly onDragStart?: (host: HTMLElement | null) => () => void;
 }
 
 export interface ResizableWidthHandlers {
@@ -34,7 +36,7 @@ export function useResizableWidth(options: UseResizableWidthOptions): {
   readonly setWidth: (width: number) => void;
   readonly handlers: ResizableWidthHandlers;
 } {
-  const { storageKey, defaultWidth, minWidth, maxWidth, edge } = options;
+  const { storageKey, defaultWidth, minWidth, maxWidth, edge, onDragStart } = options;
 
   const clamp = (value: number): number => {
     if (!Number.isFinite(value)) return defaultWidth;
@@ -44,8 +46,10 @@ export function useResizableWidth(options: UseResizableWidthOptions): {
   const readWidth = (): number | null => {
     if (typeof window === "undefined") return null;
     try {
+      // Kept unclamped: the bounds measured at mount can be briefly narrower than the row
+      // (window or sidebar still settling), and clamping here would keep that width for good.
       const stored = getLocalStorageItem(storageKey, WidthSchema);
-      return stored === null ? null : clamp(stored);
+      return stored === null || !Number.isFinite(stored) ? null : stored;
     } catch (error) {
       console.error("Could not read persisted panel width.", error);
       return null;
@@ -81,6 +85,7 @@ export function useResizableWidth(options: UseResizableWidthOptions): {
     const startStorageKey = storageKey;
     const startWidth = clampedWidth;
     const usual = usualWidth(readWidthHistory(startStorageKey));
+    const endDrag = onDragStart?.(host ?? null);
     return {
       width: startWidth,
       edge,
@@ -95,6 +100,7 @@ export function useResizableWidth(options: UseResizableWidthOptions): {
         else restoreWidth(host);
       },
       cleanup(committed) {
+        endDrag?.();
         host?.style.removeProperty("transition-property");
         if (!committed) host?.style.setProperty(RESIZABLE_WIDTH_PROPERTY, `${startWidth}px`);
       },

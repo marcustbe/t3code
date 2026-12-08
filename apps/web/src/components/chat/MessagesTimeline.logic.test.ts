@@ -76,13 +76,19 @@ describe("resolveFinishedReplyStartIndex", () => {
     expect(resolveFinishedReplyStartIndex(rows, state(50), 40)).toBeNull();
     expect(resolveFinishedReplyStartIndex([message("ask", "user")], state(80), 0)).toBeNull();
   });
+
+  it("returns the reply when its start is below the visible bottom", () => {
+    const anchored = { ...state(0), scrollLength: 120 };
+    expect(resolveFinishedReplyStartIndex(rows, anchored, 40, 40)).toBe(1);
+    expect(resolveFinishedReplyStartIndex(rows, anchored, 40, 10)).toBeNull();
+  });
 });
 
 describe("resolveTimelineMinimapHitStrip", () => {
   it.each([
-    { gutter: 256, left: 32, width: 40 },
-    { gutter: 48, left: 32, width: 16 },
-    { gutter: 32, left: 0, width: 8 },
+    { gutter: 256, left: 16, width: 40 },
+    { gutter: 48, left: 16, width: 32 },
+    { gutter: 32, left: 16, width: 16 },
     { gutter: 24, left: 0, width: 8 },
     { gutter: 6, left: 0, width: 6 },
     { gutter: 0, left: 0, width: 0 },

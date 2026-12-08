@@ -1,16 +1,25 @@
-import type { EnvironmentId, ScopedThreadRef } from "@t3tools/contracts";
+import type { DocsSource, EnvironmentId, ScopedThreadRef } from "@t3tools/contracts";
 import { useNavigate } from "@tanstack/react-router";
 import { T, useGT } from "gt-react";
 import { ChevronRightIcon, EllipsisIcon } from "lucide-react";
 
 import { cn } from "~/lib/utils";
-import { docAbsolutePath, docSourceId, docsEnvironment, useDocSummary } from "~/state/docs";
+import {
+  docAbsolutePath,
+  docPathInSource,
+  docSourceId,
+  docsEnvironment,
+  useDocSummary,
+} from "~/state/docs";
 import { useEnvironmentQuery } from "~/state/query";
 
 import { PREVIEW_WHITE_SURFACE_CLASS } from "../preview/previewConstants";
 import { Button } from "../ui/button";
 import { Menu, MenuItem, MenuPopup, MenuSeparator, MenuTrigger } from "../ui/menu";
 import { DocEditor } from "./DocEditor";
+import { revealInDocsTree } from "./DocsSidebar";
+import { DocIcon, DocsSourceIcon, docsSourceLabel, splitLeadingEmoji } from "./DocsSourceIcon";
+import { folderTreeKey, sourceTreeKey } from "./docsTree.logic";
 import { useDocActions } from "./useDocActions";
 
 /**
@@ -25,9 +34,102 @@ export const DOC_PANEL_BAR_CLASS = cn(
 
 export const DOC_PANEL_EDGE_CLASS = "border-t-(length:--separator-width) border-separator";
 
-/** The bar's "Docs" crumb hovers like a tree row, not like a toolbar button. */
+/** The bar's crumbs hover like a tree row, not like a toolbar button. */
 const DOC_PANEL_CRUMB_CLASS =
-  "flex h-7 cursor-pointer items-center rounded-lg px-1.5 text-sm text-muted-foreground outline-none hover:bg-sidebar-row-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70";
+  "flex h-7 min-w-0 cursor-pointer items-center gap-1.5 rounded-lg px-1.5 text-sm text-muted-foreground outline-none hover:bg-sidebar-row-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70";
+/** Parents give way first (down to their icon), so the doc's own title truncates last. */
+const DOC_PANEL_PARENT_CRUMB_CLASS = cn(
+  DOC_PANEL_CRUMB_CLASS,
+  "max-w-40 min-w-7 flex-[0_100_auto]",
+);
+
+function CrumbSeparator() {
+  return <ChevronRightIcon aria-hidden="true" className="size-3 shrink-0 text-icon-muted/70" />;
+}
+
+/**
+ * Docs › source › folder › doc. Folders past the doc's own collapse into "…"; a parent crumb
+ * shows the list with that row opened.
+ */
+function DocBreadcrumb(props: {
+  environmentId: EnvironmentId;
+  docId: string;
+  title: string;
+  source: DocsSource | null;
+  onShowList: () => void;
+}) {
+  const gt = useGT();
+  const folders = docPathInSource(props.docId).split("/").slice(0, -1);
+  const showFolder = (depth: number) => {
+    if (!props.source) return;
+    const sourceId = props.source.id;
+    revealInDocsTree([
+      sourceTreeKey(sourceId),
+      ...folders
+        .slice(0, depth)
+        .map((_, index) => folderTreeKey(sourceId, folders.slice(0, index + 1).join("/"))),
+    ]);
+    props.onShowList();
+  };
+  const titleText = splitLeadingEmoji(props.title).text;
+  return (
+    <nav aria-label={gt("Docs")} className="flex h-7 min-w-0 flex-1 items-center gap-0.5">
+      <button
+        type="button"
+        className={cn(DOC_PANEL_CRUMB_CLASS, "shrink-0")}
+        onClick={props.onShowList}
+      >
+        <T>Docs</T>
+      </button>
+      {props.source ? (
+        <>
+          <CrumbSeparator />
+          <button
+            type="button"
+            className={DOC_PANEL_PARENT_CRUMB_CLASS}
+            onClick={() => showFolder(0)}
+          >
+            <DocsSourceIcon environmentId={props.environmentId} source={props.source} />
+            <span className="min-w-0 truncate">{docsSourceLabel(props.source)}</span>
+          </button>
+        </>
+      ) : null}
+      {props.source && folders.length > 1 ? (
+        <>
+          <CrumbSeparator />
+          <button
+            type="button"
+            className={cn(DOC_PANEL_CRUMB_CLASS, "shrink-0")}
+            aria-label={folders.slice(0, -1).join(" / ")}
+            onClick={() => showFolder(folders.length - 1)}
+          >
+            …
+          </button>
+        </>
+      ) : null}
+      {props.source && folders.length > 0 ? (
+        <>
+          <CrumbSeparator />
+          <button
+            type="button"
+            className={cn(DOC_PANEL_PARENT_CRUMB_CLASS, "min-w-12")}
+            onClick={() => showFolder(folders.length)}
+          >
+            <span className="min-w-0 truncate">{folders.at(-1)}</span>
+          </button>
+        </>
+      ) : null}
+      <CrumbSeparator />
+      <span
+        aria-current="page"
+        className="flex h-7 min-w-0 flex-[0_1_auto] items-center gap-1.5 px-1.5 text-sm font-medium text-foreground"
+      >
+        <DocIcon title={props.title} />
+        <span className="min-w-0 truncate">{titleText}</span>
+      </span>
+    </nav>
+  );
+}
 
 /**
  * A doc in the right panel: a see-through bar like the browser's address row over a solid sheet,
@@ -58,15 +160,13 @@ export function DocPanel(props: {
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div data-doc-sheet="" className={DOC_PANEL_BAR_CLASS}>
-        <nav aria-label={gt("Docs")} className="flex h-7 min-w-0 flex-1 items-center gap-0.5">
-          <button type="button" className={DOC_PANEL_CRUMB_CLASS} onClick={props.onShowList}>
-            <T>Docs</T>
-          </button>
-          <ChevronRightIcon aria-hidden="true" className="size-3.5 shrink-0 text-icon-muted" />
-          <span className="min-w-0 truncate px-1.5 text-sm font-medium text-foreground">
-            {title}
-          </span>
-        </nav>
+        <DocBreadcrumb
+          environmentId={props.environmentId}
+          docId={props.docId}
+          title={title}
+          source={source}
+          onShowList={props.onShowList}
+        />
         <Menu>
           <MenuTrigger
             render={<Button size="icon-xs" variant="ghost" aria-label={gt("Doc actions")} />}

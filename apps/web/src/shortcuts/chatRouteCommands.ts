@@ -1,4 +1,8 @@
-import { AuthPreviewOperateScope, type EnvironmentId } from "@t3tools/contracts";
+import {
+  AuthPreviewOperateScope,
+  type EnvironmentId,
+  NEW_CHAT_IN_PROJECT_KEYBINDING_COMMANDS,
+} from "@t3tools/contracts";
 import type { AnyRouter } from "@tanstack/react-router";
 import { msg } from "gt-react";
 
@@ -16,11 +20,14 @@ import {
   resolveDefaultProjectRef,
 } from "../hooks/useHandleNewThread";
 import { createScratchProjectActions } from "../hooks/useScratchProject";
+import { readSidebarProjectGroups } from "../hooks/useSidebarProjectGroups";
 import { getClientSettings } from "../hooks/useSettings";
 import {
   resolveRememberedNewChatProject,
+  resolveThreadActionProjectRef,
   startNewThreadFromContext,
 } from "../lib/chatThreadActions";
+import { resolveNewChatInProjectTarget } from "../newChatInProject";
 import { selectProjectGroupingSettings } from "@t3tools/client-runtime/state/project-grouping";
 import { selectActiveRightPanel, useRightPanelStore } from "../rightPanelStore";
 import { appAtomRegistry } from "../rpc/atomRegistry";
@@ -33,7 +40,12 @@ import { selectThreadTerminalUiState, useTerminalUiStateStore } from "../termina
 import { useThreadSelectionStore } from "../threadSelectionStore";
 import { resolveThreadRouteTarget } from "../threadRoutes";
 import { useUiStateStore } from "../uiStateStore";
-import { type CommandHandler, registerCommands, registerMenuAction } from "./dispatcher";
+import {
+  type CommandHandler,
+  type CommandHandlers,
+  registerCommands,
+  registerMenuAction,
+} from "./dispatcher";
 
 const CHAT_ROUTE_ID = "/_chat";
 
@@ -117,6 +129,23 @@ export function installChatRouteCommands(router: AnyRouter): () => void {
     startNewChat();
   };
 
+  // A number with no project behind it stays unclaimed.
+  const newChatInProjectCommands: CommandHandlers = Object.fromEntries(
+    NEW_CHAT_IN_PROJECT_KEYBINDING_COMMANDS.map((command, index): [string, CommandHandler] => [
+      command,
+      (event) => {
+        const projectRef = resolveNewChatInProjectTarget({
+          groups: readSidebarProjectGroups(),
+          index,
+          preferredProjectRef: resolveThreadActionProjectRef(readThreadContext()),
+        });
+        if (projectRef === null) return false;
+        claim(event);
+        void handleNewThread(projectRef);
+      },
+    ]),
+  );
+
   const previewCommand =
     (action: PreviewAction): CommandHandler =>
     (event) => {
@@ -135,7 +164,7 @@ export function installChatRouteCommands(router: AnyRouter): () => void {
   // ⌘T / New Chat works anywhere in the app, Settings and Usage included (Marcus's ask).
   const isOnChatRoute = () => router.state.matches.some((match) => match.routeId === CHAT_ROUTE_ID);
   const unregisterNewChat = registerCommands(
-    { "chat.new": startNewLocal },
+    { "chat.new": startNewLocal, ...newChatInProjectCommands },
     {
       when: (event) =>
         isOnChatRoute() &&

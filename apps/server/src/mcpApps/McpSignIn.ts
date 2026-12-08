@@ -2,6 +2,7 @@ import {
   ProviderMcpSignInError,
   type ProviderMcpSignInCompleteInput,
   type ProviderMcpSignInCompleteResult,
+  type ProviderMcpSignInListResult,
   type ProviderMcpSignInStartInput,
   type ProviderMcpSignInStartResult,
 } from "@t3tools/contracts";
@@ -15,6 +16,7 @@ import * as Schema from "effect/Schema";
 
 import * as ProviderSessionManager from "../orchestration-v2/ProviderSessionManager.ts";
 import * as ThreadManagementService from "../orchestration-v2/ThreadManagementService.ts";
+import * as McpSignInsNeeded from "./McpSignInsNeeded.ts";
 
 /**
  * Signs an agent's MCP server in through the session that reported it needs
@@ -29,6 +31,7 @@ export class McpSignIn extends Context.Service<
     readonly complete: (
       input: ProviderMcpSignInCompleteInput,
     ) => Effect.Effect<ProviderMcpSignInCompleteResult, ProviderMcpSignInError>;
+    readonly list: Effect.Effect<ProviderMcpSignInListResult>;
   }
 >()("t3/mcpApps/McpSignIn") {}
 
@@ -37,6 +40,7 @@ const isSignInError = Schema.is(ProviderMcpSignInError);
 const make = Effect.gen(function* () {
   const threadManagement = yield* ThreadManagementService.ThreadManagementService;
   const providerSessions = yield* ProviderSessionManager.ProviderSessionManagerV2;
+  const needed = yield* McpSignInsNeeded.McpSignInsNeeded;
 
   const fail = (server: string, detail: string) => new ProviderMcpSignInError({ server, detail });
   const stopped = (server: string) =>
@@ -79,6 +83,7 @@ const make = Effect.gen(function* () {
         providerThread,
         server: input.server,
       });
+      if (authorizationUrl === null) yield* needed.resolve(input.server);
       return {
         authorizationUrl,
         signedInAt: authorizationUrl === null ? DateTime.formatIso(yield* DateTime.now) : null,
@@ -98,6 +103,7 @@ const make = Effect.gen(function* () {
         server: input.server,
         callbackUrl: input.callbackUrl,
       });
+      yield* needed.resolve(input.server);
       return { signedInAt: DateTime.formatIso(yield* DateTime.now) };
     },
     (effect, input) =>
@@ -106,7 +112,9 @@ const make = Effect.gen(function* () {
       ),
   );
 
-  return McpSignIn.of({ start, complete });
+  const list = needed.list.pipe(Effect.map((servers) => ({ servers })));
+
+  return McpSignIn.of({ start, complete, list });
 });
 
 export const layer = Layer.effect(McpSignIn, make);

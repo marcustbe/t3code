@@ -111,6 +111,20 @@ describe("Antigravity process environment", () => {
     });
   });
 
+  it("hands the agent T3's language server CSRF token instead of an inherited one", () => {
+    const spawnWith = (serverCsrfToken?: string) =>
+      buildAntigravityAcpSpawnInput({
+        installation: { executablePath: "/usr/bin/agy" },
+        profile,
+        cwd: "/project",
+        baseEnv: { PATH: "/usr/bin", antigravity_server_csrf_token: "inherited" },
+        ...(serverCsrfToken ? { serverCsrfToken } : {}),
+      }).env ?? {};
+    expect(spawnWith("t3-token").ANTIGRAVITY_SERVER_CSRF_TOKEN).toBe("t3-token");
+    expect(spawnWith()).not.toHaveProperty("ANTIGRAVITY_SERVER_CSRF_TOKEN");
+    expect(spawnWith()).not.toHaveProperty("antigravity_server_csrf_token");
+  });
+
   it("passes only the configured method's credential and keeps the GCP pair out of the environment", () => {
     const baseEnv = { PATH: "/usr/bin", GOOGLE_API_KEY: "ambient-key" };
     const spawnFor = (auth: AntigravityAuthConfig) =>

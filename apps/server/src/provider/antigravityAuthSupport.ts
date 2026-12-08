@@ -23,6 +23,7 @@ import {
   antigravityUserSkillDirectories,
   resolveAntigravityUserHome,
 } from "./Drivers/AntigravitySkills.ts";
+import { ANTIGRAVITY_SERVER_CSRF_TOKEN_ENV } from "./antigravityUsageLimits.ts";
 
 export const ANTIGRAVITY_AUTH_STDOUT_PREFIX =
   "Open the following link to authenticate the ACP server: ";
@@ -74,6 +75,7 @@ const removedEnvironmentKeys = new Set([
   "GEMINI_HOME",
   "AGY_ACP_FORCE_FILE_STORAGE",
   "AGY_CLI_DISABLE_AUTO_UPDATE",
+  ANTIGRAVITY_SERVER_CSRF_TOKEN_ENV,
   "BROWSER",
   "PYTHONUNBUFFERED",
   "ELECTRON_RUN_AS_NODE",
@@ -204,6 +206,7 @@ function antigravityEnvironment(
   baseEnv: NodeJS.ProcessEnv,
   auth: AntigravityAuthConfig,
   runtimeTempDirectory?: string,
+  serverCsrfToken?: string,
 ) {
   const environment: NodeJS.ProcessEnv = {};
   for (const [key, value] of Object.entries(baseEnv)) {
@@ -233,6 +236,7 @@ function antigravityEnvironment(
       ? { SSH_CONNECTION: baseEnv.SSH_CONNECTION || "127.0.0.1 0 127.0.0.1 0" }
       : {}),
     GEMINI_HOME: profile.geminiHome,
+    ...(serverCsrfToken ? { [ANTIGRAVITY_SERVER_CSRF_TOKEN_ENV]: serverCsrfToken } : {}),
     AGY_ACP_FORCE_FILE_STORAGE: "1",
     // agy's troubleshooting docs specify "true"; the interactive CLI keeps self-updating with "1".
     AGY_CLI_DISABLE_AUTO_UPDATE: "true",
@@ -551,6 +555,8 @@ export function buildAntigravityAcpSpawnInput(input: {
   readonly baseEnv?: NodeJS.ProcessEnv;
   readonly auth?: AntigravityAuthConfig;
   readonly runtimeTempDirectory?: string;
+  /** Lets T3 read the quota from the agent's language server; see antigravityUsageLimits. */
+  readonly serverCsrfToken?: string;
 }): AcpSessionRuntime.AcpSpawnInput {
   return {
     command: input.installation.executablePath,
@@ -568,6 +574,7 @@ export function buildAntigravityAcpSpawnInput(input: {
       input.baseEnv ?? process.env,
       input.auth ?? ANTIGRAVITY_PERSONAL_AUTH,
       input.runtimeTempDirectory,
+      input.serverCsrfToken,
     ),
     extendEnv: false,
   };

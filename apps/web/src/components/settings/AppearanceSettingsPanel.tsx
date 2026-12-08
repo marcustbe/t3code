@@ -685,6 +685,33 @@ export function AppearanceSettingsPanel() {
           }
         />
         <SettingsRow
+          {...searchableSetting("chat-minimap")}
+          description={gt(
+            "Short lines beside the conversation, one per message you sent. Hover one to preview it, click to jump there.",
+          )}
+          resetAction={
+            settings.chatMinimapVisible !== DEFAULT_UNIFIED_SETTINGS.chatMinimapVisible ? (
+              <SettingResetButton
+                ariaLabel={gt("Reset chat minimap to default")}
+                onClick={() =>
+                  updateSettings({
+                    chatMinimapVisible: DEFAULT_UNIFIED_SETTINGS.chatMinimapVisible,
+                  })
+                }
+              />
+            ) : null
+          }
+          control={
+            <Switch
+              checked={settings.chatMinimapVisible}
+              onCheckedChange={(checked) =>
+                updateSettings({ chatMinimapVisible: Boolean(checked) })
+              }
+              aria-label={gt("Chat minimap")}
+            />
+          }
+        />
+        <SettingsRow
           {...searchableSetting("composer-prompt-layout")}
           description={gt(
             "Where a prompt goes once it wraps: above the + and send buttons, or between them.",

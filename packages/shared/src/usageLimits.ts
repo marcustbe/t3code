@@ -64,6 +64,22 @@ export function exhaustedUsageWindow(
   }
 }
 
+/** The session window that limits `model`; per-model groups (Antigravity) each have their own. */
+export function sessionUsageWindow(
+  windows: readonly ServerProviderUsageWindow[],
+  model: string | null,
+): ServerProviderUsageWindow | null {
+  const sessions = windows.filter((window) => window.kind === "session");
+  return (
+    (model === null
+      ? undefined
+      : sessions.find((window) => window.modelIds?.includes(model) === true)) ??
+    sessions.find((window) => window.modelIds === undefined) ??
+    sessions[0] ??
+    null
+  );
+}
+
 export function resolveNewThreadModelSelection(input: {
   readonly defaultSelection: ModelSelection | null;
   readonly explicitSelection?: ModelSelection | null;

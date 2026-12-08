@@ -1059,6 +1059,11 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
   const projectIconOnly = useClientSettings((settings) => settings.sidebarProjectIconOnly);
   // Filter menu › "Show timestamps": off hides the age; status dots and Woke still show.
   const showTimestamps = useClientSettings((settings) => settings.sidebarShowTimestamps);
+  // Filter menu › "First message": a muted line under the title (Done, Working, Pinned, Settled).
+  const showMessagePreview = useClientSettings((settings) => settings.sidebarShowMessagePreview);
+  const messagePreview = showMessagePreview
+    ? sidebarMessagePreview(thread.source.firstUserMessagePreview, thread.title)
+    : null;
   const rowTimeLabel = (
     <RelativeTimeLabel
       timestamp={
@@ -1551,6 +1556,13 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
         "list-none pb-px [content-visibility:auto] [contain-intrinsic-size:auto_75px]",
         metaLineEmpty && "[contain-intrinsic-size:auto_57px]",
         projectIconOnly && "[contain-intrinsic-size:auto_31px]",
+        // The first-message line adds 16px.
+        messagePreview !== null &&
+          (projectIconOnly
+            ? "[contain-intrinsic-size:auto_47px]"
+            : metaLineEmpty
+              ? "[contain-intrinsic-size:auto_73px]"
+              : "[contain-intrinsic-size:auto_91px]"),
         sortable?.isDragging && "relative z-20",
       )}
     >
@@ -1582,6 +1594,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
         <div
           className={cn(
             "relative z-10 h-[4.625rem] px-(--sidebar-row-content-inset) py-(--sidebar-content-inset)",
+            messagePreview !== null && "h-[5.625rem]",
             (metaLineEmpty || projectIconOnly) && "h-auto",
             // One-line rows sit close like Claude's list: 30px, about 2.2× the 14px title.
             projectIconOnly && "py-1.25",
@@ -1759,6 +1772,18 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
               </span>
             )}
           </div>
+          {messagePreview !== null ? (
+            <div
+              data-testid="sidebar-row-message-preview"
+              className={cn(
+                "h-4 truncate text-xs leading-4 font-medium text-sidebar-foreground/40",
+                // Under the title text, past the project icon that leads it.
+                projectIconOnly && props.project && "ps-5",
+              )}
+            >
+              {messagePreview}
+            </div>
+          ) : null}
           {projectIconOnly ? null : (
             <div className="flex h-5 min-w-0 items-center gap-1">
               {props.project ? (
@@ -1788,6 +1813,13 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
     </li>
   );
 });
+
+/** The row's first-message line, or null when there is none or it only repeats the title. */
+function sidebarMessagePreview(preview: string | null | undefined, title: string): string | null {
+  const line = preview?.trim() ?? "";
+  if (line.length === 0) return null;
+  return line.toLowerCase() === title.trim().toLowerCase() ? null : line;
+}
 
 function latestRunDiff(
   thread: SidebarThreadSummary,

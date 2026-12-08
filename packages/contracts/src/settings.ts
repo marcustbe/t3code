@@ -607,6 +607,8 @@ export const ClientSettingsSchema = Schema.Struct({
   sidebarShowTimestamps: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
   // Sidebar chat rows offer a Snooze button on hover (snoozing stays in the context menu).
   sidebarShowSnoozeButton: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
+  // Sidebar chat rows show the user's first message as a muted line under the title.
+  sidebarShowMessagePreview: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
   // The sidebar toggle always shows its collapsed-sidebar icon instead of morphing between the
   // open and collapsed icons.
   sidebarToggleStaticIcon: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
@@ -676,6 +678,8 @@ export const ClientSettingsSchema = Schema.Struct({
   ),
   // Off keeps the conversation above the composer instead of running into its box.
   chatScrollsBehindComposer: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
+  // The chat minimap: the short lines beside the conversation, one per sent message.
+  chatMinimapVisible: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
   fontSizeCode: CodeFontSize.pipe(
     Schema.withDecodingDefault(Effect.succeed(DEFAULT_CODE_FONT_SIZE)),
   ),
@@ -2339,6 +2343,7 @@ export const ClientSettingsPatch = Schema.Struct({
   sidebarProjectIconOnly: Schema.optionalKey(Schema.Boolean),
   sidebarShowTimestamps: Schema.optionalKey(Schema.Boolean),
   sidebarShowSnoozeButton: Schema.optionalKey(Schema.Boolean),
+  sidebarShowMessagePreview: Schema.optionalKey(Schema.Boolean),
   sidebarToggleStaticIcon: Schema.optionalKey(Schema.Boolean),
   sidebarSurfaceOpacity: Schema.optionalKey(WindowSurfaceOpacity),
   contentSurfaceOpacity: Schema.optionalKey(WindowSurfaceOpacity),
@@ -2377,6 +2382,7 @@ export const ClientSettingsPatch = Schema.Struct({
   fontSizeChat: Schema.optionalKey(ChatFontSize),
   fontWeightChat: Schema.optionalKey(ChatFontWeight),
   chatScrollsBehindComposer: Schema.optionalKey(Schema.Boolean),
+  chatMinimapVisible: Schema.optionalKey(Schema.Boolean),
   fontSizeCode: Schema.optionalKey(CodeFontSize),
   fontSizeTerminal: Schema.optionalKey(TerminalFontSize),
   fontFamilyCode: Schema.optionalKey(FontFamilyPreference),

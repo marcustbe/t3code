@@ -8,6 +8,7 @@ import {
   type ServerProvider,
   type ServerProviderModel,
   type ServerProviderSlashCommand,
+  type ServerProviderUsageLimits,
 } from "@t3tools/contracts";
 import { createModelCapabilities } from "@t3tools/shared/model";
 import * as DateTime from "effect/DateTime";
@@ -183,6 +184,11 @@ function isMissingInstallation(error: EffectAcpErrors.AcpError | ProviderSetupEr
   );
 }
 
+function withoutUsageLimits(draft: ServerProviderDraft): ServerProviderDraft {
+  const { usageLimits: _signedOutAccount, ...rest } = draft;
+  return rest;
+}
+
 interface AntigravityProviderState {
   readonly draft: ServerProviderDraft;
   readonly authRevision: number;
@@ -201,6 +207,10 @@ interface AntigravityProviderOptions {
   /** Modes the last session advertised, saved because initialize alone does not report them. */
   readonly rememberedRuntimeModes?: ReadonlyArray<RuntimeMode>;
   readonly rememberRuntimeModes?: (modes: ReadonlyArray<RuntimeMode>) => Effect.Effect<void>;
+  /** Reads quota from a running agent only; `undefined` keeps the last reading. */
+  readonly readUsageLimits?: (
+    models: ReadonlyArray<ServerProviderModel>,
+  ) => Effect.Effect<ServerProviderUsageLimits | undefined>;
 }
 
 const RUNTIME_MODES_WITHOUT_AUTO = [
@@ -294,6 +304,8 @@ export const makeAntigravityProvider = Effect.fn("makeAntigravityProvider")(func
       yield* options.rememberRuntimeModes(next);
     }
   });
+  const readUsageLimits = (models: ReadonlyArray<ServerProviderModel>) =>
+    options.readUsageLimits ? options.readUsageLimits(models) : Effect.undefined;
   const getSnapshot = SubscriptionRef.get(metadata).pipe(
     Effect.flatMap((state) => options.stampIdentity(state.draft)),
   );
@@ -324,6 +336,10 @@ export const makeAntigravityProvider = Effect.fn("makeAntigravityProvider")(func
               : `Antigravity did not respond to its local health check within ${timeoutMs / 1_000} seconds.`;
     const supportsTextGeneration =
       initialized !== undefined ? yield* options.supportsTextGeneration : false;
+    const usageLimits =
+      initialized !== undefined && before.draft.auth.status === "authenticated"
+        ? yield* readUsageLimits(before.draft.models)
+        : undefined;
     const updatedAt = DateTime.formatIso(yield* DateTime.now);
     const applyCheck = (state: AntigravityProviderState) => {
       if (state.authRevision !== before.authRevision) return state;
@@ -361,6 +377,7 @@ export const makeAntigravityProvider = Effect.fn("makeAntigravityProvider")(func
               }
             : {}),
           ...(message ? { message } : {}),
+          ...(usageLimits ? { usageLimits } : {}),
         },
       } satisfies AntigravityProviderState;
     };
@@ -393,6 +410,27 @@ export const makeAntigravityProvider = Effect.fn("makeAntigravityProvider")(func
           options.stampIdentity(state.draft).pipe(Effect.flatMap(publishSnapshot)),
         ),
       ),
+  });
+
+  const providerScope = yield* Effect.scope;
+  // A started session has a live agent, the only place its quota can be read.
+  const refreshUsageLimits = Effect.fn("AntigravityProvider.refreshUsageLimits")(function* () {
+    const state = yield* SubscriptionRef.get(metadata);
+    if (state.draft.auth.status !== "authenticated") return;
+    const usageLimits = yield* readUsageLimits(state.draft.models);
+    if (!usageLimits) return;
+    const applied = yield* SubscriptionRef.modify(metadata, (current) =>
+      current.authRevision === state.authRevision
+        ? ([true, { ...current, draft: { ...current.draft, usageLimits } }] as const)
+        : ([false, current] as const),
+    );
+    if (applied) {
+      yield* managed.applyUsageLimits({
+        checkedAt: usageLimits.checkedAt,
+        windows: usageLimits.windows,
+        complete: true,
+      });
+    }
   });
 
   const onSessionStarted = Effect.fn("AntigravityProvider.onSessionStarted")(function* (
@@ -461,6 +499,7 @@ export const makeAntigravityProvider = Effect.fn("makeAntigravityProvider")(func
       return [draft.supportedRuntimeModes, next] as const;
     });
     yield* rememberRuntimeModes(previousModes, supportedRuntimeModes);
+    yield* refreshUsageLimits().pipe(Effect.forkIn(providerScope));
   });
 
   const onConfigOptionsUpdated = Effect.fn("AntigravityProvider.onConfigOptionsUpdated")(function* (
@@ -527,7 +566,7 @@ export const makeAntigravityProvider = Effect.fn("makeAntigravityProvider")(func
       {
         authRevision: state.authRevision + 1,
         draft: {
-          ...state.draft,
+          ...withoutUsageLimits(state.draft),
           auth: {
             status: "unauthenticated",
             ...(usesCredentials ? options.auth : {}),

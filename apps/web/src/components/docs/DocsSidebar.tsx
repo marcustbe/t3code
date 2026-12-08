@@ -6,7 +6,7 @@ import { T, useGT } from "gt-react";
 import { ChevronRightIcon, EllipsisIcon, FolderPlusIcon, PlusIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
 
-import { useLocalStorage } from "~/hooks/useLocalStorage";
+import { useLocalStorage, writeLocalStorageValue } from "~/hooks/useLocalStorage";
 import { readLocalApi } from "~/localApi";
 import { cn } from "~/lib/utils";
 import { docAbsolutePath, docFolderId, docsEnvironment, docSourceId } from "~/state/docs";
@@ -16,6 +16,7 @@ import { useEnvironmentQuery } from "~/state/query";
 import { Button } from "../ui/button";
 import { Menu, MenuItem, MenuPopup, MenuSeparator, MenuTrigger } from "../ui/menu";
 import { useDocOutline } from "./docOutline";
+import { DocsSourceIcon, docsSourceLabel } from "./DocsSourceIcon";
 import {
   buildDocsTree,
   docAncestorKeys,
@@ -31,6 +32,19 @@ const TreeState = Schema.Struct({
   closed: Schema.Array(Schema.String),
 });
 const EMPTY_TREE_STATE = { open: [], closed: [] } satisfies typeof TreeState.Type;
+
+/** Opens these source and folder rows, so the tree shows them the next time it renders. */
+export function revealInDocsTree(keys: ReadonlyArray<string>) {
+  writeLocalStorageValue(
+    TREE_STATE_KEY,
+    (state) => ({
+      open: [...state.open.filter((key) => !keys.includes(key)), ...keys],
+      closed: state.closed.filter((key) => !keys.includes(key)),
+    }),
+    EMPTY_TREE_STATE,
+    TreeState,
+  );
+}
 
 const ROW =
   "group/docs-row relative flex h-7 w-full min-w-0 cursor-pointer items-center gap-1 rounded-lg pe-1 text-start text-sm outline-none hover:bg-sidebar-row-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70";
@@ -164,7 +178,8 @@ function SourceSection(props: {
         depth={0}
         open={props.open}
         onToggle={() => props.onToggle(sourceTreeKey(props.source.id))}
-        label={props.source.name}
+        label={docsSourceLabel(props.source)}
+        icon={<DocsSourceIcon environmentId={props.environmentId} source={props.source} />}
         strong
         menu={
           <>
@@ -293,6 +308,8 @@ function TreeRow(props: {
   open: boolean;
   onToggle: () => void;
   label: string;
+  /** Sits between the chevron and the label (a source's project icon or emoji). */
+  icon?: ReactNode;
   strong?: boolean;
   menu: ReactNode;
   menuLabel: string;
@@ -311,6 +328,9 @@ function TreeRow(props: {
             props.open && "rotate-90",
           )}
         />
+        {props.icon ? (
+          <span className="mx-0.5 flex shrink-0 items-center">{props.icon}</span>
+        ) : null}
         <span
           className={cn(
             "min-w-0 flex-1 truncate",

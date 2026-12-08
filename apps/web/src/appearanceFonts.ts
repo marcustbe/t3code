@@ -13,12 +13,14 @@ import {
   MIN_INTERFACE_FONT_SIZE,
 } from "@t3tools/contracts";
 
+// "Ghost SF Symbols" (index.css) only covers SF Symbols' private-use range, so pasted symbols draw
+// from SF Pro instead of a missing-glyph box while every other character keeps its font.
 export const DEFAULT_SANS_FONT_STACK =
-  '-apple-system, BlinkMacSystemFont, "Inter Variable", "Segoe UI", system-ui, sans-serif';
+  '"Ghost SF Symbols", -apple-system, BlinkMacSystemFont, "Inter Variable", "Segoe UI", system-ui, sans-serif';
 
 // Some engines map `ui-monospace` to a proportional font, so prefer concrete names.
 export const DEFAULT_CODE_FONT_STACK =
-  '"SF Mono", "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace';
+  '"SF Mono", "SFMono-Regular", Menlo, Consolas, "Liberation Mono", "Ghost SF Symbols", monospace';
 
 export const TYPOGRAPHY_ADVANCED_STORAGE_KEY = "t3code:typography-advanced";
 

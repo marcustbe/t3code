@@ -588,6 +588,9 @@ export function useSettingsRestore(onRestored?: () => void) {
     ...(settings.chatScrollsBehindComposer !== DEFAULT_UNIFIED_SETTINGS.chatScrollsBehindComposer
       ? [gt("Chat scrolls behind composer")]
       : []),
+    ...(settings.chatMinimapVisible !== DEFAULT_UNIFIED_SETTINGS.chatMinimapVisible
+      ? [gt("Chat minimap")]
+      : []),
     ...(settings.htmlPreviewWidth !== DEFAULT_UNIFIED_SETTINGS.htmlPreviewWidth
       ? [gt("HTML preview width")]
       : []),
@@ -819,6 +822,7 @@ export function useSettingsRestore(onRestored?: () => void) {
       contentSurfaceOpacity: DEFAULT_UNIFIED_SETTINGS.contentSurfaceOpacity,
       panelSurfaceOpacity: DEFAULT_UNIFIED_SETTINGS.panelSurfaceOpacity,
       chatScrollsBehindComposer: DEFAULT_UNIFIED_SETTINGS.chatScrollsBehindComposer,
+      chatMinimapVisible: DEFAULT_UNIFIED_SETTINGS.chatMinimapVisible,
       windowBlurRadius: DEFAULT_UNIFIED_SETTINGS.windowBlurRadius,
       windowMaterial: DEFAULT_UNIFIED_SETTINGS.windowMaterial,
       backgroundGrain: DEFAULT_UNIFIED_SETTINGS.backgroundGrain,

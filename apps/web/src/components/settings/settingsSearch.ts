@@ -30,6 +30,8 @@ export type SettingsPath =
   | "/settings/providers"
   | "/settings/threads"
   | "/settings/browser"
+  | "/settings/connectors"
+  | "/settings/skills"
   | "/settings/devices"
   | "/settings/scheduled-tasks"
   | "/settings/source-control"
@@ -108,6 +110,8 @@ export const SETTINGS_SECTION_LABELS: Readonly<Record<SettingsPath, string>> = {
   "/settings/providers": msg("Providers"),
   "/settings/threads": msg("Threads"),
   "/settings/browser": msg("Browser"),
+  "/settings/connectors": msg("Connectors"),
+  "/settings/skills": msg("Skills"),
   "/settings/devices": msg("Devices"),
   "/settings/scheduled-tasks": msg("Scheduled tasks"),
   "/settings/source-control": msg("Source control"),
@@ -154,6 +158,8 @@ const ALL_SETTINGS_NAV_GROUPS: ReadonlyArray<SettingsNavGroup> = [
     paths: [
       "/settings/providers",
       "/settings/threads",
+      "/settings/connectors",
+      "/settings/skills",
       "/settings/browser",
       "/settings/devices",
       "/settings/scheduled-tasks",
@@ -652,6 +658,12 @@ export const SETTINGS_SEARCH_ITEMS = [
     title: msg("Chat scrolls behind composer"),
     to: "/settings/appearance",
     searchTerms: [msg("conversation messages composer bottom overlap fade mask under input box")],
+  },
+  {
+    id: "chat-minimap",
+    title: msg("Chat minimap"),
+    to: "/settings/appearance",
+    searchTerms: [msg("lines beside the conversation jump to message overview navigator")],
   },
   {
     id: "composer-context",
@@ -1717,6 +1729,18 @@ export const SETTINGS_SEARCH_ITEMS = [
     secretProvidersOnly: true,
   },
   {
+    id: "skills",
+    title: msg("Skills"),
+    to: "/settings/skills",
+    searchTerms: [msg("agent skills SKILL.md claude codex personal project plugin")],
+  },
+  {
+    id: "mcp-sign-ins",
+    title: msg("MCP servers that need a sign-in"),
+    to: "/settings/connectors",
+    searchTerms: [msg("connectors mcp servers sign in login oauth authenticate claude codex")],
+  },
+  {
     id: "archive",
     title: msg("Archived threads"),
     to: "/settings/archived",
@@ -1741,6 +1765,8 @@ const SETTINGS_CATEGORY_SCOPES: Readonly<Record<SettingsPath, SettingsSearchScop
   "/settings/providers": null,
   "/settings/threads": null,
   "/settings/browser": null,
+  "/settings/connectors": "environment",
+  "/settings/skills": "environment",
   "/settings/devices": null,
   "/settings/source-control": "environment-defaults",
   "/settings/worktrees": "project-defaults",

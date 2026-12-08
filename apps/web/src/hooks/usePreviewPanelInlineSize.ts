@@ -37,6 +37,7 @@ export function usePreviewPanelInlineSize(
     minWidth: PREVIEW_PANEL_MIN_WIDTH,
     maxWidth,
     edge: "left",
+    onDragStart: holdChatColumnLayout,
   });
   const observeRow = (host: HTMLElement) => {
     const row = container ?? (enabled ? host.parentElement : null) ?? null;
@@ -72,4 +73,27 @@ function getPreviewPanelMaxWidth(viewportWidth: number, containerWidth?: number)
     containerWidth === undefined ? Infinity : Math.floor(containerWidth) - SIBLING_COLUMN_MIN_WIDTH;
   // Keep max >= min; an inverted clamp would overwrite the saved width on drag end.
   return Math.max(PREVIEW_PANEL_MIN_WIDTH, Math.min(fractionCap, containerCap));
+}
+
+/**
+ * A drag resizes the panel every frame. Reflowing the chat beside it each frame (every visible
+ * row re-wraps and the list re-measures it) made the drag lag, so the chat's content keeps the
+ * width it had when the drag started and lays out once on release; meanwhile its column clips
+ * (`overflow-x-hidden`) or pads it. The header still follows, so its line stays unbroken.
+ */
+function holdChatColumnLayout(host: HTMLElement | null): () => void {
+  const column = host?.parentElement?.querySelector<HTMLElement>(":scope > [data-chat-column]");
+  if (!column) return () => undefined;
+  const width = `${column.clientWidth}px`;
+  const held = Array.from(column.children).filter(
+    (child): child is HTMLElement =>
+      child instanceof HTMLElement && !child.hasAttribute("data-chat-header"),
+  );
+  const previous = held.map((child) => child.style.width);
+  for (const child of held) child.style.width = width;
+  return () => {
+    held.forEach((child, index) => {
+      child.style.width = previous[index] ?? "";
+    });
+  };
 }

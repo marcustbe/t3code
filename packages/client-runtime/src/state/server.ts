@@ -1626,6 +1626,11 @@ export function createServerEnvironmentAtoms<R, E>(
       tag: WS_METHODS.serverGetProviderRuntimeModeLimits,
       staleTimeMs: 5_000,
     }),
+    skills: createEnvironmentRpcQueryAtomFamily(runtime, {
+      label: "environment-data:server:skills",
+      tag: WS_METHODS.serverListSkills,
+      staleTimeMs: 15_000,
+    }),
     traceDiagnostics: createEnvironmentRpcQueryAtomFamily(runtime, {
       label: "environment-data:server:trace-diagnostics",
       tag: WS_METHODS.serverGetTraceDiagnostics,

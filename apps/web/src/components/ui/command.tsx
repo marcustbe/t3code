@@ -3,6 +3,7 @@ import { SearchIcon } from "lucide-react";
 import { useRef } from "react";
 import type * as React from "react";
 import { cn } from "~/lib/utils";
+import { observeResize } from "~/lib/observeResize";
 import { useNativeTitlebarHeight } from "~/lib/windowControlsOverlay";
 import {
   Autocomplete,
@@ -55,6 +56,35 @@ function CommandDialogViewport({ className, ...props }: CommandDialogPrimitive.V
   );
 }
 
+const BACKING_RECT_PROPERTIES = [
+  "--command-popup-left",
+  "--command-popup-top",
+  "--command-popup-width",
+  "--command-popup-height",
+] as const;
+
+/**
+ * Publishes the open palette's box on <html> (offset* ignore the open/close scale), so index.css
+ * can put an opaque backing behind it in the transparent window: Chromium's backdrop blur only
+ * fully blurs opaque pixels, and over the see-through sidebar the chats showed through sharp.
+ */
+function trackCommandPopupBacking(popup: HTMLElement): () => void {
+  const root = document.documentElement;
+  const write = () => {
+    const values = [popup.offsetLeft, popup.offsetTop, popup.offsetWidth, popup.offsetHeight];
+    BACKING_RECT_PROPERTIES.forEach((property, index) =>
+      root.style.setProperty(property, `${values[index]}px`),
+    );
+  };
+  write();
+  // The viewport too: a window resize moves the palette without resizing it.
+  const stop = observeResize(popup.offsetParent ? [popup, popup.offsetParent] : popup, write);
+  return () => {
+    stop();
+    for (const property of BACKING_RECT_PROPERTIES) root.style.removeProperty(property);
+  };
+}
+
 function CommandDialogPopup({
   className,
   children,
@@ -71,7 +101,15 @@ function CommandDialogPopup({
         <CommandDialogPrimitive.Popup
           // The first tabbable can be an input addon, such as a submenu's Back button.
           initialFocus={() => popupRef.current?.querySelector("input") ?? true}
-          ref={popupRef}
+          ref={(node) => {
+            popupRef.current = node;
+            if (!node) return;
+            const stopBacking = trackCommandPopupBacking(node);
+            return () => {
+              stopBacking();
+              popupRef.current = null;
+            };
+          }}
           className={cn(
             DIALOG_POPUP_CLASS,
             "pointer-events-auto max-h-105 max-w-xl text-foreground data-ending-style:pointer-events-none",
@@ -109,7 +147,9 @@ function CommandInput({
   ...props
 }: React.ComponentProps<typeof AutocompleteInput>) {
   return (
-    <div className="px-[var(--command-shell-inset)] py-1.5 [&_[data-slot=autocomplete-start-addon]]:ps-[calc(var(--command-shell-inset)+0.0625rem)]">
+    // A separator line under the field divides it from the results, inset like the rows' hover
+    // greys (the shell inset), not touching the palette's edges.
+    <div className="relative px-[var(--command-shell-inset)] py-1.5 after:pointer-events-none after:absolute after:inset-x-[var(--command-shell-inset)] after:bottom-0 after:h-(--separator-width) after:bg-separator after:content-[''] [&_[data-slot=autocomplete-start-addon]]:ps-[calc(var(--command-shell-inset)+0.0625rem)]">
       <AutocompleteInput
         autoFocus
         className={cn(

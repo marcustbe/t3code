@@ -135,6 +135,39 @@ export const ServerProviderSkill = Schema.Struct({
 });
 export type ServerProviderSkill = typeof ServerProviderSkill.Type;
 
+export const ServerSkillSource = Schema.Literals([
+  "personal",
+  "project",
+  "plugin",
+  "system",
+  "other",
+]);
+export type ServerSkillSource = typeof ServerSkillSource.Type;
+
+/** One skill on the server's machine, with every provider that lists it. */
+export const ServerSkill = Schema.Struct({
+  name: TrimmedNonEmptyString,
+  description: Schema.optional(TrimmedNonEmptyString),
+  /** The skill file with symlinks resolved, so a linked skill appears once. */
+  path: TrimmedNonEmptyString,
+  source: ServerSkillSource,
+  enabled: Schema.Boolean,
+  providers: Schema.Array(
+    Schema.Struct({
+      instanceId: ProviderInstanceId,
+      driver: ProviderDriverKind,
+      displayName: Schema.optional(TrimmedNonEmptyString),
+    }),
+  ),
+});
+export type ServerSkill = typeof ServerSkill.Type;
+
+export const ServerListSkillsResult = Schema.Struct({
+  homePath: Schema.optional(TrimmedNonEmptyString),
+  skills: Schema.Array(ServerSkill),
+});
+export type ServerListSkillsResult = typeof ServerListSkillsResult.Type;
+
 export const ServerProviderWorkspaceSnapshot = Schema.Struct({
   cwd: TrimmedNonEmptyString,
   checkedAt: IsoDateTime,

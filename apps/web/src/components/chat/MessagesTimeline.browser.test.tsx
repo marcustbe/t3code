@@ -729,6 +729,88 @@ describe("MessagesTimeline messages", () => {
     }
   });
 
+  it("stays pinned to the end of a working turn while the chat width changes", async () => {
+    setup();
+    const props = { ...baseProps(), isWorking: true };
+    const runId = RunId.make("live-run");
+    const entries = Array.from({ length: 30 }, (_, index) =>
+      message(
+        `Turn ${index}. ${"Collapsing a sidebar must not move the reader. ".repeat(16)}`,
+        { role: index % 2 === 0 ? "user" : "assistant", runId: index % 2 ? runId : null },
+        `width-${index}`,
+      ),
+    );
+    await using screen = await renderTimeline(entries, props);
+    const viewport = props.listRef.current!.getScrollableNode()!;
+    const distanceFromEnd = () =>
+      viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop;
+    await vi.waitFor(() => {
+      expect(viewport.scrollHeight).toBeGreaterThan(viewport.clientHeight * 2);
+      expect(distanceFromEnd()).toBeLessThan(2);
+    });
+    // An animated follow left the reader up by the rewrap, then glided back in scroll steps.
+    const shortfalls: number[] = [];
+    viewport.addEventListener("scroll", () => shortfalls.push(Math.round(distanceFromEnd())));
+    for (const width of [520, 700, 900]) {
+      const height = viewport.scrollHeight;
+      screen.container.style.width = `${width}px`;
+      await vi.waitFor(() => {
+        expect(viewport.scrollHeight).not.toBe(height);
+        expect(distanceFromEnd()).toBeLessThan(2);
+      });
+    }
+    expect(shortfalls.length).toBeGreaterThan(0);
+    expect(Math.max(...shortfalls)).toBeLessThan(2);
+  });
+
+  it("anchors a follow-up message under the chat header, not behind its controls", async () => {
+    setup();
+    const onAnchorReady = vi.fn();
+    const entries = [
+      message("First question", {}, "ask-1"),
+      message("First answer", { role: "assistant" }, "answer-1"),
+      message("Follow-up question", { inputIntent: "steer" }, "ask-2"),
+    ];
+    await using screen = await renderTimeline(entries, {
+      topFadeEnabled: true,
+      anchorMessageId: MessageId.make("ask-2"),
+      onAnchorReady,
+    });
+    const viewport = screen.container.querySelector<HTMLElement>(".messages-timeline-scroll")!;
+    const overlap = -parseFloat(getComputedStyle(viewport).marginTop);
+    expect(overlap).toBeGreaterThan(0);
+    await vi.waitFor(() =>
+      expect(onAnchorReady).toHaveBeenCalledWith(MessageId.make("ask-2"), 2, overlap + 24),
+    );
+  });
+
+  it("opens an idle thread at the start of a last reply taller than the view", async () => {
+    setup();
+    const entries = [
+      message("Explain it", {}, "ask"),
+      message(
+        Array.from(
+          { length: 40 },
+          (_, index) => `Paragraph ${index}. ${"Reading text. ".repeat(20)}`,
+        ).join("\n\n"),
+        { role: "assistant" },
+        "reply",
+      ),
+    ];
+    const props = { ...baseProps(), opensAtReplyStart: true };
+    await using screen = await renderTimeline(entries, props);
+    const viewport = props.listRef.current!.getScrollableNode()!;
+    const replyTop = () =>
+      screen.container
+        .querySelector<HTMLElement>('[data-timeline-row-id="entry-reply"]')!
+        .getBoundingClientRect().top - viewport.getBoundingClientRect().top;
+    await vi.waitFor(() => {
+      expect(viewport.scrollHeight).toBeGreaterThan(viewport.clientHeight * 2);
+      expect(viewport.scrollTop).toBeGreaterThan(0);
+      expect(Math.abs(replyTop() - 24)).toBeLessThan(2);
+    });
+  });
+
   it("disables the minimap's next turn button at the bottom of the thread", async () => {
     setup();
     const props = baseProps();

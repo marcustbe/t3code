@@ -68,6 +68,7 @@ import * as HostProcess from "@t3tools/shared/HostProcess";
 
 import packageJson from "../../../package.json" with { type: "json" };
 import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
+import * as McpSignInsNeeded from "../../mcpApps/McpSignInsNeeded.ts";
 import * as ProviderEventLoggers from "@t3tools/provider-core/server/ProviderEventLoggers";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
 import * as EffectWorker from "../EffectWorker.ts";
@@ -4199,7 +4200,7 @@ describe("CodexAdapterV2 post-settle continuation", () => {
   );
 
   it.effect.each(["before", "during"] as const)(
-    "surfaces a user MCP server that fails to start %s the turn, with a sign-in when it needs one",
+    "surfaces a user MCP server that fails to start %s the turn, and lists one that needs a sign-in for Settings",
     (timing) =>
       Effect.gen(function* () {
         const nativeThreadId = "mcp-startup-failed-thread";
@@ -4295,15 +4296,18 @@ describe("CodexAdapterV2 post-settle continuation", () => {
             ? [[event.turnItem.title, event.turnItem.mcpSignIn?.server ?? null]]
             : [],
         );
-        assert.deepEqual(notices, [
-          ["MCP server example_mcp failed to start", null],
-          ["MCP server login_mcp failed to start", "login_mcp"],
-        ]);
+        assert.deepEqual(notices, [["MCP server example_mcp failed to start", null]]);
+        const listed = yield* (yield* McpSignInsNeeded.McpSignInsNeeded).list;
+        assert.deepEqual(
+          listed.map((entry) => [entry.server, entry.driver]),
+          [["login_mcp", "codex"]],
+        );
       }).pipe(
         Effect.provide(
           Layer.mergeAll(
             IdAllocator.layer,
             McpProviderSessions.layer,
+            McpSignInsNeeded.layer,
             NodeServices.layer,
             NodeCrypto.layer,
           ),

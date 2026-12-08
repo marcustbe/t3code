@@ -87,3 +87,92 @@ it.effect("settles only completed runs of snoozed routines", () =>
     );
   }).pipe(Effect.scoped),
 );
+
+it.effect("retries a settle held by background work once that work ends", () =>
+  Effect.gen(function* () {
+    const completed = (thread: string, run: string) =>
+      ({
+        type: "run.updated",
+        threadId: ThreadId.make(thread),
+        payload: {
+          id: RunId.make(run),
+          threadId: ThreadId.make(thread),
+          userMessageId: MessageId.make(`scheduled-task-message:quiet:${run}:schedule`),
+          status: "completed",
+        },
+      }) as unknown as OrchestrationV2DomainEvent;
+    const workEnded = (thread: string) =>
+      ({
+        type: "provider-thread.updated",
+        threadId: ThreadId.make(thread),
+        payload: { pendingBackgroundTasks: [] },
+      }) as unknown as OrchestrationV2DomainEvent;
+    const userRun = (thread: string) =>
+      ({
+        type: "run.updated",
+        threadId: ThreadId.make(thread),
+        payload: {
+          id: RunId.make(`${thread}:user`),
+          threadId: ThreadId.make(thread),
+          userMessageId: MessageId.make("message:1"),
+          status: "running",
+        },
+      }) as unknown as OrchestrationV2DomainEvent;
+    const events = [
+      // Held: background agents still running when the run completed.
+      completed("busy", "busy:1"),
+      // The duplicate completion retries with a fresh command id (still held).
+      completed("busy", "busy:1"),
+      workEnded("busy"),
+      // Held, then the user writes in it: no more retries for that run.
+      completed("taken", "taken:1"),
+      userRun("taken"),
+      workEnded("taken"),
+      // Settled threads stop retrying.
+      workEnded("busy"),
+      // Marks the end: events run in order, so its dispatch follows every one above.
+      completed("end", "end:1"),
+    ];
+    const attempts = yield* Queue.unbounded<string>();
+    const settled = new Set<string>();
+
+    yield* ScheduledTaskSettleReactor.make.pipe(
+      Effect.flatMap((reactor) => reactor.start()),
+      Effect.provideService(Orchestrator.OrchestratorV2, {
+        streamDomainEvents: Stream.fromIterable(events),
+        dispatch: (command: OrchestrationV2Command) =>
+          Effect.suspend(() => {
+            Queue.offerUnsafe(attempts, command.commandId);
+            // Background work ends with the provider-thread update: only then may it settle.
+            const allowed =
+              command.type === "thread.settle" && command.commandId.endsWith(":retry:2");
+            if (allowed) settled.add(command.threadId);
+            return allowed
+              ? Effect.succeed({ sequence: 1 })
+              : Effect.fail(
+                  new Orchestrator.OrchestratorDispatchError({
+                    commandId: command.commandId,
+                    commandType: command.type,
+                    cause: "still running background agents or commands",
+                  }),
+                );
+          }),
+      } as unknown as Orchestrator.OrchestratorV2["Service"]),
+      Effect.provideService(ScheduledTaskService.ScheduledTaskService, {
+        list: () =>
+          Effect.succeed({ tasks: [{ id: ScheduledTaskId.make("quiet"), settleWhenDone: true }] }),
+      } as unknown as ScheduledTaskService.ScheduledTaskService["Service"]),
+    );
+    const seen: Array<string> = [];
+    for (let index = 0; index < 5; index++) seen.push(yield* Queue.take(attempts));
+
+    assert.deepEqual(seen, [
+      "server:routine-settle:busy:busy:1",
+      "server:routine-settle:busy:busy:1:retry:1",
+      "server:routine-settle:busy:busy:1:retry:2",
+      "server:routine-settle:taken:taken:1",
+      "server:routine-settle:end:end:1",
+    ]);
+    assert.deepEqual([...settled], ["busy"]);
+  }).pipe(Effect.scoped),
+);

@@ -15,6 +15,7 @@ import {
 } from "../WorkspaceBreadcrumb";
 import { DocEditor } from "./DocEditor";
 import { DocsLayout } from "./DocsLayout";
+import { DocsSourceIcon, docsSourceLabel } from "./DocsSourceIcon";
 import { useDocActions } from "./useDocActions";
 
 /** One doc as a full page, with the folders tree beside it. */
@@ -48,8 +49,11 @@ export function DocPage({ docId }: { docId: string }) {
             {source && source.kind !== "ghost" ? (
               <>
                 <WorkspaceBreadcrumbSeparator />
-                <WorkspaceBreadcrumbItem className="truncate">
-                  {source.name}
+                <WorkspaceBreadcrumbItem className="min-w-0 shrink gap-1.5">
+                  {environmentId ? (
+                    <DocsSourceIcon environmentId={environmentId} source={source} />
+                  ) : null}
+                  <span className="truncate">{docsSourceLabel(source)}</span>
                 </WorkspaceBreadcrumbItem>
               </>
             ) : null}

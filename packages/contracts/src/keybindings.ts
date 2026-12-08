@@ -34,6 +34,21 @@ export const MODEL_PICKER_JUMP_KEYBINDING_COMMANDS = [
 export type ModelPickerJumpKeybindingCommand =
   (typeof MODEL_PICKER_JUMP_KEYBINDING_COMMANDS)[number];
 
+// Ghost: start a new chat in the Nth project, numbered in sidebar order.
+export const NEW_CHAT_IN_PROJECT_KEYBINDING_COMMANDS = [
+  "chat.newInProject.1",
+  "chat.newInProject.2",
+  "chat.newInProject.3",
+  "chat.newInProject.4",
+  "chat.newInProject.5",
+  "chat.newInProject.6",
+  "chat.newInProject.7",
+  "chat.newInProject.8",
+  "chat.newInProject.9",
+] as const;
+export type NewChatInProjectKeybindingCommand =
+  (typeof NEW_CHAT_IN_PROJECT_KEYBINDING_COMMANDS)[number];
+
 const THREAD_KEYBINDING_COMMANDS = [
   "thread.stop",
   "thread.steerQueuedMessage",
@@ -111,6 +126,7 @@ export const STATIC_KEYBINDING_COMMANDS = [
   "chat.new",
   "chat.newLocal",
   "chat.newWithoutProject",
+  ...NEW_CHAT_IN_PROJECT_KEYBINDING_COMMANDS,
   "chat.find",
   "editor.openFavorite",
   "usage.cost",

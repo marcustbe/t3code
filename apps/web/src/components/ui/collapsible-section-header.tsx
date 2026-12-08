@@ -30,7 +30,9 @@ export function CollapsibleSectionHeader({
       type="button"
       aria-expanded={expanded}
       className={cn(
-        "flex w-full cursor-pointer items-center gap-2 rounded-lg text-left font-medium hover:bg-sidebar-row-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70",
+        "flex w-full cursor-pointer items-center gap-2 rounded-lg text-left font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70",
+        // Sidebar shelves (Done, Working, Settled) have no hover grey: the label brightens instead.
+        chevronAfterLabel ? tone === "muted" && SECTION_LABEL_HOVER : "hover:bg-sidebar-row-hover",
         // The label starts 8px in so its first glyph lines up with the footer's gear below.
         // Sidebar shelves hover 26px tall, 4px under the 30px chat rows (his ask: 30px read too tall).
         variant === "panel" ? "h-8 ps-2 pe-2.5 text-xs" : "h-6.5 ps-2 pe-2.5 text-xs",
@@ -70,15 +72,20 @@ export function CollapsibleSectionHeader({
   );
 }
 
-/** The shelf chevron for a header that puts it right after its label: down open, right closed. */
+/** Sidebar shelf labels (Done, Working, Settled) light up toward the foreground on hover. */
+export const SECTION_LABEL_HOVER =
+  "transition-colors duration-100 hover:text-sidebar-foreground motion-reduce:transition-none";
+
+/** The shelf chevron for a header that puts it right after its label: down open, right closed.
+ *  Always visible; it turns in 120ms on collapse/expand (transform only, off for reduced motion). */
 export function SectionChevron({ expanded }: { expanded: boolean }) {
   return (
     <SectionChevronSymbol
       aria-hidden
       className={cn(
-        "shrink-0 transition-transform",
+        "shrink-0 transition-transform duration-[120ms] ease-out motion-reduce:transition-none",
         SECTION_CHEVRON_IS_SF
-          ? cn("h-2 w-[4.5px]", expanded ? "-rotate-90" : "rotate-180")
+          ? cn("h-2 w-[4.5px]", expanded ? "-rotate-90" : "-rotate-180")
           : !expanded && "-rotate-90",
       )}
     />

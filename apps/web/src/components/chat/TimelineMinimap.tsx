@@ -191,7 +191,7 @@ export function TimelineMinimap({
                   <span
                     aria-hidden="true"
                     className={cn(
-                      "pointer-events-none absolute left-0 h-[var(--minimap-strip-height,2px)] rounded-full transition-[width] duration-150 after:absolute after:inset-0 after:rounded-full after:bg-foreground/75 after:opacity-0 after:transition-opacity after:duration-150 data-[in-view=true]:after:opacity-100",
+                      "pointer-events-none absolute left-0 h-[var(--minimap-strip-height,1.5px)] rounded-full transition-[width] duration-150 after:absolute after:inset-0 after:rounded-full after:bg-foreground/75 after:opacity-0 after:transition-opacity after:duration-150 data-[in-view=true]:after:opacity-100",
                       activeDistance === 0 ? "bg-foreground/90" : "bg-foreground/35",
                       activeDistance === 0
                         ? "w-6"
@@ -211,7 +211,7 @@ export function TimelineMinimap({
                         stripMap.delete(item.id);
                       }
                     }}
-                    style={{ top, marginTop: "calc(var(--minimap-strip-height, 2px) / -2)" }}
+                    style={{ top, marginTop: "calc(var(--minimap-strip-height, 1.5px) / -2)" }}
                   />
                 );
               })}

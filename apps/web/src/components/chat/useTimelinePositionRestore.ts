@@ -1,6 +1,9 @@
 import type { LegendListRef } from "@legendapp/list/react";
-import type { MessagesTimelineRow } from "./MessagesTimeline.logic";
-import type { RememberedTimelinePosition } from "./timelineScrollAnchoring";
+import { resolveFinishedReplyStartIndex, type MessagesTimelineRow } from "./MessagesTimeline.logic";
+import {
+  CHAT_TIMELINE_ANCHOR_OFFSET,
+  type RememberedTimelinePosition,
+} from "./timelineScrollAnchoring";
 import type { TimelineViewport } from "./timelineViewport";
 
 // A streaming reply moves the end every frame, so the target may never hold
@@ -45,6 +48,26 @@ export function settleListScroll(
 export const measuredEndOffset = (element: HTMLElement) =>
   element.scrollHeight - element.clientHeight;
 
+/** The offset that puts a row's top `offsetWithinRow` above the viewport's top, once it renders. */
+function rowOffsetTarget(list: LegendListRef, rowId: string, offsetWithinRow: number) {
+  return (element: HTMLElement) => {
+    const state = list.getState();
+    const rowIndex = state.indexByKey(rowId);
+    const row = rowIndex === undefined ? undefined : state.elementAtIndex(rowIndex);
+    if (!row) return undefined;
+    return Math.max(
+      0,
+      Math.min(
+        element.scrollTop +
+          row.getBoundingClientRect().top -
+          element.getBoundingClientRect().top +
+          offsetWithinRow,
+        measuredEndOffset(element),
+      ),
+    );
+  };
+}
+
 /**
  * Scrolls a newly shown thread back to where the user left it, or to its end,
  * and reports the thread positioned once the saved row settles. Any navigation
@@ -59,6 +82,7 @@ export function startTimelinePositionRestore({
   rememberedPosition: position,
   citationPending,
   releaseForFind,
+  replyStartInset,
   onPositioned,
 }: {
   readonly list: LegendListRef;
@@ -74,6 +98,11 @@ export function startTimelinePositionRestore({
    * and MessagesTimeline holds find's reveal until this reports it positioned.
    */
   readonly releaseForFind: boolean;
+  /**
+   * The chat header's overlap when a thread opening at its end should instead show the start of
+   * a last reply too long to see whole; null while it runs, so it keeps following its end.
+   */
+  readonly replyStartInset: () => number | null;
   readonly onPositioned: (identity: string) => void;
 }): () => void {
   if (citationPending) {
@@ -92,8 +121,9 @@ export function startTimelinePositionRestore({
     releaseScrollHold();
     unsubscribe();
   };
+  let ownNavigation = false;
   const unsubscribe = viewport.subscribe(() => {
-    if (cancelled) return;
+    if (cancelled || ownNavigation) return;
     stop();
     void list.scrollToOffset({ offset: viewport.scrollNode.scrollTop, animated: false });
     onPositioned(listIdentityKey);
@@ -116,31 +146,53 @@ export function startTimelinePositionRestore({
         listOpenedOn === listIdentityKey
         ? undefined
         : list.scrollToEnd({ animated: false });
-  const settlesAtEnd = position?.atEnd !== false && scrolling !== undefined;
+  const lastMessage = rows.findLast(
+    (row) => row.kind === "message" && row.message.role !== "system",
+  );
+  const replyInset =
+    position?.atEnd !== false &&
+    !releaseForFind &&
+    lastMessage?.kind === "message" &&
+    lastMessage.message.role === "assistant"
+      ? replyStartInset()
+      : null;
+  const settlesAtEnd =
+    position?.atEnd !== false && (scrolling !== undefined || replyInset !== null);
   void Promise.resolve(scrolling).then(async () => {
     if (cancelled) return;
     if (settlesAtEnd) {
       await settleListScroll(list, measuredEndOffset, () => cancelled);
+      // Opening on the last line of a long reply shows its end first; start where it begins.
+      const replyIndex =
+        replyInset === null || cancelled
+          ? null
+          : resolveFinishedReplyStartIndex(rows, list.getState(), replyInset);
+      const replyRow = replyIndex === null ? undefined : rows[replyIndex];
+      if (replyIndex !== null && replyRow) {
+        const viewOffset = replyInset! + CHAT_TIMELINE_ANCHOR_OFFSET;
+        // Reading a reply from its start is not following the end.
+        ownNavigation = true;
+        viewport.navigate({ releasesFollow: true });
+        ownNavigation = false;
+        await list.scrollToIndex({
+          index: replyIndex,
+          animated: false,
+          viewPosition: 0,
+          viewOffset,
+        });
+        if (!cancelled) {
+          await settleListScroll(
+            list,
+            rowOffsetTarget(list, replyRow.id, -viewOffset),
+            () => cancelled,
+          );
+        }
+      }
     } else if (position?.atEnd === false && index >= 0) {
       // Keep the saved row mounted until its measured position and the DOM agree.
       await settleListScroll(
         list,
-        (element) => {
-          const state = list.getState();
-          const rowIndex = state.indexByKey(position.rowId);
-          const row = rowIndex === undefined ? undefined : state.elementAtIndex(rowIndex);
-          if (!row) return undefined;
-          return Math.max(
-            0,
-            Math.min(
-              element.scrollTop +
-                row.getBoundingClientRect().top -
-                element.getBoundingClientRect().top +
-                position.offsetWithinRow,
-              measuredEndOffset(element),
-            ),
-          );
-        },
+        rowOffsetTarget(list, position.rowId, position.offsetWithinRow),
         () => cancelled,
       );
     }

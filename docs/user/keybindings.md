@@ -85,6 +85,7 @@ The last matching rule in `keybindings.json` wins, even across different command
 - `thread.undo` (`mod+z`): Undoes recent sidebar actions (unpin, settle, snooze, archive, discard draft) within 5 seconds, including consecutive actions of the same kind.
 - `navigation.back` (`mod+[`) / `navigation.forward` (`mod+]`): Moves through visited pages.
 - `chat.new` / `chat.newLocal` / `chat.newWithoutProject` (`mod+alt+n`): Start new threads using your [new-thread defaults](./thread-sidebar.md#start-a-thread) or [without a project](./thread-sidebar.md#start-without-a-project).
+- `chat.newInProject.1`–`chat.newInProject.9` (`mod+alt+1`–`mod+alt+9`): Start a new thread in the 1st–9th project, counted the way the sidebar lists projects (pinned first, then your project sort order). The command palette shows each project's number under **New thread in…**.
 
 ## Reserved and platform shortcuts
 

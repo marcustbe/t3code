@@ -144,8 +144,9 @@ function RoutinesRoute() {
             open={panelState.isOpen}
             keybindings={keybindings}
             getShortcutContext={getShortcutContext}
-            widthStorageKey="t3code:routines-panel-width"
-            defaultWidth={typeof window === "undefined" ? 640 : Math.floor(window.innerWidth / 2)}
+            // The chat panel's width: its own key opened at half the window, clamped to the
+            // widest the panel can go, every time.
+            widthStorageKey="t3code:preview-panel-width"
             surfaces={presence.value?.surfaces ?? []}
             environmentId={environmentId}
             activeSurfaceId={renderedSurface?.id ?? null}

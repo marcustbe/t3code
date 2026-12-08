@@ -4,7 +4,7 @@ import { useGT, useMessages } from "gt-react";
 import { ChildThreadApprovals } from "./chat/ChildThreadApprovals";
 import { workspaceAreaProps } from "../lib/workspaceFocus";
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
-import { resolveNewThreadModelSelection } from "@t3tools/shared/usageLimits";
+import { resolveNewThreadModelSelection, sessionUsageWindow } from "@t3tools/shared/usageLimits";
 import { queuedRunEditBlockedReason } from "@t3tools/client-runtime/queued-run-edit";
 import { ScrollToEndButton, WorkspaceFileDropOverlay } from "./chat/TimelineOverlays";
 import { usePasteToFocusComposer } from "./chat/usePasteToFocusComposer";
@@ -1461,9 +1461,16 @@ export default function ChatView(props: ChatViewProps) {
   const selectedProvider = selectedProviderEntry?.driverKind ?? requestedDriverKind;
   const activeProviderInstanceId = selectedProviderEntry?.instanceId ?? null;
   const activeProviderStatus = selectedProviderEntry?.snapshot ?? null;
+  const activeUsageModel =
+    [
+      composerModelSelectionApplies ? composerSelectedModelSelection : null,
+      activeThread?.modelSelection,
+    ].find((selection) => selection?.instanceId === activeProviderInstanceId)?.model ?? null;
   // The provider's 5-hour window, which the composer's ring shows until a chat has context.
-  const sessionLimitWindow =
-    activeProviderStatus?.usageLimits?.windows.find((window) => window.kind === "session") ?? null;
+  const sessionLimitWindow = sessionUsageWindow(
+    activeProviderStatus?.usageLimits?.windows ?? [],
+    activeUsageModel,
+  );
   // Past its reset time the window is empty, even before the provider's next usage check.
   const sessionLimitReset = useTimePassed(sessionLimitWindow?.resetsAt);
   const sessionLimit = sessionLimitWindow
@@ -1479,11 +1486,6 @@ export default function ChatView(props: ChatViewProps) {
             : null,
       }
     : null;
-  const activeUsageModel =
-    [
-      composerModelSelectionApplies ? composerSelectedModelSelection : null,
-      activeThread?.modelSelection,
-    ].find((selection) => selection?.instanceId === activeProviderInstanceId)?.model ?? null;
   const conversationProviderStatus =
     providerStatuses.find((status) => status.instanceId === activeRuntime?.providerInstanceId) ??
     activeProviderStatus;
@@ -2332,8 +2334,6 @@ export default function ChatView(props: ChatViewProps) {
     serverProjection,
     threadStatus,
     activeActivityRun,
-    activeRunningTurnId,
-    timelineEntries,
     timelineAnchorMessageId,
     setTimelineAnchor,
   });
@@ -3718,7 +3718,9 @@ export default function ChatView(props: ChatViewProps) {
       {rightPanelControlsAtRoot && !embedded ? panelLayoutControls : null}
       <div
         className={cn(
-          "flex min-h-0 min-w-0 flex-col overflow-x-hidden",
+          // Clip, not hidden: overflow-x hidden makes the column a vertical scroller, and wheel
+          // past the timeline's end (over the composer) scrolled it, floating the composer up.
+          "flex min-h-0 min-w-0 flex-col overflow-clip",
           rightPanelMaximized ? "w-0 flex-none" : "flex-1",
         )}
         data-chat-column-maximized-away={rightPanelMaximized ? "true" : "false"}
@@ -3921,6 +3923,7 @@ export default function ChatView(props: ChatViewProps) {
                   onAnchorSizeChanged={onTimelineAnchorSizeChangedStable}
                   contentInsetEndAdjustment={composerTimelineInset}
                   liveFollowEnabled={timelineLiveFollowEnabled}
+                  opensAtReplyStart
                   onIsAtEndChange={onIsAtEndChangeStable}
                   onViewportAttach={attachTimelineViewport}
                   onFooterGrow={onTimelineFooterGrowStable}

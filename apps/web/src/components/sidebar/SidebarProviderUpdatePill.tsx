@@ -12,6 +12,7 @@ import {
   type ProviderUpdateSidebarPillView,
 } from "../ProviderUpdateLaunchNotification.logic";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import { useUpdateEverythingRun } from "./updateEverythingRun";
 
 // Matches the pill's `duration-180` class.
 const PROVIDER_UPDATE_PILL_EXIT_MS = 180;
@@ -53,7 +54,9 @@ export function SidebarProviderUpdatePill() {
   const [dismissAfterExitKeys, setDismissAfterExitKeys] = useState<ReadonlyArray<string>>([]);
   const [visibleAfterIso, setVisibleAfterIso] = useState<string | undefined>();
   const effectiveVisibleAfterIso = visibleAfterIso ?? latestProviderCheckedAt(providers);
-  const view = getProviderUpdateSidebarPillView(
+  // Hidden while an update run shows its capsule at the bottom: one update indicator, not two.
+  const updateRun = useUpdateEverythingRun();
+  const pillView = getProviderUpdateSidebarPillView(
     providers,
     {
       ...(effectiveVisibleAfterIso !== undefined
@@ -63,6 +66,7 @@ export function SidebarProviderUpdatePill() {
     },
     messages,
   );
+  const view = updateRun === null ? pillView : null;
 
   if (visibleAfterIso === undefined && effectiveVisibleAfterIso !== undefined) {
     setVisibleAfterIso(effectiveVisibleAfterIso);

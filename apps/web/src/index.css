@@ -192,9 +192,24 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   --default-transition-duration: 120ms;
   --default-transition-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
   --font-sans:
-    -apple-system, BlinkMacSystemFont, "Inter Variable", "Segoe UI", system-ui, sans-serif;
+    "Ghost SF Symbols", -apple-system, BlinkMacSystemFont, "Inter Variable", "Segoe UI", system-ui,
+    sans-serif;
   --font-mono:
-    ui-monospace, "SF Mono", "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+    ui-monospace, "SF Mono", "SFMono-Regular", Menlo, Consolas, "Liberation Mono",
+    "Ghost SF Symbols", monospace;
+}
+
+/* SF Symbols are private-use characters (U+100000 to U+10FFFD) that only SF Pro draws; neither
+   Inter nor the system font has them, so a pasted symbol showed a missing-glyph box. This face is
+   SF Pro limited to that range, first in the font stacks. Without SF Pro installed (Apple's
+   developer download) the box stays. */
+@font-face {
+  font-family: "Ghost SF Symbols";
+  src:
+    local("SF Pro"), local("SFPro-Regular"), local("SF Pro Text Regular"),
+    local("SFProText-Regular");
+  font-weight: 1 1000;
+  unicode-range: U+100000-10FFFD;
 }
 
 @theme inline {
@@ -581,6 +596,25 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
 [data-testid="sidebar-snoozed-header"],
 [data-testid="sidebar-settled-header"] {
   translate: 0.5px 0;
+}
+
+/* Transparent window: Chromium's backdrop blur only fully blurs pixels that are opaque, so over the
+   see-through sidebar (Apple sidebar glass under it) the ⌘K palette showed the chats behind it
+   sharp, only dimmed. An opaque backing sits under the page exactly behind the palette (its box
+   from `useCommandPopupBacking` in `ui/command.tsx`), so what it blurs is opaque while nothing
+   outside it changes. Probed in an Electron 44 window with the native sidebar glass, captured
+   with `screencapture -l`. */
+html[data-window-translucent]:has([data-slot="command-dialog-popup"]) body::before {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  left: var(--command-popup-left, 0);
+  top: var(--command-popup-top, 0);
+  width: var(--command-popup-width, 0);
+  height: var(--command-popup-height, 0);
+  border-radius: var(--radius-2xl);
+  background-color: var(--background);
+  pointer-events: none;
 }
 
 /* Nothing behind the ⌘K palette is blurred or washed out: its backdrop only catches clicks. */
@@ -1686,13 +1720,11 @@ html[data-content-translucent] [data-chat-header]::before {
 }
 
 /* The sidebar list's top edge, 2px under the Done row's hover greys, gets a hairline once a chat
-   has scrolled under it, as wide as the row greys. Rows are cut at it (no top fade). Same
-   scroll-driven trick as the chat header: no scroll, no line, and no JS. */
-[data-header-separator] {
-  timeline-scope: --sidebar-list-scroll;
-}
+   has scrolled under it, as wide as the row greys. Rows are cut at it (no top fade). Keyed on Base
+   UI's `data-overflow-y-start` (set from the scroll position on every scroll event): the earlier
+   scroll-driven animation sometimes kept the line after the list came back to the top (after an
+   elastic overscroll), until the list's height changed. */
 [data-header-separator] > [data-slot="scroll-area-viewport"] {
-  scroll-timeline: --sidebar-list-scroll block;
   --fade-size: 0px;
 }
 [data-header-separator]::before {
@@ -1704,10 +1736,12 @@ html[data-content-translucent] [data-chat-header]::before {
   background-color: var(--sidebar-separator);
   pointer-events: none;
   opacity: 0;
-  animation: sidebar-header-separator linear both;
-  animation-timeline: --sidebar-list-scroll;
-  animation-range: 0px 8px;
+  transition: opacity 100ms linear;
 }
+[data-header-separator][data-overflow-y-start]::before {
+  opacity: 1;
+}
+/* Fades a hairline in over the first 8px of a scroll (the composer's attachment line uses it). */
 @keyframes sidebar-header-separator {
   to {
     opacity: 1;

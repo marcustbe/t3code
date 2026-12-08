@@ -220,3 +220,46 @@ describe("add surface launcher", () => {
     expect(page.getByRole("menu").query()).toBeNull();
   });
 });
+
+describe("tab strip", () => {
+  const surfaces: RightPanelSurface[] = Array.from({ length: 6 }, (_, index) => ({
+    id: `browser:tab-${index}`,
+    kind: "preview",
+    resourceId: `tab-${index}`,
+  }));
+
+  it("shrinks tabs to fit without scroll chevrons, and a sideways swipe moves one tab", async () => {
+    const onActivate = vi.fn();
+    await using screen = await render(
+      <div style={{ width: 320, height: 400 }}>
+        <RightPanelTabs
+          {...(panel(DIFF_SURFACE).props as RightPanelTabsProps)}
+          mode="sheet"
+          surfaces={surfaces}
+          activeSurfaceId="browser:tab-3"
+          onActivate={onActivate}
+        />
+      </div>,
+    );
+    const list = screen.container.querySelector<HTMLElement>("[data-right-panel-tab-list]")!;
+    const strip = list.parentElement!;
+    await expect.element(page.getByRole("button", { name: "Add panel surface" })).toBeVisible();
+
+    expect(screen.container.querySelector("[aria-label='Scroll tabs left']")).toBeNull();
+    expect(list.scrollWidth).toBeLessThanOrEqual(list.clientWidth);
+    const tabs = Array.from(list.querySelectorAll<HTMLElement>("[data-active-tab]"));
+    const active = tabs.find((tab) => tab.dataset.activeTab === "true")!;
+    const inactive = tabs.find((tab) => tab.dataset.activeTab === "false")!;
+    expect(active.getBoundingClientRect().width).toBeGreaterThan(
+      inactive.getBoundingClientRect().width,
+    );
+    // Narrow inactive tabs keep only their icon; the active one keeps its title.
+    expect(inactive.querySelector("button")!.checkVisibility()).toBe(false);
+    expect(active.querySelector("button")!.checkVisibility()).toBe(true);
+
+    for (const deltaX of [6, 18, 30, 24, 12, 6]) {
+      strip.dispatchEvent(new WheelEvent("wheel", { deltaX, bubbles: true, cancelable: true }));
+    }
+    expect(onActivate).toHaveBeenCalledExactlyOnceWith(surfaces[4]);
+  });
+});

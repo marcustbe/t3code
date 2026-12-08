@@ -8484,6 +8484,90 @@ it.layer(layerTest)("ProjectionStoreV2", (it) => {
       }),
   );
 
+  it.effect("shells carry the user's first message as a short plain line", () =>
+    Effect.gen(function* () {
+      const projectionStore = yield* ProjectionStore.ProjectionStoreV2;
+      const now = yield* DateTime.now;
+      const threadId = ThreadId.make("thread:projection-shell-first-message");
+      yield* projectionStore.apply({
+        id: EventId.make("event:projection-shell-first-message:thread"),
+        type: "thread.created",
+        threadId,
+        occurredAt: now,
+        payload: {
+          createdBy: "user",
+          creationSource: "web",
+          id: threadId,
+          projectId: ProjectId.make("project:projection-shell-first-message"),
+          title: "First message",
+          providerInstanceId,
+          modelSelection,
+          runtimeMode: "full-access",
+          interactionMode: "default",
+          branch: null,
+          worktreePath: null,
+          activeProviderThreadId: null,
+          lineage: { parentThreadId: null, relationshipToParent: null, rootThreadId: threadId },
+          forkedFrom: null,
+          createdAt: now,
+          updatedAt: now,
+          archivedAt: null,
+          settledOverride: null,
+          settledAt: null,
+          lastVisitedAt: null,
+          deletedAt: null,
+        },
+      });
+      const message = (
+        key: string,
+        createdBy: "user" | "agent",
+        text: string,
+        createdAt: DateTime.Utc,
+      ) =>
+        projectionStore.apply({
+          id: EventId.make(`event:projection-shell-first-message:${key}`),
+          type: "message.updated",
+          threadId,
+          occurredAt: createdAt,
+          payload: {
+            createdBy,
+            creationSource: createdBy === "user" ? "web" : "server",
+            id: MessageId.make(`message:projection-shell-first-message:${key}`),
+            threadId,
+            runId: null,
+            nodeId: null,
+            role: "user",
+            text,
+            attachments: [],
+            streaming: false,
+            createdAt,
+            updatedAt: createdAt,
+          },
+        });
+      // An agent-sent wake before it is not the user's message.
+      yield* message("wake", "agent", "Background task finished", now);
+      yield* message(
+        "first",
+        "user",
+        `Ultrathink:\n  Fix the [login.ts](t3-context://v1/file/login) bug\n\nthat ${"x".repeat(200)}`,
+        DateTime.add(now, { seconds: 1 }),
+      );
+      yield* message("second", "user", "And the tests", DateTime.add(now, { seconds: 2 }));
+
+      const sqlShell = (yield* projectionStore.getShellSnapshot()).threads.find(
+        (thread) => thread.id === threadId,
+      );
+      const memoryShell = ProjectionStore.threadShellFromProjection(
+        yield* projectionStore.getThreadProjection(threadId),
+      );
+      const expected = `Fix the login.ts bug that ${"x".repeat(200)}`.slice(0, 100);
+      assert.deepStrictEqual(
+        [sqlShell?.firstUserMessagePreview, memoryShell.firstUserMessagePreview],
+        [expected, expected],
+      );
+    }),
+  );
+
   it.effect("only exposes interruptible runs through the shell activeRunId", () =>
     Effect.gen(function* () {
       const projectionStore = yield* ProjectionStore.ProjectionStoreV2;

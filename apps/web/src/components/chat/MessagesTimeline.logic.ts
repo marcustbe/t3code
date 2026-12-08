@@ -401,19 +401,22 @@ export function resolveTimelineMinimapIndexFromPointer(input: {
 }
 
 /**
- * The row of the reply that just finished, when it starts above the visible top (the view
- * followed it to its end), so the reader can be taken back to where it begins. Null when the
- * reply's start is in view, unmeasured, or no reply follows the last message you sent.
+ * The row of the last reply, when it starts outside what the reader sees: above the visible top
+ * (the view followed it to its end) or below the visible bottom (the view stayed at the turn's
+ * start while work filled the space), so the reader can be taken to where it begins. Null when
+ * the reply's start is in view, unmeasured, or no reply follows the last message you sent.
  */
 export function resolveFinishedReplyStartIndex(
   rows: ReadonlyArray<MessagesTimelineRow>,
   state:
     | {
         readonly scroll: number;
+        readonly scrollLength?: number;
         readonly positionAtIndex: (index: number) => number | undefined;
       }
     | undefined,
   visibleTopInset: number,
+  visibleBottomInset?: number,
 ): number | null {
   if (!state) return null;
   for (let index = rows.length - 1; index >= 0; index -= 1) {
@@ -423,7 +426,11 @@ export function resolveFinishedReplyStartIndex(
     if (row.message.role !== "assistant") continue;
     const top = state.positionAtIndex(index);
     if (typeof top !== "number" || !Number.isFinite(top)) return null;
-    return top < state.scroll + visibleTopInset ? index : null;
+    const belowView =
+      visibleBottomInset !== undefined &&
+      state.scrollLength !== undefined &&
+      top > state.scroll + state.scrollLength - visibleBottomInset;
+    return top < state.scroll + visibleTopInset || belowView ? index : null;
   }
   return null;
 }
@@ -479,7 +486,8 @@ export function resolveTimelineMinimapHasPersistentGutter(sideGutter: number): b
   return sideGutter >= TIMELINE_MINIMAP_PERSISTENT_GUTTER;
 }
 
-const TIMELINE_MINIMAP_HIT_STRIP_LEFT = 32;
+// 16px from the main area's left edge, on the top bar's side padding (was 32, his ask: too far in).
+const TIMELINE_MINIMAP_HIT_STRIP_LEFT = 16;
 const TIMELINE_MINIMAP_HIT_STRIP_MAX_WIDTH = 40;
 const TIMELINE_MINIMAP_NAVIGATION_REACH = 14;
 

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
 import { act, render, type Screen } from "../../../test/render";
@@ -164,5 +164,61 @@ describe("PreviewPanelShell focus", () => {
     await screen.rerender(<Workspace open={false} />);
 
     await expect.element(screen.getByRole("button", { name: "Toggle right panel" })).toHaveFocus();
+  });
+});
+
+describe("PreviewPanelShell resize", () => {
+  it("restores the saved width and holds the chat's layout until the drag is released", async () => {
+    const storageKey = "t3code:test-panel-width";
+    localStorage.setItem(storageKey, "220");
+    await using screen = await render(
+      <div style={{ display: "flex", width: 700, height: 400 }}>
+        {/* Like ChatView's column: it clips its held content rather than growing to it. */}
+        <div
+          data-chat-column
+          style={{
+            display: "flex",
+            flex: 1,
+            flexDirection: "column",
+            minWidth: 0,
+            overflowX: "hidden",
+          }}
+        >
+          <header data-chat-header data-testid="header" />
+          <div data-testid="timeline" />
+        </div>
+        <PreviewPanelShell mode="inline" widthStorageKey={storageKey}>
+          <div />
+        </PreviewPanelShell>
+      </div>,
+    );
+    const handle = screen.container.querySelector<HTMLElement>("[role='separator']")!;
+    const panel = handle.parentElement!;
+    const timeline = screen.getByTestId("timeline").element() as HTMLElement;
+    const header = screen.getByTestId("header").element() as HTMLElement;
+    expect(panel.getBoundingClientRect().width).toBe(220);
+
+    const { left, top } = handle.getBoundingClientRect();
+    const pointer = {
+      bubbles: true,
+      cancelable: true,
+      pointerId: 1,
+      button: 0,
+      buttons: 1,
+      pointerType: "mouse",
+      clientY: top + 10,
+    };
+    const columnWidth = timeline.parentElement!.clientWidth;
+    handle.dispatchEvent(new PointerEvent("pointerdown", { ...pointer, clientX: left }));
+    handle.dispatchEvent(new PointerEvent("pointermove", { ...pointer, clientX: left - 50 }));
+    await vi.waitFor(() => expect(panel.getBoundingClientRect().width).toBe(270));
+    expect(timeline.style.width).toBe(`${columnWidth}px`);
+    expect(header.style.width).toBe("");
+
+    handle.dispatchEvent(new PointerEvent("pointerup", { ...pointer, clientX: left - 50 }));
+    expect(timeline.style.width).toBe("");
+    expect(localStorage.getItem(storageKey)).toBe("270");
+    localStorage.removeItem(storageKey);
+    localStorage.removeItem(`${storageKey}:history`);
   });
 });

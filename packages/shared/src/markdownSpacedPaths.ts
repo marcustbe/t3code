@@ -5,32 +5,60 @@ import type { Image, Link, PhrasingContent, Root, RootContent, Text } from "mdas
 const SPACED_PATH_DESTINATION =
   /(!?)\[([^[\]\n]*)\]\(((?:\/|file:\/\/|[A-Za-z]:[\\/])(?:[^\n()"]|\([^\n()]*\))*?)(?:\s+"([^"\n]*)")?\s*\)/g;
 
-function splitText(text: Text): PhrasingContent[] | null {
-  const parts: PhrasingContent[] = [];
+export type SpacedPathSegment =
+  | { readonly kind: "text"; readonly value: string }
+  | {
+      readonly kind: "image" | "link";
+      readonly url: string;
+      readonly label: string;
+      readonly title?: string;
+      /** The Markdown this segment was read from. */
+      readonly source: string;
+    };
+
+/**
+ * Text a renderer left unparsed, split where it holds an image or link whose absolute path
+ * destination has spaces; null when it holds none. Shared by the remark and Words renderers.
+ */
+export function splitSpacedPathDestinations(value: string): SpacedPathSegment[] | null {
+  if (!value.includes("](")) return null;
+  const parts: SpacedPathSegment[] = [];
   let offset = 0;
-  for (const match of text.value.matchAll(SPACED_PATH_DESTINATION)) {
+  for (const match of value.matchAll(SPACED_PATH_DESTINATION)) {
     const [whole, bang, label = "", rawUrl = "", title] = match;
     const url = rawUrl.trimEnd();
     // A destination without whitespace already parsed, so a match here is something else.
     if (!/\s/.test(url)) continue;
-    if (match.index > offset)
-      parts.push({ type: "text", value: text.value.slice(offset, match.index) });
-    const titleProps = title === undefined ? {} : { title };
-    parts.push(
-      bang
-        ? ({ type: "image", url, alt: label, ...titleProps } satisfies Image)
-        : ({
-            type: "link",
-            url,
-            ...titleProps,
-            children: label ? [{ type: "text", value: label }] : [],
-          } satisfies Link),
-    );
+    if (match.index > offset) parts.push({ kind: "text", value: value.slice(offset, match.index) });
+    parts.push({
+      kind: bang ? "image" : "link",
+      url,
+      label,
+      ...(title === undefined ? {} : { title }),
+      source: whole,
+    });
     offset = match.index + whole.length;
   }
   if (offset === 0) return null;
-  if (offset < text.value.length) parts.push({ type: "text", value: text.value.slice(offset) });
+  if (offset < value.length) parts.push({ kind: "text", value: value.slice(offset) });
   return parts;
+}
+
+function splitText(text: Text): PhrasingContent[] | null {
+  const segments = splitSpacedPathDestinations(text.value);
+  if (!segments) return null;
+  return segments.map((segment): PhrasingContent => {
+    if (segment.kind === "text") return { type: "text", value: segment.value };
+    const titleProps = segment.title === undefined ? {} : { title: segment.title };
+    return segment.kind === "image"
+      ? ({ type: "image", url: segment.url, alt: segment.label, ...titleProps } satisfies Image)
+      : ({
+          type: "link",
+          url: segment.url,
+          ...titleProps,
+          children: segment.label ? [{ type: "text", value: segment.label }] : [],
+        } satisfies Link);
+  });
 }
 
 export function remarkSpacedPathDestinations() {

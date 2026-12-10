@@ -15,6 +15,7 @@ import { resolveChangeRequestMediaUrl } from "@t3tools/client-runtime/pull-reque
 import { expandIndentedCodeTabs } from "@t3tools/shared/markdownListIndentation";
 import { GITHUB_ALERT_MARKER } from "@t3tools/shared/markdownGithubAlerts";
 import { absoluteFilePathMatches } from "@t3tools/shared/markdownLinks";
+import { splitSpacedPathDestinations } from "@t3tools/shared/markdownSpacedPaths";
 import {
   rehypeNormalizeLocalFileLinks,
   rehypePreserveImageSourceMeta,
@@ -1365,6 +1366,72 @@ function applyFootnoteMode(hast: Root, mode: NonNullable<MarkdownExtensions["foo
   hast.children = kept;
 }
 
+const SPACED_PATH_SKIP = new Set(["a", "code", "pre", "svg", "script", "style", "textarea"]);
+
+/**
+ * remarkSpacedPathDestinations for Words: CommonMark leaves `![a](/Voice notes/a.mp4)` as text, as
+ * a bare destination ends at a space, so an image or link whose absolute path holds spaces becomes
+ * one here. Each gets the source range it came from, so it counts as Markdown's own image.
+ */
+function spacedPathDestinations(node: Root | Element, source: string, from: number) {
+  const children = node.children as ElementContent[];
+  let searchFrom = node.position?.start.offset ?? from;
+  for (let index = 0; index < children.length; index++) {
+    const child = children[index]!;
+    if (child.type === "element") {
+      if (!SPACED_PATH_SKIP.has(child.tagName)) spacedPathDestinations(child, source, searchFrom);
+      searchFrom = child.position?.end.offset ?? searchFrom;
+      continue;
+    }
+    if (child.type !== "text") continue;
+    // Words may split one run of text into several nodes; read them as one.
+    let value = child.value;
+    let end = index + 1;
+    while (children[end]?.type === "text") value += (children[end++] as Text).value;
+    const segments = splitSpacedPathDestinations(value);
+    if (!segments) {
+      index = end - 1;
+      continue;
+    }
+    const parts = segments.map((segment): ElementContent => {
+      if (segment.kind === "text") return { type: "text", value: segment.value };
+      const at = source.indexOf(segment.source, searchFrom);
+      const position =
+        at === -1
+          ? node.position
+          : {
+              start: { line: 1, column: at + 1, offset: at },
+              end: {
+                line: 1,
+                column: at + segment.source.length + 1,
+                offset: at + segment.source.length,
+              },
+            };
+      if (at !== -1) searchFrom = at + segment.source.length;
+      const title = segment.title === undefined ? {} : { title: segment.title };
+      // Spaces encoded, as Words encodes an angle-bracketed destination's.
+      const url = segment.url.replaceAll(" ", "%20");
+      return segment.kind === "image"
+        ? {
+            type: "element",
+            tagName: "img",
+            properties: { src: url, alt: segment.label, ...title },
+            children: [],
+            ...(position ? { position } : {}),
+          }
+        : {
+            type: "element",
+            tagName: "a",
+            properties: { href: url, ...title },
+            children: segment.label ? [{ type: "text", value: segment.label }] : [],
+            ...(position ? { position } : {}),
+          };
+    });
+    children.splice(index, end - index, ...parts);
+    index += parts.length - 1;
+  }
+}
+
 /** ChatMarkdown's sanitized hast for `text`, rendered by Words. */
 export function wordsHast(text: string, options: WordsHastOptions): Root {
   const { extensions } = options;
@@ -1411,6 +1478,7 @@ export function wordsHast(text: string, options: WordsHastOptions): Root {
     insightMarker: insights?.marker ?? null,
     breakHeadings: options.breaks && !hasRawHeading(source, renderOptions),
   };
+  spacedPathDestinations(tree, source, 0);
   transform(tree, walk, false, false);
   preserveImageSourceMeta(tree as never);
   normalizeLocalFileLinks(tree as never);

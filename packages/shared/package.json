@@ -636,6 +636,10 @@
       "types": "./src/threadSearch.ts",
       "import": "./src/threadSearch.ts"
     },
+    "./markdownSpacedPaths": {
+      "types": "./src/markdownSpacedPaths.ts",
+      "import": "./src/markdownSpacedPaths.ts"
+    },
     "./markdownLinks": {
       "types": "./src/markdownLinks.ts",
       "import": "./src/markdownLinks.ts"

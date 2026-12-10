@@ -341,3 +341,47 @@ describe("wordsHast", () => {
     expect(html).toContain('aria-label="y"');
   });
 });
+
+// CommonMark ends a bare destination at a space; Ghost promises agents that host paths with spaces
+// embed anyway, so they render as their angle-bracketed form does.
+describe("spaced path destinations", () => {
+  it.each([
+    [
+      "![Option A](/Users/me/Movies/Peptide Email 2027/work/option_a_board.mp4)",
+      "![Option A](</Users/me/Movies/Peptide Email 2027/work/option_a_board.mp4>)",
+    ],
+    [
+      "Intro\n\n![a](/x/y z/clip.mp4)\n![b](/x/y z/clip 2.mp4)",
+      "Intro\n\n![a](</x/y z/clip.mp4>)\n![b](</x/y z/clip 2.mp4>)",
+    ],
+    [
+      'Caption ![a](/Users/me/Voice notes/take (2).mp3 "Take") after',
+      'Caption ![a](</Users/me/Voice notes/take (2).mp3> "Take") after',
+    ],
+    [
+      "See [the file](/Users/me/My Docs/a.md) here",
+      "See [the file](</Users/me/My Docs/a.md>) here",
+    ],
+    ["![a](C:\\Users\\me\\My Videos\\clip.mp4)", "![a](<C:\\Users\\me\\My Videos\\clip.mp4>)"],
+    ["- ![a](/x/y z/clip.mp4)", "- ![a](</x/y z/clip.mp4>)"],
+  ])("%s renders as its angle-bracketed form", (markdown, angled) => {
+    expect(wordsHtml(markdown)).toBe(wordsHtml(angled));
+    expect(wordsHtml(markdown)).not.toContain("](");
+  });
+
+  it("gives the image its source range, so it is Markdown's own image", () => {
+    const markdown = "Look:\n\n![a](/x/y z/clip.mp4)";
+    const image = (wordsHast(markdown, ASSISTANT).children[2] as Element).children[0] as Element;
+    expect(image.tagName).toBe("img");
+    expect(image.properties.src).toBe("/x/y%20z/clip.mp4");
+    expect(markdown.slice(image.position!.start.offset, image.position!.end.offset)).toBe(
+      "![a](/x/y z/clip.mp4)",
+    );
+  });
+
+  it("leaves code and relative paths alone", () => {
+    expect(wordsHtml("`![a](/x/y z/c.mp4)`")).toContain("![a](/x/y z/c.mp4)");
+    expect(wordsHtml("```\n![a](/x/y z/c.mp4)\n```")).toContain("![a](/x/y z/c.mp4)");
+    expect(wordsHtml("![a](notes/y z/c.mp4)")).not.toContain("<img");
+  });
+});

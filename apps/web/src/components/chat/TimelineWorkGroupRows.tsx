@@ -44,7 +44,6 @@ import {
   type TimelineWorkEntry,
   type TimelineRow,
 } from "./timelineRowContext";
-import { ProviderStartingIcon } from "./ProviderStartingIcon";
 import { TimelineRowTimestamp, ActivityShimmerOverlay } from "./TimelineRowParts";
 import {
   failedToolIconClassName,
@@ -439,35 +438,14 @@ function CompactingLabel({ createdAt }: { createdAt: string | null }) {
 export function ThinkingTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "thinking" }> }) {
   const ctx = use(TimelineRowCtx);
   const gt = useGT();
-  const m = useMessages();
-  const {
-    isCompacting,
-    isPreparingWorktree,
-    liveAnswerPreview,
-    providerStartingLabel,
-    providerStarting,
-  } = use(TimelineRowActivityCtx);
+  const { isCompacting, isPreparingWorktree, liveAnswerPreview } = use(TimelineRowActivityCtx);
   if (isPreparingWorktree || isCompacting) return <WorkLogRow label="" />;
   // A failed group keeps this disclosure while an approval waits, but nothing is thinking then.
   const live = ctx.pendingApprovals.size === 0;
   const activity = (
     <LiveActivityRow
-      label={
-        (providerStartingLabel === null ? null : m(providerStartingLabel)) ??
-        row.label ??
-        liveAnswerPreview ??
-        gt`Thinking`
-      }
+      label={row.label ?? liveAnswerPreview ?? gt`Thinking`}
       iconName="brain"
-      iconNode={
-        providerStarting === null ? undefined : (
-          <ProviderStartingIcon
-            environmentId={ctx.activeThreadEnvironmentId ?? null}
-            instanceId={providerStarting.instanceId}
-            driver={providerStarting.driver}
-          />
-        )
-      }
       active={live}
       shimmer={live}
     />

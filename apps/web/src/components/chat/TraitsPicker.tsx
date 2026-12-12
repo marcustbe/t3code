@@ -26,7 +26,7 @@ import {
 } from "@t3tools/shared/model";
 import { msg, T, useMessages, type Msg } from "gt-react";
 import { memo, type ReactNode, useRef } from "react";
-import { GaugeIcon, ZapIcon } from "lucide-react";
+import { GaugeIcon } from "lucide-react";
 import {
   Menu,
   MenuGroup,
@@ -44,7 +44,7 @@ import { Badge } from "../ui/badge";
 import { ComposerControl, ComposerControlIcon, type ComposerControlSize } from "./ComposerControl";
 import { focusRequestedPermission, useComposerMenuProps } from "./composerEventScope";
 import { useComposerMenuState } from "./useComposerMenuState";
-import { EffortGlyph, FastBolt, resolveEffortGlyph } from "./EffortGlyph";
+import { EffortGlyph, resolveEffortGlyph } from "./EffortGlyph";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
 type ProviderOptions = ReadonlyArray<ProviderOptionSelection>;
@@ -630,10 +630,6 @@ export const TraitsPicker = memo(function TraitsPicker({
     resolve,
   );
   const isCodexStyle = provider === "codex";
-  // In the composer, Fast mode is its own toggle (FastModeToggle), so the trigger shows no bolt.
-  const fastModeDescriptor = isComposerOwned
-    ? descriptors.find((descriptor) => descriptor.id === "fastMode")
-    : undefined;
   // In the composer the glyph has no word, so the tooltip and label name the control.
   const triggerDescription = isComposerOwned
     ? [resolve(msg`Effort: ${{ level: triggerLabel }}`), speedLabel, extraMenuHint]
@@ -690,9 +686,9 @@ export const TraitsPicker = memo(function TraitsPicker({
                     ? "min-w-0 max-w-40 shrink justify-start overflow-hidden whitespace-nowrap sm:max-w-48"
                     : "shrink-0 whitespace-nowrap",
                   triggerClassName,
-                  // Effort reads on from the model name, "Opus 5.5 High", a word space (4px)
-                  // after it: the model chip's 4px end padding and the 2px row gap, less 2px.
-                  isComposerOwned && (effortWord !== null ? "-ms-0.5 ps-0" : "-ms-1 ps-0.5"),
+                  // Effort reads on from the model name, "Opus 5.5 High", 2px after it: the model
+                  // chip's 4px end padding and the 2px row gap, less 4px.
+                  isComposerOwned && (effortWord !== null ? "-ms-1 ps-0" : "-ms-1 ps-0.5"),
                   // The word sits at 55% next to the model name and brightens like it on hover.
                   effortWord !== null &&
                     "text-foreground/55 dark:text-foreground/55 hover:text-(--foreground-solid) dark:hover:text-(--foreground-solid) data-pressed:text-(--foreground-solid) data-popup-open:text-(--foreground-solid)",
@@ -723,10 +719,6 @@ export const TraitsPicker = memo(function TraitsPicker({
                 {triggerLabel}
               </span>
             )}
-            {speedLabel === "Ultrafast" ||
-            (speedLabel === "Fast" && fastModeDescriptor === undefined) ? (
-              <FastBolt ultra={speedLabel === "Ultrafast"} />
-            ) : null}
           </span>
         ) : effortWord !== null ? (
           <>
@@ -770,88 +762,5 @@ export const TraitsPicker = memo(function TraitsPicker({
         />
       </MenuPopup>
     </Menu>
-  );
-});
-
-/** Whether the model offers Fast mode, so the composer shows FastModeToggle instead of a logo. */
-export function hasFastModeTrait(
-  input: Pick<
-    TraitsMenuContentProps,
-    "provider" | "models" | "model" | "modelOptions" | "includePlanAgent"
-  >,
-): boolean {
-  return getTraitsSectionVisibility({
-    ...input,
-    modelOptions: input.modelOptions,
-  }).descriptors.some(
-    (descriptor) => descriptor.id === "fastMode" && descriptor.type === "boolean",
-  );
-}
-
-/**
- * Fast mode in the composer: a bolt where the provider logo sat, 5px from the model name like the
- * logo. One click toggles it; on, it is a filled white bolt, off a hollow grey one.
- */
-export const FastModeToggle = memo(function FastModeToggle({
-  provider,
-  instanceId,
-  models,
-  model,
-  modelOptions,
-  includePlanAgent,
-  size = "sm",
-  disabled = false,
-  ...persistence
-}: Pick<
-  TraitsMenuContentProps,
-  "provider" | "instanceId" | "models" | "model" | "modelOptions" | "includePlanAgent"
-> &
-  TraitsPersistence & { size?: ComposerControlSize; disabled?: boolean }) {
-  const resolve = useMessages();
-  const updateModelOptions = useTraitsModelOptionsUpdater(provider, instanceId, model, persistence);
-  const { descriptors } = getTraitsSectionVisibility({
-    provider,
-    models,
-    model,
-    modelOptions,
-    includePlanAgent,
-    resolve,
-  });
-  const fastMode = descriptors.find((descriptor) => descriptor.id === "fastMode");
-  if (!fastMode || fastMode.type !== "boolean") return null;
-  const on = fastMode.currentValue === true;
-  return (
-    <SharedTooltipTrigger
-      render={
-        <ComposerControl
-          size={size}
-          disabled={disabled}
-          aria-label={resolve(msg("Fast mode"))}
-          aria-pressed={on}
-          onClick={() =>
-            updateModelOptions(
-              buildProviderOptionSelectionsFromDescriptors(
-                replaceDescriptorCurrentValue(descriptors, "fastMode", !on),
-              ),
-            )
-          }
-          // A 20px square overlapping the model button, the bolt about 7px from the name (5px felt
-          // cramped, 8px detached). On is the filled bolt alone; hover brightens it like the name and
-          // effort word, no box. Above the model button so the whole square is the click target.
-          className="z-10 size-5 px-0 -me-2.5 hover:bg-transparent aria-pressed:bg-transparent aria-pressed:hover:bg-transparent"
-        />
-      }
-      label={on ? resolve(msg("Fast mode on")) : resolve(msg("Fast mode off"))}
-    >
-      <ZapIcon
-        aria-hidden="true"
-        data-composer-control-icon
-        data-fast-mode-bolt
-        className={cn(
-          "size-2.75",
-          on ? "fill-current text-foreground" : "text-foreground/40 [:hover>&]:text-foreground/80",
-        )}
-      />
-    </SharedTooltipTrigger>
   );
 });

@@ -565,7 +565,7 @@ const SETTINGS_SEARCH_ITEMS = [
     id: "chat-width",
     title: msg("Chat width"),
     to: "/settings/appearance",
-    searchTerms: [msg("wide full width column layout messages composer monitor")],
+    searchTerms: [msg("wide narrow full width pixels column layout messages composer monitor")],
   },
   {
     id: "html-preview-width",
@@ -705,6 +705,12 @@ const SETTINGS_SEARCH_ITEMS = [
     id: "composer-context",
     title: msg("Composer context"),
     to: "/settings/appearance",
+  },
+  {
+    id: "composer-placeholder",
+    title: msg("Composer placeholder"),
+    to: "/settings/appearance",
+    searchTerms: [msg("prompt input empty hint text ask anything make it do anything")],
   },
   {
     id: "project-grouping",

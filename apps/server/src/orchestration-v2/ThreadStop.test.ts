@@ -2332,3 +2332,101 @@ it.effect("Stop reaches the provider while a steer on the same turn is still run
     }).pipe(Effect.provide(layerLive));
   }),
 );
+
+it.effect("a queued message being edited holds the queue until the edit is saved", () =>
+  Effect.gen(function* () {
+    const orchestrator = yield* Orchestrator.OrchestratorV2;
+    const projections = yield* ProjectionStore.ProjectionStoreV2;
+    const threadId = ThreadId.make("thread:edit-hold");
+    const runs = () =>
+      orchestrator
+        .getThreadProjection(threadId)
+        .pipe(
+          Effect.map((projection) =>
+            projection.runs.map((run) => `${run.status}${run.editHold === true ? ":editing" : ""}`),
+          ),
+        );
+    yield* createWatchingThread(threadId, 7);
+    yield* send(threadId, "active", "start_immediately");
+    yield* send(threadId, "first queued", "queue_after_active");
+    yield* send(threadId, "second queued", "queue_after_active");
+    const [active, edited] = (yield* orchestrator.getThreadProjection(threadId)).runs;
+    yield* orchestrator.dispatch({
+      type: "queued-run.edit-hold",
+      commandId: CommandId.make("edit-hold:on"),
+      threadId,
+      runId: edited!.id,
+      held: true,
+    });
+    const now = yield* DateTime.now;
+    yield* projections.apply({
+      id: EventId.make("event:edit-hold:active-completed"),
+      type: "run.updated",
+      threadId,
+      runId: active!.id,
+      occurredAt: now,
+      payload: { ...active!, status: "completed", completedAt: now },
+    });
+
+    // The turn ended, but the message being edited neither starts nor lets the next one overtake.
+    yield* orchestrator.dispatch({
+      type: "queue.resume",
+      commandId: CommandId.make("edit-hold:resume"),
+      threadId,
+    });
+    assert.deepEqual(yield* runs(), ["completed", "queued:editing", "queued"]);
+
+    // Saving the edit releases it, and the queue carries on with the edited text.
+    yield* orchestrator.dispatch({
+      type: "queued-run.edit",
+      commandId: CommandId.make("edit-hold:save"),
+      threadId,
+      runId: edited!.id,
+      text: "first queued, edited",
+    });
+    assert.deepEqual(yield* runs(), ["completed", "starting", "queued"]);
+    const message = (yield* orchestrator.getThreadProjection(threadId)).messages.find(
+      (candidate) => candidate.id === edited!.userMessageId,
+    );
+    assert.equal(message?.text, "first queued, edited");
+  }).pipe(Effect.provide(layerTest)),
+);
+
+it.effect("cancelling a queued-message edit releases the queue", () =>
+  Effect.gen(function* () {
+    const orchestrator = yield* Orchestrator.OrchestratorV2;
+    const projections = yield* ProjectionStore.ProjectionStoreV2;
+    const threadId = ThreadId.make("thread:edit-hold-cancel");
+    yield* createWatchingThread(threadId, 8);
+    yield* send(threadId, "active", "start_immediately");
+    yield* send(threadId, "queued", "queue_after_active");
+    const [active, queued] = (yield* orchestrator.getThreadProjection(threadId)).runs;
+    const hold = (held: boolean) =>
+      orchestrator.dispatch({
+        type: "queued-run.edit-hold",
+        commandId: CommandId.make(`edit-hold-cancel:${held}`),
+        threadId,
+        runId: queued!.id,
+        held,
+      });
+    yield* hold(true);
+    const now = yield* DateTime.now;
+    yield* projections.apply({
+      id: EventId.make("event:edit-hold-cancel:active-completed"),
+      type: "run.updated",
+      threadId,
+      runId: active!.id,
+      occurredAt: now,
+      payload: { ...active!, status: "completed", completedAt: now },
+    });
+    yield* hold(false);
+    const after = (yield* orchestrator.getThreadProjection(threadId)).runs;
+    assert.deepEqual(
+      after.map((run) => [run.status, run.editHold]),
+      [
+        ["completed", undefined],
+        ["starting", undefined],
+      ],
+    );
+  }).pipe(Effect.provide(layerTest)),
+);

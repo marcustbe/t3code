@@ -1,4 +1,5 @@
 // @effect-diagnostics globalTimers:off -- Cursor polling and the drag follow run on Electron's main loop only while the pet window is open.
+// @effect-diagnostics globalDate:off -- the drag watchdog measures wall-clock time between timer ticks.
 import * as Electron from "electron";
 import { msg } from "gt-i18n";
 
@@ -13,6 +14,9 @@ const HEIGHT = 280;
 const GHOST = 88;
 const EDGE = 6;
 const CURSOR_MS = 66;
+// A drag whose cursor hasn't moved this long lost its pointerup (renderer gone or wedged): stop
+// moving the window and go back to cursor polling.
+const DRAG_IDLE_TIMEOUT_MS = 10_000;
 
 export interface GhostPetChat {
   readonly environmentId: string;
@@ -199,6 +203,13 @@ export class GhostPetWindow {
     this.drag = null;
   }
 
+  private endDrag() {
+    this.stopDrag();
+    this.center = this.ghostCenter();
+    this.options.saveCenter(this.center);
+    this.relayout();
+  }
+
   private onMessage = (event: Electron.IpcMainEvent, raw: unknown) => {
     const window = this.window;
     if (!window || window.isDestroyed() || event.sender !== window.webContents) return;
@@ -213,9 +224,17 @@ export class GhostPetWindow {
         const cursor = Electron.screen.getCursorScreenPoint();
         const center = this.ghostCenter();
         const bounds = window.getBounds();
+        let last = cursor;
+        let lastMovedAt = Date.now();
         const timer = setInterval(() => {
           if (window.isDestroyed()) return this.stopDrag();
           const now = Electron.screen.getCursorScreenPoint();
+          if (now.x === last.x && now.y === last.y) {
+            if (Date.now() - lastMovedAt > DRAG_IDLE_TIMEOUT_MS) this.endDrag();
+            return;
+          }
+          last = now;
+          lastMovedAt = Date.now();
           window.setPosition(
             Math.round(bounds.x + now.x - cursor.x),
             Math.round(bounds.y + now.y - cursor.y),
@@ -226,10 +245,7 @@ export class GhostPetWindow {
         return;
       }
       case "drag-end":
-        this.stopDrag();
-        this.center = this.ghostCenter();
-        this.options.saveCenter(this.center);
-        this.relayout();
+        this.endDrag();
         return;
       case "open":
         if (typeof message.environmentId === "string" && typeof message.threadId === "string") {

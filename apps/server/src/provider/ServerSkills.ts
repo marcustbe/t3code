@@ -15,7 +15,7 @@ type ListedSkill = {
   readonly provider: ServerProvider;
 };
 
-export function resolveServerSkillSource(
+function resolveServerSkillSource(
   skill: Pick<ServerProviderSkill, "path" | "scope">,
 ): ServerSkillSource {
   const path = skill.path.replaceAll("\\", "/");
@@ -39,7 +39,7 @@ export function resolveServerSkillSource(
 }
 
 /** Every skill the providers list, once per resolved file, naming each provider that sees it. */
-export function mergeServerSkills(
+function mergeServerSkills(
   listed: ReadonlyArray<ListedSkill & { readonly resolvedPath: string }>,
 ): ServerSkill[] {
   const byPath = new Map<string, ServerSkill>();

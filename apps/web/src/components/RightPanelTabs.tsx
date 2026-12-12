@@ -1704,15 +1704,24 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
       <div
         className={cn(
           "flex h-[var(--workspace-topbar-height)] min-h-[var(--workspace-topbar-height)] shrink-0 items-center gap-1 pl-(--browser-side-padding)",
+          // A hairline under the tabs, level with the chat header's line. Docs and side chats
+          // skip it: there the tabs and the surface read as one solid sheet.
+          "border-sidebar-separator not-data-doc-sheet:border-b-(length:--separator-width)",
           props.mode === "inline" && !props.layoutControls ? "pr-28" : "pr-3",
           ownsDesktopTitleBar && "drag-region",
           ownsDesktopTitleBar && "wco:pr-(--workspace-native-controls-inset)",
           props.mode === "inline" && props.maximized && COLLAPSED_SIDEBAR_TITLEBAR_INSET_CLASS,
         )}
         data-right-panel-tabbar
-        // Docs read as paper from the tabs down, so the strip takes the sheet's solid colour.
+        // Docs and side/subagent chats read as one solid sheet from the tabs down, so the strip
+        // takes the sheet's solid colour.
         data-doc-sheet={
-          focusedSurface?.kind === "docs" || focusedSurface?.kind === "doc" ? "" : undefined
+          focusedSurface?.kind === "docs" ||
+          focusedSurface?.kind === "doc" ||
+          focusedSurface?.kind === "thread" ||
+          focusedSurface?.kind === "linked-thread"
+            ? ""
+            : undefined
         }
       >
         <div ref={attachTabList} className="flex h-full min-w-0 flex-1 items-center gap-1">

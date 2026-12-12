@@ -5978,7 +5978,7 @@
   "cae675e4fe1f0bae": ["återställs om ", ["duration"]],
   "57b9b005b24f55c5": "Oformaterad text",
   "d09775b3946ffc98": "Assembly",
-  "c36c23be384f23a0": "Fråga vad som helst",
+  "9b9f7c50f90d21ca": "Make it do anything",
   "33d049d4935616a6": "Snabbmeny",
   "e692e031f82cd6d3": "Redigerare",
   "9cabf6351248fa9d": "Öppna i redigerare",
@@ -7863,6 +7863,8 @@
   "99b72aeecee88e20": "Det gick inte att väcka tråden",
   "aaaf9d1c347e7d96": "Det gick inte att fästa tråden",
   "00659cc1f70ba570": "Det gick inte att lossa tråden",
+  "b1aeecfd907c5d52": "Det gick inte att flytta tråden från Väntar",
+  "5f07b4dd4e6a542e": "Det gick inte att flytta tråden till Väntar",
   "b06495be9eda6e6c": "Det gick inte att ändra ordningen på aktiva trådar",
   "dff11c9fb579760b": "Det gick inte att ändra ordningen på fästa trådar",
   "28aac5ae57d05f80": "Det gick inte att snooza tråden",
@@ -7920,6 +7922,7 @@
   "cbe7b2d6bc34a814": ["Inga trådar i ", ["project"], " än"],
   "1c8202dc72ed807c": "Fästa",
   "3b9253caa570fffe": "Aktiva",
+  "67beaee3e0d2bddd": "Väntar",
   "abfca5724188e907": "Arbetar",
   "738ac7479292dfc6": "Snoozade",
   "663f4b255cfd45d7": "Klara",
@@ -7940,6 +7943,7 @@
   "a83a8162c25e0176": "Show timestamps",
   "8c58f70add4cc688": "Första meddelandet",
   "f1ce58a77054f60f": "Snooze button",
+  "66387ac0a4c531df": "Avsnittet Väntar",
   "6392f9e0f61ae70c": "Inga projekt än",
   "19df05d390e2c3ae": "Visa alla projekt",
   "84fa7d3765db7e84": "Inga trådar än",
@@ -9479,7 +9483,6 @@
   "e2255e49d1938b75": "Den här servern stöder inte filbilagor.",
   "986d460ef539bde2": "Expandera inmatningsfältet",
   "8c0b1d41a7ce30df": "Aktivera en leverantör i Inställningar",
-  "409d88c5c6a1eabc": "Fråga vad som helst...",
   "5f51a8d065816bd0": "Hittar pull request...",
   "c1f54d3646d691c0": "Söker färdigheter i arbetsytan...",
   "162c2231ff3c1679": "Söker filer i arbetsytan...",
@@ -11143,9 +11146,6 @@
   "58d130323d1dea57": "Resonemang",
   "0492d000917ad57f": "Din prompt innehåller ”ultrathink” i texten. Ta bort det för att ändra det här alternativet.",
   "31fa5572ec3f87d7": ["Effort: ", ["level"]],
-  "7a011c17a2c1423b": "Snabbläge",
-  "da3b51a8dac8fb58": "Fast mode on",
-  "9feb860deda108fb": "Fast mode off",
   "866b2e7be2433828": "Standard",
   "da531a1ea0b7b967": "På",
   "36411ef98a3f56a6": "Av",
@@ -15924,10 +15924,9 @@
   "f1b3d0634ec035cb": "Etikett (valfritt)",
   "b35256ca61016104": "Lägg till källa",
   "52814dd6f7d0a15c": "Lägg till hubb",
-  "fa19d6dfe885a810": "Bekväm",
-  "82489df317cb56f7": "Bred",
   "238e97d628be7d44": "Full",
   "3030dbd27556b44d": "Samma som chatten",
+  "82489df317cb56f7": "Bred",
   "6e884c1f8bd20472": "Ord",
   "355a2fee28a2a337": "Staplar",
   "a70dfa348aa280a0": "Gradient",
@@ -16003,7 +16002,7 @@
   "3894c9a552390960": "Static sidebar button icon",
   "009cca2f3dd7fb4d": "Chatt",
   "32c32aa9d218981f": "Chattbredd",
-  "9998c0fab309ddc0": "How wide messages and the composer can grow. Far left is the comfortable default, far right fills the window.",
+  "aec555ca87535649": "The widest messages and the composer grow, in pixels. Far right fills the window.",
   "f9bb8bfb22dc52ec": "Top bar blur",
   "a0066043926fb412": "How much the chat's top bar blurs what scrolls under it.",
   "aaada5bda06f9dc4": "Top bar opacity",
@@ -16031,6 +16030,9 @@
   "505798f02721ab9f": "Behåll gren- och worktree-kontroller under inmatningsfältet efter att en tråd har startat.",
   "ce581268956c79c1": "Återställ kontext i inmatningsfältet till standard",
   "b5b841f1f227da08": "Håll inmatningsfältets kontext synlig i aktiva trådar",
+  "6f502a3b97c0f2af": "The text in an empty composer. Leave blank for the default.",
+  "900ab6b195644cae": "Reset composer placeholder to default",
+  "50a4680242319d94": "Composer placeholder",
   "b39959839820cb3f": "Typsätt LaTeX-matematik, till exempel $x^2$ eller \\[x^2\\], i meddelanden och Markdown-förhandsvisningar. Inmatningsfältet behåller TeX-källan redigerbar.",
   "fbf55f7b88a7ed01": "Återställ matematikrendering till standard",
   "742e09370bcf1022": "Rendera matematik",
@@ -18391,6 +18393,7 @@
     ", som inte finns i den här versionen. Dess konfiguration bevaras."
   ],
   "b534d4cd528ede39": "Modellinställningar och anpassade modeller sparas i den valda miljön och delas mellan anslutna enheter.",
+  "7a011c17a2c1423b": "Snabbläge",
   "5d6fbee1bb17357c": "Inget resonerande",
   "b04661ee57be5a4b": "Ange en modell-slug.",
   "e636ebfc847ff8c6": "Den modellen är redan inbyggd.",
@@ -21333,7 +21336,7 @@
   "eae8afb917952690": "composer prompt inline above buttons plus send wrap multiline centered",
   "5597e0d2ae71f2f9": "sleep awake caffeinate power idle energy",
   "621bd3cfb98d4ac9": "röd grön blå orange tillägg borttagningar ändringar antal palett färgblind",
-  "a85e5014889a9732": "bred full bredd kolumn layout meddelanden inmatningsfält skärm",
+  "ff22afa75b02082c": "wide narrow full width pixels column layout messages composer monitor",
   "43641551d79f7e37": "bred full bredd inbäddad sida rendera diagram instrumentpanel artefakt centrerad",
   "817c75fd131771b6": "anpassa visa dölj panel kort miljö redigerare skript gren pull request git ändringar servrar automatiseringar härkomst användning gränser 5 timmar vecka kvot token kontextfönster",
   "5b0e2687bc15a535": "Sidofältets trådrader",
@@ -21357,6 +21360,7 @@
   "11d55d2e33a6a8b3": "långa rader kodblock diffar filförhandsvisningar radbrytning",
   "d5217bdb62658dec": "conversation messages composer bottom overlap fade mask under input box",
   "94b8a06f9f79eae0": "lines beside the conversation jump to message overview navigator",
+  "63b64af0e13c6c2b": "prompt input empty hint text ask anything make it do anything",
   "c545435b9a68df44": "kombinera matchande repon miljöer sidofält",
   "39194bef4bf64ce3": "dölj visa sidofält flikar pull requests ärenden användning",
   "097214df6550b5b2": "sortera projekt sidofält manuellt skapade senaste",
@@ -21647,16 +21651,6 @@
   "28d1c19015cb6fbf": "New",
   "d05f56d2129e990b": "Search",
   "f5efa9ab238459ef": "Done",
-  "0470729a34dd357e": [
-    "Använder ",
-    ["usage"],
-    " medan den här datorn har ont om minne. Att stoppa agenten hjälper resten."
-  ],
-  "1b5ae1eb8c0df5a5": [
-    "Använder ",
-    ["usage"],
-    " medan den här datorn är överbelastad. Att stoppa den hjälper resten."
-  ],
   "1e873c0ae926ec7a": [
     [
       "count",
@@ -21778,38 +21772,10 @@
     }
   ],
   "bd552766bcbbe3b3": "Skrivbordsapp",
+  "7fd3e75e310d18bf": "restarts last",
+  "14eb31f3eb6dda11": "Uppdatera",
   "d34613bf880c6c24": "Inget att uppdatera",
-  "9f1635a2f4fa4dad": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Uppdatera ", ["count"], " dator?"],
-        "other": ["Uppdatera ", ["count"], " datorer?"]
-      }
-    ]
-  ],
-  "f1eaa39a17043034": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " leverantörsuppdatering"],
-        "other": [["count"], " leverantörsuppdateringar"]
-      }
-    ]
-  ],
   "531d6135bd5925a8": "Söker efter fler…",
-  "5f1892b54fb11d35": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " hoppades över"],
-        "other": [["count"], " hoppades över"]
-      }
-    ]
-  ],
   "3e1a1303f43f8f8d": [
     [
       "count",
@@ -21840,7 +21806,26 @@
       }
     ]
   ],
-  "14eb31f3eb6dda11": "Uppdatera",
+  "5f1892b54fb11d35": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " hoppades över"],
+        "other": [["count"], " hoppades över"]
+      }
+    ]
+  ],
+  "9f1635a2f4fa4dad": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Uppdatera ", ["count"], " dator?"],
+        "other": ["Uppdatera ", ["count"], " datorer?"]
+      }
+    ]
+  ],
   "c8bac68c57d8335f": [
     "Servrar till",
     " ",

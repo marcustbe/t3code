@@ -826,67 +826,67 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
           className: "text-sidebar-foreground/40",
         }
       : status === "preparing" || status === "working"
-      ? {
-          label:
-            status === "preparing"
-              ? gt`Setting up`
-              : thread.goal?.status === "active"
-                ? gt({ context: "thread status: working on a goal" })`Goal`
-                : gt({ context: "thread status" })`Working`,
-          icon: "working" as const,
-          // Grey while working, blue once done and unread.
-          className: "text-sidebar-foreground/40",
-        }
-      : status === "waiting"
         ? {
-            label: gt({ context: "thread status" })`Waiting`,
-            icon: "waiting" as const,
-            // Same grey as Working: every running dot shows the same opacity.
+            label:
+              status === "preparing"
+                ? gt`Setting up`
+                : thread.goal?.status === "active"
+                  ? gt({ context: "thread status: working on a goal" })`Goal`
+                  : gt({ context: "thread status" })`Working`,
+            icon: "working" as const,
+            // Grey while working, blue once done and unread.
             className: "text-sidebar-foreground/40",
           }
-        : status === "approval"
+        : status === "waiting"
           ? {
-              label: gt({ context: "thread status: needs approval" })`Approval`,
-              icon: "approval" as const,
-              className: "text-warning-foreground",
+              label: gt({ context: "thread status" })`Waiting`,
+              icon: "waiting" as const,
+              // Same grey as Working: every running dot shows the same opacity.
+              className: "text-sidebar-foreground/40",
             }
-          : status === "input"
+          : status === "approval"
             ? {
-                label: gt({ context: "thread status: needs user input" })`Input`,
-                icon: "input" as const,
-                className: "text-indigo-600 dark:text-indigo-300",
+                label: gt({ context: "thread status: needs approval" })`Approval`,
+                icon: "approval" as const,
+                className: "text-warning-foreground",
               }
-            : status === "request"
+            : status === "input"
               ? {
-                  label: gt({ context: "thread status: guest request" })`Request`,
-                  icon: "request" as const,
-                  className: "text-guest-foreground",
+                  label: gt({ context: "thread status: needs user input" })`Input`,
+                  icon: "input" as const,
+                  className: "text-indigo-600 dark:text-indigo-300",
                 }
-              : status === "limited"
+              : status === "request"
                 ? {
-                    label: gt({ context: "thread status: usage limited" })`Limited`,
-                    icon: "failed" as const,
-                    className: "text-warning-foreground",
+                    label: gt({ context: "thread status: guest request" })`Request`,
+                    icon: "request" as const,
+                    className: "text-guest-foreground",
                   }
-                : status === "failed"
+                : status === "limited"
                   ? {
-                      label: gt({ context: "thread status" })`Failed`,
+                      label: gt({ context: "thread status: usage limited" })`Limited`,
                       icon: "failed" as const,
-                      className: "text-error-foreground",
+                      className: "text-warning-foreground",
                     }
-                  : isWoke
+                  : status === "failed"
                     ? {
-                        label: gt({ context: "thread status: woke from snooze" })`Woke`,
-                        icon: "woke" as const,
-                        className: "text-warning-foreground",
+                        label: gt({ context: "thread status" })`Failed`,
+                        icon: "failed" as const,
+                        className: "text-error-foreground",
                       }
-                    : isUnread
+                    : isWoke
                       ? {
-                          label: gt({ context: "thread status" })`Done`,
-                          icon: "done" as const,
-                          className: "text-[#2171f7]",
+                          label: gt({ context: "thread status: woke from snooze" })`Woke`,
+                          icon: "woke" as const,
+                          className: "text-warning-foreground",
                         }
-                      : null;
+                      : isUnread
+                        ? {
+                            label: gt({ context: "thread status" })`Done`,
+                            icon: "done" as const,
+                            className: "text-[#2171f7]",
+                          }
+                        : null;
   const isWokeStatus = topStatus?.icon === "woke";
 
   const branchMismatch = resolveLocalCheckoutBranchMismatch({

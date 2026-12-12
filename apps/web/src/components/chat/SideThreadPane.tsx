@@ -162,10 +162,12 @@ export default function SideThreadPane(props: {
     <div
       data-side-chat-pane={threadId}
       data-testid="side-thread-pane"
+      // Solid main-area surface (like Docs), so the header and loading states aren't translucent.
+      data-doc-sheet=""
       className="flex h-full min-h-0 flex-col"
     >
       {isSideChat ? (
-        <div className="flex h-9 shrink-0 items-center gap-1 border-b border-b-(length:--separator-width) border-border pr-1 pl-3">
+        <div className="flex h-9 shrink-0 items-center gap-1 border-b border-b-(length:--separator-width) border-separator pr-1 pl-3">
           <h2 className="min-w-0 flex-1 truncate text-xs font-medium">{title}</h2>
           <SharedTooltipTrigger
             render={

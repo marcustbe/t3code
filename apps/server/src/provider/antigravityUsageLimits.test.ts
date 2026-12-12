@@ -58,6 +58,7 @@ const probeWith = Effect.fn("probeWith")(function* (input: {
   readonly script: string;
   readonly version?: string | null;
   readonly signedIn?: boolean;
+  readonly environment?: NodeJS.ProcessEnv;
 }) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -76,7 +77,7 @@ const probeWith = Effect.fn("probeWith")(function* (input: {
   const usage = yield* makeAntigravityUsageProbe({
     profileDirectory,
     authMethod: "oauth-personal",
-    environment: { PATH: "/usr/bin:/bin" },
+    environment: { PATH: "/usr/bin:/bin", ...input.environment },
     executable: Effect.succeed({
       executablePath,
       version: input.version === undefined ? "1.5.22" : input.version,
@@ -124,6 +125,40 @@ describe("Antigravity usage limits", () => {
             windowDurationMins: 300,
           },
         ]);
+      }).pipe(Effect.scoped),
+    );
+
+    it.effect("falls back to the shared keyring sign-in when the instance has no token file", () =>
+      Effect.gen(function* () {
+        if (yield* HostProcess.isWindows) return;
+        const limits = yield* probeWith({
+          signedIn: false,
+          environment: { HOME: "/users/me" },
+          script: [
+            `[ "$1 $2" = "usage --json" ] || exit 9`,
+            `[ "$HOME" = /users/me ] || exit 8`,
+            `[ -z "$SSH_CONNECTION" ] && [ -z "$AGY_ACP_FORCE_FILE_STORAGE" ] || exit 7`,
+            `printf '%s' ${shellQuote(JSON.stringify(USAGE_OUTPUT))}`,
+          ].join("\n"),
+        });
+        expect(limits.unavailable).toBeUndefined();
+        expect(limits.windows.map((window) => window.id)).toEqual([
+          "gemini-5h",
+          "gemini-weekly",
+          "3p-5h",
+        ]);
+      }).pipe(Effect.scoped),
+    );
+
+    it.effect("asks to sign in without a token file over SSH, where agy skips the keyring", () =>
+      Effect.gen(function* () {
+        if (yield* HostProcess.isWindows) return;
+        const limits = yield* probeWith({
+          signedIn: false,
+          environment: { SSH_CONNECTION: "10.0.0.1 22 10.0.0.2 22" },
+          script: "exit 9",
+        });
+        expect(limits.unavailable?.message).toBe("Sign in with Google to see Antigravity limits.");
       }).pipe(Effect.scoped),
     );
 

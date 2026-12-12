@@ -162,8 +162,8 @@ function StopGenerationButton({
       render={
         <button
           type="button"
-          // Ghost: a quiet 28px square with 4px corners, the same size inside a pending question.
-          className="flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md bg-foreground/12 text-foreground transition-colors duration-150 hover:bg-foreground/18 active:bg-foreground/22 disabled:cursor-default disabled:opacity-64 disabled:hover:bg-foreground/12 [&_svg]:pointer-events-none"
+          // Ghost: a quiet 28px circle, concentric with the pill composer, the same size inside a pending question.
+          className="flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full bg-foreground/12 text-foreground transition-colors duration-150 hover:bg-foreground/18 active:bg-foreground/22 disabled:cursor-default disabled:opacity-64 disabled:hover:bg-foreground/12 [&_svg]:pointer-events-none"
           data-inside-pending-action={insidePendingAction || undefined}
           onPointerDown={preserveComposerFocusOnPointerDown ? preventPointerFocus : undefined}
           disabled={!canOperateThread || isStopDisabled}
@@ -437,9 +437,11 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
     <button
       type={showResume ? "button" : "submit"}
       className={cn(
-        // 4px corners, concentric with the composer's 12px 8px out. Hover: a slight grow (3%,
-        // upstream's 5% was a lot), the whole square turns 45° right with its arrow, and a soft shadow.
-        "relative isolate flex size-7 items-center justify-center overflow-hidden rounded-md transition-all duration-150 enabled:cursor-pointer enabled:hover:scale-103 enabled:hover:rotate-45 enabled:hover:shadow-md disabled:pointer-events-none [&_svg]:pointer-events-none",
+        // A circle, concentric with the pill composer. Hover: a slight grow (3%, upstream's 5% was
+        // a lot), the arrow turns 45° right with the button (Continue's play turns left), and a
+        // soft shadow.
+        "relative isolate flex size-7 items-center justify-center overflow-hidden rounded-full transition-all duration-150 enabled:cursor-pointer enabled:hover:scale-103 enabled:hover:shadow-md disabled:pointer-events-none [&_svg]:pointer-events-none",
+        showResume ? "enabled:hover:-rotate-45" : "enabled:hover:rotate-45",
         stageBackdropVariant
           ? "bg-transparent text-white enabled:hover:brightness-110 disabled:opacity-64"
           : "bg-message-action text-message-action-foreground hover:bg-message-action-hover disabled:bg-foreground/12 disabled:text-muted-foreground",

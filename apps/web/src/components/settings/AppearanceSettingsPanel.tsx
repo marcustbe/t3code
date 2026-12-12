@@ -8,7 +8,8 @@ import {
   type SettingsIconStyle,
   MAX_APPEARANCE_CONTRAST,
   MAX_BACKGROUND_GRAIN,
-  MAX_CHAT_WIDTH_PERCENT,
+  MAX_CHAT_WIDTH,
+  MIN_CHAT_WIDTH,
   MAX_EDGE_PADDING,
   MAX_GLASS_OPACITY,
   MAX_LETTER_SPACING,
@@ -24,8 +25,11 @@ import {
   MIN_INTERFACE_FONT_WEIGHT,
   MIN_PANEL_ANIMATION_DURATION_MS,
   MIN_WINDOW_BLUR_RADIUS,
+  COMPOSER_PLACEHOLDER_MAX_LENGTH,
 } from "@t3tools/contracts/settings";
+import { DEFAULT_COMPOSER_PLACEHOLDER } from "../../composerPlaceholder";
 import { isElectron } from "../../env";
+import { DraftInput } from "../ui/draft-input";
 import { isMacPlatform } from "../../lib/utils";
 import { useTheme } from "../../hooks/useTheme";
 import type { ThemePreferenceMode } from "../../themePalette";
@@ -45,16 +49,12 @@ import { SettingsSliderRow } from "./SettingsSliderRow";
 import { SurfaceColorPicker } from "./SurfaceColorPicker";
 import { ThreadDetailsItemsRow } from "./ThreadDetailsItemsRow";
 
-const CHAT_WIDTH_LABELS = {
-  comfortable: msg("Comfortable"),
-  wide: msg("Wide"),
-  full: msg({ context: "chat width" })`Full`,
-};
+const FULL_WIDTH_LABEL = msg({ context: "chat width" })`Full`;
 
 const HTML_PREVIEW_WIDTH_LABELS: Record<HtmlPreviewWidth, string | Msg> = {
   chat: msg({ context: "HTML preview width" })`Match chat`,
-  wide: CHAT_WIDTH_LABELS.wide,
-  full: CHAT_WIDTH_LABELS.full,
+  wide: msg("Wide"),
+  full: FULL_WIDTH_LABEL,
 };
 
 const EFFORT_DISPLAY_LABELS: Record<EffortDisplay, string | Msg> = {
@@ -602,21 +602,14 @@ export function AppearanceSettingsPanel() {
           searchId="chat-width"
           inputId="chat-width-input"
           label={gt`Chat width`}
-          description={gt`How wide messages and the composer can grow. Far left is the comfortable default, far right fills the window.`}
-          value={settings.chatWidthPercent}
-          defaultValue={DEFAULT_UNIFIED_SETTINGS.chatWidthPercent}
-          onChange={(chatWidthPercent) => updateSettings({ chatWidthPercent })}
-          min={0}
-          max={MAX_CHAT_WIDTH_PERCENT}
-          format={(value) =>
-            m(
-              value === 0
-                ? CHAT_WIDTH_LABELS.comfortable
-                : value >= 100
-                  ? CHAT_WIDTH_LABELS.full
-                  : CHAT_WIDTH_LABELS.wide,
-            )
-          }
+          description={gt`The widest messages and the composer grow, in pixels. Far right fills the window.`}
+          value={settings.chatWidth}
+          defaultValue={DEFAULT_UNIFIED_SETTINGS.chatWidth}
+          onChange={(chatWidth) => updateSettings({ chatWidth })}
+          min={MIN_CHAT_WIDTH}
+          max={MAX_CHAT_WIDTH}
+          step={10}
+          format={(value) => (value >= MAX_CHAT_WIDTH ? m(FULL_WIDTH_LABEL) : `${value}px`)}
         />
         <SettingsSliderRow
           searchId="top-bar-blur"
@@ -830,6 +823,34 @@ export function AppearanceSettingsPanel() {
                 updateSettings({ persistComposerContextStrip: Boolean(checked) })
               }
               aria-label={gt`Keep composer context visible in active threads`}
+            />
+          }
+        />
+        <SettingsRow
+          {...searchableSetting("composer-placeholder")}
+          description={gt`The text in an empty composer. Leave blank for the default.`}
+          resetAction={
+            settings.composerPlaceholder !== DEFAULT_UNIFIED_SETTINGS.composerPlaceholder ? (
+              <SettingResetButton
+                ariaLabel={gt`Reset composer placeholder to default`}
+                onClick={() =>
+                  updateSettings({
+                    composerPlaceholder: DEFAULT_UNIFIED_SETTINGS.composerPlaceholder,
+                  })
+                }
+              />
+            ) : null
+          }
+          control={
+            <DraftInput
+              nativeInput
+              size="sm"
+              className="w-full sm:w-64"
+              aria-label={gt`Composer placeholder`}
+              placeholder={m(DEFAULT_COMPOSER_PLACEHOLDER)}
+              maxLength={COMPOSER_PLACEHOLDER_MAX_LENGTH}
+              value={settings.composerPlaceholder}
+              onCommit={(next) => updateSettings({ composerPlaceholder: next.trim() })}
             />
           }
         />

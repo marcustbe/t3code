@@ -5909,7 +5909,7 @@
   "cae675e4fe1f0bae": ["resets in ", ["duration"]],
   "57b9b005b24f55c5": "Plain text",
   "d09775b3946ffc98": "Assembly",
-  "c36c23be384f23a0": "Ask anything",
+  "9b9f7c50f90d21ca": "Make it do anything",
   "33d049d4935616a6": "Context menu",
   "e692e031f82cd6d3": "Editor",
   "9cabf6351248fa9d": "Open in editor",
@@ -7790,6 +7790,8 @@
   "99b72aeecee88e20": "Failed to wake thread",
   "aaaf9d1c347e7d96": "Failed to pin thread",
   "00659cc1f70ba570": "Failed to unpin thread",
+  "b1aeecfd907c5d52": "Failed to move thread out of Waiting",
+  "5f07b4dd4e6a542e": "Failed to move thread to Waiting",
   "b06495be9eda6e6c": "Failed to reorder active threads",
   "dff11c9fb579760b": "Failed to reorder pinned threads",
   "28aac5ae57d05f80": "Failed to snooze thread",
@@ -7847,6 +7849,7 @@
   "cbe7b2d6bc34a814": ["No threads in ", ["project"], " yet"],
   "1c8202dc72ed807c": "Pinned",
   "3b9253caa570fffe": "Active",
+  "67beaee3e0d2bddd": "Waiting",
   "abfca5724188e907": "Working",
   "738ac7479292dfc6": "Snoozed",
   "663f4b255cfd45d7": "Settled",
@@ -7867,6 +7870,7 @@
   "a83a8162c25e0176": "Show timestamps",
   "8c58f70add4cc688": "First message",
   "f1ce58a77054f60f": "Snooze button",
+  "66387ac0a4c531df": "Waiting section",
   "6392f9e0f61ae70c": "No projects yet",
   "19df05d390e2c3ae": "Show all projects",
   "84fa7d3765db7e84": "No threads yet",
@@ -9384,7 +9388,6 @@
   "e2255e49d1938b75": "This server does not support file attachments.",
   "986d460ef539bde2": "Expand composer",
   "8c0b1d41a7ce30df": "Enable a provider in Settings",
-  "409d88c5c6a1eabc": "Ask anything...",
   "5f51a8d065816bd0": "Finding pull request...",
   "c1f54d3646d691c0": "Searching workspace skills...",
   "162c2231ff3c1679": "Searching workspace files...",
@@ -11021,9 +11024,6 @@
   "58d130323d1dea57": "Reasoning",
   "0492d000917ad57f": "Your prompt contains \"ultrathink\" in the text. Remove it to change this option.",
   "31fa5572ec3f87d7": ["Effort: ", ["level"]],
-  "7a011c17a2c1423b": "Fast mode",
-  "da3b51a8dac8fb58": "Fast mode on",
-  "9feb860deda108fb": "Fast mode off",
   "866b2e7be2433828": "Default",
   "da531a1ea0b7b967": "On",
   "36411ef98a3f56a6": "Off",
@@ -15808,10 +15808,9 @@
   "f1b3d0634ec035cb": "Label (optional)",
   "b35256ca61016104": "Add source",
   "52814dd6f7d0a15c": "Add hub",
-  "fa19d6dfe885a810": "Comfortable",
-  "82489df317cb56f7": "Wide",
   "238e97d628be7d44": "Full",
   "3030dbd27556b44d": "Match chat",
+  "82489df317cb56f7": "Wide",
   "6e884c1f8bd20472": "Word",
   "355a2fee28a2a337": "Bars",
   "a70dfa348aa280a0": "Gradient",
@@ -15887,7 +15886,7 @@
   "3894c9a552390960": "Static sidebar button icon",
   "009cca2f3dd7fb4d": "Chat",
   "32c32aa9d218981f": "Chat width",
-  "9998c0fab309ddc0": "How wide messages and the composer can grow. Far left is the comfortable default, far right fills the window.",
+  "aec555ca87535649": "The widest messages and the composer grow, in pixels. Far right fills the window.",
   "f9bb8bfb22dc52ec": "Top bar blur",
   "a0066043926fb412": "How much the chat's top bar blurs what scrolls under it.",
   "aaada5bda06f9dc4": "Top bar opacity",
@@ -15915,6 +15914,9 @@
   "505798f02721ab9f": "Keep branch and worktree controls below the composer after a thread starts.",
   "ce581268956c79c1": "Reset composer context to default",
   "b5b841f1f227da08": "Keep composer context visible in active threads",
+  "6f502a3b97c0f2af": "The text in an empty composer. Leave blank for the default.",
+  "900ab6b195644cae": "Reset composer placeholder to default",
+  "50a4680242319d94": "Composer placeholder",
   "b39959839820cb3f": "Typeset LaTeX math, such as $x^2$ or \\[x^2\\], in messages and Markdown previews. The composer keeps TeX source editable.",
   "fbf55f7b88a7ed01": "Reset math rendering to default",
   "742e09370bcf1022": "Render math",
@@ -18270,6 +18272,7 @@
     ", which is not available in this build. Its configuration is preserved."
   ],
   "b534d4cd528ede39": "Model preferences and custom models are saved on the selected environment and shared across connected devices.",
+  "7a011c17a2c1423b": "Fast mode",
   "5d6fbee1bb17357c": "No reasoning",
   "b04661ee57be5a4b": "Enter a model slug.",
   "e636ebfc847ff8c6": "That model is already built in.",
@@ -21192,7 +21195,7 @@
   "eae8afb917952690": "composer prompt inline above buttons plus send wrap multiline centered",
   "5597e0d2ae71f2f9": "sleep awake caffeinate power idle energy",
   "621bd3cfb98d4ac9": "red green blue orange additions deletions changes counts palette colorblind",
-  "a85e5014889a9732": "wide full width column layout messages composer monitor",
+  "ff22afa75b02082c": "wide narrow full width pixels column layout messages composer monitor",
   "43641551d79f7e37": "wide full width inline page render chart dashboard artifact centered",
   "817c75fd131771b6": "customize show hide panel card environment editor scripts branch pull request git changes servers automations lineage usage limits 5 hour weekly quota tokens context window",
   "5b0e2687bc15a535": "Sidebar thread rows",
@@ -21216,6 +21219,7 @@
   "11d55d2e33a6a8b3": "long lines code blocks diffs file previews",
   "d5217bdb62658dec": "conversation messages composer bottom overlap fade mask under input box",
   "94b8a06f9f79eae0": "lines beside the conversation jump to message overview navigator",
+  "63b64af0e13c6c2b": "prompt input empty hint text ask anything make it do anything",
   "c545435b9a68df44": "combine matching repositories environments sidebar",
   "39194bef4bf64ce3": "hide show sidebar tabs pull requests issues usage",
   "097214df6550b5b2": "sort projects sidebar manual created recent",
@@ -21500,16 +21504,6 @@
   "28d1c19015cb6fbf": "New",
   "d05f56d2129e990b": "Search",
   "f5efa9ab238459ef": "Done",
-  "0470729a34dd357e": [
-    "Using ",
-    ["usage"],
-    " while this machine is low on memory. Stopping it helps the rest."
-  ],
-  "1b5ae1eb8c0df5a5": [
-    "Using ",
-    ["usage"],
-    " while this machine is overloaded. Stopping it helps the rest."
-  ],
   "1e873c0ae926ec7a": [
     [
       "count",
@@ -21631,38 +21625,10 @@
     }
   ],
   "bd552766bcbbe3b3": "Desktop app",
+  "7fd3e75e310d18bf": "restarts last",
+  "14eb31f3eb6dda11": "Update",
   "d34613bf880c6c24": "Nothing to update",
-  "9f1635a2f4fa4dad": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Update ", ["count"], " machine?"],
-        "other": ["Update ", ["count"], " machines?"]
-      }
-    ]
-  ],
-  "f1eaa39a17043034": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " provider update"],
-        "other": [["count"], " provider updates"]
-      }
-    ]
-  ],
   "531d6135bd5925a8": "Checking for more…",
-  "5f1892b54fb11d35": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " skipped"],
-        "other": [["count"], " skipped"]
-      }
-    ]
-  ],
   "3e1a1303f43f8f8d": [
     [
       "count",
@@ -21696,7 +21662,26 @@
       }
     ]
   ],
-  "14eb31f3eb6dda11": "Update",
+  "5f1892b54fb11d35": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " skipped"],
+        "other": [["count"], " skipped"]
+      }
+    ]
+  ],
+  "9f1635a2f4fa4dad": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Update ", ["count"], " machine?"],
+        "other": ["Update ", ["count"], " machines?"]
+      }
+    ]
+  ],
   "c8bac68c57d8335f": [
     "Servers to",
     " ",

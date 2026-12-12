@@ -6013,7 +6013,7 @@
   "cae675e4fe1f0bae": ["se restablece en ", ["duration"]],
   "57b9b005b24f55c5": "Texto sin formato",
   "d09775b3946ffc98": "Assembly",
-  "c36c23be384f23a0": "Pregunta lo que quieras",
+  "9b9f7c50f90d21ca": "Make it do anything",
   "33d049d4935616a6": "Menú contextual",
   "e692e031f82cd6d3": "Editor",
   "9cabf6351248fa9d": "Abrir en el editor",
@@ -7921,6 +7921,8 @@
   "99b72aeecee88e20": "No se pudo reactivar el hilo",
   "aaaf9d1c347e7d96": "No se pudo fijar el hilo",
   "00659cc1f70ba570": "No se pudo desfijar el hilo",
+  "b1aeecfd907c5d52": "No se pudo sacar el hilo de Esperando",
+  "5f07b4dd4e6a542e": "No se pudo mover el hilo a Esperando",
   "b06495be9eda6e6c": "No se pudieron reordenar los hilos activos",
   "dff11c9fb579760b": "No se pudieron reordenar los hilos fijados",
   "28aac5ae57d05f80": "No se pudo posponer el hilo",
@@ -7978,6 +7980,7 @@
   "cbe7b2d6bc34a814": ["Aún no hay hilos en ", ["project"]],
   "1c8202dc72ed807c": "Fijados",
   "3b9253caa570fffe": "Activos",
+  "67beaee3e0d2bddd": "Esperando",
   "abfca5724188e907": "En curso",
   "738ac7479292dfc6": "Pospuestos",
   "663f4b255cfd45d7": "Resueltos",
@@ -7998,6 +8001,7 @@
   "a83a8162c25e0176": "Show timestamps",
   "8c58f70add4cc688": "Primer mensaje",
   "f1ce58a77054f60f": "Snooze button",
+  "66387ac0a4c531df": "Sección Esperando",
   "6392f9e0f61ae70c": "Aún no hay proyectos",
   "19df05d390e2c3ae": "Mostrar todos los proyectos",
   "84fa7d3765db7e84": "Aún no hay hilos",
@@ -9519,7 +9523,6 @@
   "e2255e49d1938b75": "Este servidor no admite archivos adjuntos.",
   "986d460ef539bde2": "Expandir el cuadro de mensaje",
   "8c0b1d41a7ce30df": "Activa un proveedor en Ajustes",
-  "409d88c5c6a1eabc": "Pregunta lo que quieras...",
   "5f51a8d065816bd0": "Buscando la pull request...",
   "c1f54d3646d691c0": "Buscando skills del espacio de trabajo...",
   "162c2231ff3c1679": "Buscando archivos del espacio de trabajo...",
@@ -11174,9 +11177,6 @@
   "58d130323d1dea57": "Razonamiento",
   "0492d000917ad57f": "Tu prompt contiene \"ultrathink\" en el texto. Quítalo para cambiar esta opción.",
   "31fa5572ec3f87d7": ["Effort: ", ["level"]],
-  "7a011c17a2c1423b": "Modo rápido",
-  "da3b51a8dac8fb58": "Fast mode on",
-  "9feb860deda108fb": "Fast mode off",
   "866b2e7be2433828": "Predeterminado",
   "da531a1ea0b7b967": "Activado",
   "36411ef98a3f56a6": "Desactivado",
@@ -15995,10 +15995,9 @@
   "f1b3d0634ec035cb": "Etiqueta (opcional)",
   "b35256ca61016104": "Añadir origen",
   "52814dd6f7d0a15c": "Añadir hub",
-  "fa19d6dfe885a810": "Cómodo",
-  "82489df317cb56f7": "Ancho",
   "238e97d628be7d44": "Completo",
   "3030dbd27556b44d": "Igual que el chat",
+  "82489df317cb56f7": "Ancho",
   "6e884c1f8bd20472": "Palabra",
   "355a2fee28a2a337": "Barras",
   "a70dfa348aa280a0": "Gradient",
@@ -16074,7 +16073,7 @@
   "3894c9a552390960": "Static sidebar button icon",
   "009cca2f3dd7fb4d": "Chat",
   "32c32aa9d218981f": "Ancho del chat",
-  "9998c0fab309ddc0": "How wide messages and the composer can grow. Far left is the comfortable default, far right fills the window.",
+  "aec555ca87535649": "The widest messages and the composer grow, in pixels. Far right fills the window.",
   "f9bb8bfb22dc52ec": "Top bar blur",
   "a0066043926fb412": "How much the chat's top bar blurs what scrolls under it.",
   "aaada5bda06f9dc4": "Top bar opacity",
@@ -16102,6 +16101,9 @@
   "505798f02721ab9f": "Mantén los controles de rama y worktree debajo del cuadro de mensaje después de que empiece un hilo.",
   "ce581268956c79c1": "Restablecer el contexto del cuadro de mensaje al valor predeterminado",
   "b5b841f1f227da08": "Mantener visible el contexto del cuadro de mensaje en los hilos activos",
+  "6f502a3b97c0f2af": "The text in an empty composer. Leave blank for the default.",
+  "900ab6b195644cae": "Reset composer placeholder to default",
+  "50a4680242319d94": "Composer placeholder",
   "b39959839820cb3f": "Compone matemáticas LaTeX, como $x^2$ o \\[x^2\\], en los mensajes y las vistas previas de Markdown. El cuadro de mensaje mantiene editable el código TeX.",
   "fbf55f7b88a7ed01": "Restablecer el renderizado matemático al valor predeterminado",
   "742e09370bcf1022": "Renderizar matemáticas",
@@ -18483,6 +18485,7 @@
     ", que no está disponible en esta compilación. Se conserva su configuración."
   ],
   "b534d4cd528ede39": "Las preferencias de modelos y los modelos personalizados se guardan en el entorno seleccionado y se comparten entre los dispositivos conectados.",
+  "7a011c17a2c1423b": "Modo rápido",
   "5d6fbee1bb17357c": "Sin razonamiento",
   "b04661ee57be5a4b": "Introduce el slug de un modelo.",
   "e636ebfc847ff8c6": "Ese modelo ya está integrado.",
@@ -21434,7 +21437,7 @@
   "eae8afb917952690": "composer prompt inline above buttons plus send wrap multiline centered",
   "5597e0d2ae71f2f9": "sleep awake caffeinate power idle energy",
   "621bd3cfb98d4ac9": "rojo verde azul naranja adiciones eliminaciones cambios recuentos paleta daltonismo",
-  "a85e5014889a9732": "ancho ancho completo columna diseño mensajes cuadro mensaje compositor monitor",
+  "ff22afa75b02082c": "wide narrow full width pixels column layout messages composer monitor",
   "43641551d79f7e37": "ancho ancho completo en línea página renderizar gráfico panel artefacto centrado",
   "817c75fd131771b6": "personalizar mostrar ocultar panel tarjeta entorno editor scripts rama pull request git cambios servidores automatizaciones linaje uso límites 5 horas semanal cuota tokens ventana de contexto",
   "5b0e2687bc15a535": "Filas de hilos de la barra lateral",
@@ -21458,6 +21461,7 @@
   "11d55d2e33a6a8b3": "líneas largas bloques de código diffs vistas previas de archivos",
   "d5217bdb62658dec": "conversation messages composer bottom overlap fade mask under input box",
   "94b8a06f9f79eae0": "lines beside the conversation jump to message overview navigator",
+  "63b64af0e13c6c2b": "prompt input empty hint text ask anything make it do anything",
   "c545435b9a68df44": "combinar repositorios coincidentes entornos barra lateral",
   "39194bef4bf64ce3": "ocultar mostrar barra lateral pestañas solicitudes de incorporación incidencias uso",
   "097214df6550b5b2": "ordenar proyectos barra lateral manual creados recientes",
@@ -21756,16 +21760,6 @@
   "28d1c19015cb6fbf": "New",
   "d05f56d2129e990b": "Search",
   "f5efa9ab238459ef": "Done",
-  "0470729a34dd357e": [
-    "Usa ",
-    ["usage"],
-    " mientras esta máquina tiene poca memoria. Detenerlo ayuda al resto."
-  ],
-  "1b5ae1eb8c0df5a5": [
-    "Usa ",
-    ["usage"],
-    " mientras esta máquina está sobrecargada. Detenerlo ayuda al resto."
-  ],
   "1e873c0ae926ec7a": [
     [
       "count",
@@ -21887,38 +21881,10 @@
     }
   ],
   "bd552766bcbbe3b3": "App de escritorio",
+  "7fd3e75e310d18bf": "restarts last",
+  "14eb31f3eb6dda11": "Actualizar",
   "d34613bf880c6c24": "Nada que actualizar",
-  "9f1635a2f4fa4dad": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["¿Actualizar ", ["count"], " máquina?"],
-        "other": ["¿Actualizar ", ["count"], " máquinas?"]
-      }
-    ]
-  ],
-  "f1eaa39a17043034": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " actualización de proveedor"],
-        "other": [["count"], " actualizaciones de proveedores"]
-      }
-    ]
-  ],
   "531d6135bd5925a8": "Buscando más…",
-  "5f1892b54fb11d35": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " omitido"],
-        "other": [["count"], " omitidos"]
-      }
-    ]
-  ],
   "3e1a1303f43f8f8d": [
     [
       "count",
@@ -21957,7 +21923,26 @@
       }
     ]
   ],
-  "14eb31f3eb6dda11": "Actualizar",
+  "5f1892b54fb11d35": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " omitido"],
+        "other": [["count"], " omitidos"]
+      }
+    ]
+  ],
+  "9f1635a2f4fa4dad": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["¿Actualizar ", ["count"], " máquina?"],
+        "other": ["¿Actualizar ", ["count"], " máquinas?"]
+      }
+    ]
+  ],
   "c8bac68c57d8335f": [
     "Servidores a",
     " ",

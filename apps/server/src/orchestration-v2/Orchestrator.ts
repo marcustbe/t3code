@@ -760,6 +760,7 @@ function commandThreadId(command: OrchestrationV2ServerCommand): ThreadId {
     case "queue.resume":
     case "queued-run.reorder":
     case "queued-run.cancel":
+    case "queued-run.edit-hold":
     case "queued-run.edit":
     case "runtime-request.respond":
     case "runtime-request.delivery.fail":
@@ -1142,10 +1143,20 @@ function worktreeSetupPending(
   );
 }
 
+/** Saving or cancelling a queued-message edit lets a queue that waited on it carry on. */
+function releasesEditHold(command: { readonly type: string; readonly held?: boolean }): boolean {
+  return (
+    command.type === "queued-run.edit" ||
+    (command.type === "queued-run.edit-hold" && command.held === false)
+  );
+}
+
 function nextQueuedRun(
   projection: Pick<OrchestrationV2ThreadProjection, "runs" | "messages">,
 ): OrchestrationV2Run | undefined {
-  return queuedRunsInDeliveryOrder(projection).find((run) => run.queueHeld !== true);
+  const next = queuedRunsInDeliveryOrder(projection).find((run) => run.queueHeld !== true);
+  // A message being edited waits for its save, and keeps its place: nothing behind it overtakes.
+  return next?.editHold === true ? undefined : next;
 }
 
 // Delegated completions, monitor notifications and queued messages that name no model never choose a
@@ -13583,6 +13594,33 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     });
   });
 
+  const dispatchQueuedRunEditHold = Effect.fn("Orchestrator.dispatchQueuedRunEditHold")(function* (
+    command: Extract<OrchestrationV2Command, { readonly type: "queued-run.edit-hold" }>,
+    events: Ref.Ref<Array<OrchestrationV2DomainEvent>>,
+  ) {
+    const projection = yield* loadProjectionForCommand(command, ["runs"], {
+      runStatuses: ["queued"],
+    });
+    const queuedRun = projection.runs.find((candidate) => candidate.id === command.runId);
+    // The run may have started or been cancelled meanwhile; then there is nothing left to hold.
+    if (queuedRun === undefined || queuedRun.status !== "queued") return;
+    if ((queuedRun.editHold === true) === command.held) return;
+    const { editHold: _editHold, ...released } = queuedRun;
+    const payload = command.held ? { ...released, editHold: true as const } : released;
+    yield* emit(
+      events,
+      command,
+    )({
+      type: "run.updated",
+      threadId: command.threadId,
+      runId: queuedRun.id,
+      ...(queuedRun.rootNodeId === null ? {} : { nodeId: queuedRun.rootNodeId }),
+      providerInstanceId: queuedRun.providerInstanceId,
+      occurredAt: yield* DateTime.now,
+      payload,
+    });
+  });
+
   const dispatchQueuedRunEdit = Effect.fn("Orchestrator.dispatchQueuedRunEdit")(function* (
     command: Extract<OrchestrationV2Command, { readonly type: "queued-run.edit" }>,
     events: Ref.Ref<Array<OrchestrationV2DomainEvent>>,
@@ -13665,6 +13703,11 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       command.modelSelection === undefined
         ? queuedRun
         : { ...queuedRun, modelSelection, providerInstanceId: modelSelection.instanceId };
+    // Saving the edit releases the hold its editor placed, so the queue can carry on.
+    if (updatedRun.editHold === true) {
+      const { editHold: _editHold, ...released } = updatedRun;
+      updatedRun = released;
+    }
     if (
       updatedRun.steerWhenReadyRunId !== undefined &&
       (isSlashCommand({
@@ -17746,6 +17789,9 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       case "queued-run.cancel":
         yield* dispatchQueuedRunCancel(command, events);
         break;
+      case "queued-run.edit-hold":
+        yield* dispatchQueuedRunEditHold(command, events);
+        break;
       case "queued-run.edit":
         yield* dispatchQueuedRunEdit(command, events, effects);
         break;
@@ -17873,6 +17919,9 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           ...(command.type === "queued-run.start" ? { queuedRunId: command.runId } : {}),
         }),
       );
+    }
+    if (releasesEditHold(command)) {
+      yield* mapDispatchError(command)(startNextQueuedRun(command.threadId));
     }
     return {
       sequence: receipt.resultSequence,
@@ -18140,6 +18189,10 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           ...(command.type === "queued-run.start" ? { queuedRunId: command.runId } : {}),
         }),
       );
+    }
+    // The queue may have finished its active turn while a message was being edited.
+    if (releasesEditHold(command)) {
+      yield* mapDispatchError(command)(startNextQueuedRun(command.threadId));
     }
     if (
       command.type === "notification.delivery.accept" ||

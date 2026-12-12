@@ -21,7 +21,6 @@ import {
   usePreviewMiniPlayerStore,
 } from "../../previewMiniPlayerStore";
 import {
-  previewNavStatus,
   previewStateAtom,
   previewThreadRefsAtom,
   setActivePreviewTab,
@@ -240,33 +239,8 @@ export function applyDeviceSnapshot(
   }
 }
 
-/**
- * Floats a device panel tab over chat. A tab whose device session already
- * ended has nothing to stream, so it only closes the panel. Before the first
- * device snapshot the tab floats, and that snapshot closes it if needed.
- */
-function floatDeviceSurface(
-  threadRef: ScopedThreadRef,
-  source: Extract<PreviewMiniPlayerSource, { kind: "device" }>,
-  state: DeviceServiceState | null,
-): void {
-  if (state !== null && !hasLiveSession(state, threadRef.threadId, source)) return;
-  usePreviewMiniPlayerStore.getState().open(threadRef, source);
-}
-
-/** Floats a browser panel tab over chat, unless it never navigated. */
-function floatBrowserSurface(
-  threadRef: ScopedThreadRef,
-  tabId: string,
-  state: ThreadPreviewState,
-): void {
-  const snapshot = state.sessions[tabId] ?? null;
-  if (previewNavStatus(snapshot, state.desktopByTabId[tabId] ?? null)._tag === "Idle") return;
-  usePreviewMiniPlayerStore.getState().open(threadRef, browserMiniPlayerSource(tabId));
-}
-
 /** The floating source a panel tab would become: its browser or device, if it has one. */
-export function panelSurfaceMiniPlayerSource(
+function panelSurfaceMiniPlayerSource(
   surface: RightPanelSurface | null,
 ): PreviewMiniPlayerSource | null {
   if (surface?.kind === "preview" && surface.resourceId) {
@@ -286,24 +260,6 @@ export function dockFloatingPreviewInPanel(threadRef: ScopedThreadRef): void {
   );
   if (docked && previewMiniPlayerSourceKey(docked) === previewMiniPlayerSourceKey(floating)) {
     miniPlayer.close(threadRef);
-  }
-}
-
-/** Floats a panel's browser or device as the panel closes, when Auto-show floating preview is on. */
-export function floatPanelSurfaceOnClose(
-  threadRef: ScopedThreadRef,
-  source: PreviewMiniPlayerSource,
-  options: {
-    readonly autoShowFloatingPreview: boolean;
-    readonly previewState: ThreadPreviewState;
-    readonly deviceState: DeviceServiceState | null;
-  },
-): void {
-  if (!options.autoShowFloatingPreview) return;
-  if (source.kind === "browser") {
-    floatBrowserSurface(threadRef, source.tabId, options.previewState);
-  } else {
-    floatDeviceSurface(threadRef, source, options.deviceState);
   }
 }
 

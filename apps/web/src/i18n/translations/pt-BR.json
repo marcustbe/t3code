@@ -6017,7 +6017,7 @@
   "cae675e4fe1f0bae": ["renova em ", ["duration"]],
   "57b9b005b24f55c5": "Texto simples",
   "d09775b3946ffc98": "Assembly",
-  "c36c23be384f23a0": "Pergunte qualquer coisa",
+  "9b9f7c50f90d21ca": "Make it do anything",
   "33d049d4935616a6": "Menu de contexto",
   "e692e031f82cd6d3": "Editor",
   "9cabf6351248fa9d": "Abrir no editor",
@@ -7925,6 +7925,8 @@
   "99b72aeecee88e20": "Falha ao despertar a thread",
   "aaaf9d1c347e7d96": "Falha ao fixar a thread",
   "00659cc1f70ba570": "Falha ao desafixar a thread",
+  "b1aeecfd907c5d52": "Falha ao tirar a conversa de Aguardando",
+  "5f07b4dd4e6a542e": "Falha ao mover a conversa para Aguardando",
   "b06495be9eda6e6c": "Falha ao reordenar as threads ativas",
   "dff11c9fb579760b": "Falha ao reordenar as threads fixadas",
   "28aac5ae57d05f80": "Falha ao adiar a thread",
@@ -7982,6 +7984,7 @@
   "cbe7b2d6bc34a814": ["Ainda não há threads em ", ["project"]],
   "1c8202dc72ed807c": "Fixadas",
   "3b9253caa570fffe": "Ativas",
+  "67beaee3e0d2bddd": "Aguardando",
   "abfca5724188e907": "Trabalhando",
   "738ac7479292dfc6": "Adiadas",
   "663f4b255cfd45d7": "Concluídas",
@@ -8002,6 +8005,7 @@
   "a83a8162c25e0176": "Show timestamps",
   "8c58f70add4cc688": "Primeira mensagem",
   "f1ce58a77054f60f": "Snooze button",
+  "66387ac0a4c531df": "Seção Aguardando",
   "6392f9e0f61ae70c": "Nenhum projeto ainda",
   "19df05d390e2c3ae": "Mostrar todos os projetos",
   "84fa7d3765db7e84": "Nenhuma thread ainda",
@@ -9563,7 +9567,6 @@
   "e2255e49d1938b75": "Este servidor não aceita anexos de arquivo.",
   "986d460ef539bde2": "Expandir o editor de mensagens",
   "8c0b1d41a7ce30df": "Ative um provedor nas Configurações",
-  "409d88c5c6a1eabc": "Pergunte qualquer coisa...",
   "5f51a8d065816bd0": "Procurando o pull request...",
   "c1f54d3646d691c0": "Pesquisando skills do workspace...",
   "162c2231ff3c1679": "Pesquisando arquivos do workspace...",
@@ -11218,9 +11221,6 @@
   "58d130323d1dea57": "Raciocínio",
   "0492d000917ad57f": "Seu prompt contém \"ultrathink\" no texto. Remova para mudar esta opção.",
   "31fa5572ec3f87d7": ["Effort: ", ["level"]],
-  "7a011c17a2c1423b": "Modo rápido",
-  "da3b51a8dac8fb58": "Fast mode on",
-  "9feb860deda108fb": "Fast mode off",
   "866b2e7be2433828": "Padrão",
   "da531a1ea0b7b967": "Ativado",
   "36411ef98a3f56a6": "Desativado",
@@ -16034,10 +16034,9 @@
   "f1b3d0634ec035cb": "Rótulo (opcional)",
   "b35256ca61016104": "Adicionar fonte",
   "52814dd6f7d0a15c": "Adicionar hub",
-  "fa19d6dfe885a810": "Confortável",
-  "82489df317cb56f7": "Larga",
   "238e97d628be7d44": "Total",
   "3030dbd27556b44d": "Igual ao chat",
+  "82489df317cb56f7": "Larga",
   "6e884c1f8bd20472": "Palavra",
   "355a2fee28a2a337": "Barras",
   "a70dfa348aa280a0": "Gradient",
@@ -16113,7 +16112,7 @@
   "3894c9a552390960": "Static sidebar button icon",
   "009cca2f3dd7fb4d": "Chat",
   "32c32aa9d218981f": "Largura do chat",
-  "9998c0fab309ddc0": "How wide messages and the composer can grow. Far left is the comfortable default, far right fills the window.",
+  "aec555ca87535649": "The widest messages and the composer grow, in pixels. Far right fills the window.",
   "f9bb8bfb22dc52ec": "Top bar blur",
   "a0066043926fb412": "How much the chat's top bar blurs what scrolls under it.",
   "aaada5bda06f9dc4": "Top bar opacity",
@@ -16141,6 +16140,9 @@
   "505798f02721ab9f": "Mantém os controles de branch e worktree abaixo do editor de mensagens depois que a thread começa.",
   "ce581268956c79c1": "Redefinir o contexto do editor de mensagens para o padrão",
   "b5b841f1f227da08": "Manter o contexto do editor de mensagens visível nas threads ativas",
+  "6f502a3b97c0f2af": "The text in an empty composer. Leave blank for the default.",
+  "900ab6b195644cae": "Reset composer placeholder to default",
+  "50a4680242319d94": "Composer placeholder",
   "b39959839820cb3f": "Formata matemática em LaTeX, como $x^2$ ou \\[x^2\\], nas mensagens e nas pré-visualizações de Markdown. O editor de mensagens mantém o código TeX editável.",
   "fbf55f7b88a7ed01": "Redefinir a renderização de matemática para o padrão",
   "742e09370bcf1022": "Renderizar matemática",
@@ -18512,6 +18514,7 @@
     ", que não está disponível nesta build. A configuração dela é preservada."
   ],
   "b534d4cd528ede39": "As preferências de modelo e os modelos personalizados são salvos no ambiente selecionado e compartilhados entre os dispositivos conectados.",
+  "7a011c17a2c1423b": "Modo rápido",
   "5d6fbee1bb17357c": "Sem raciocínio",
   "b04661ee57be5a4b": "Informe o slug de um modelo.",
   "e636ebfc847ff8c6": "Esse modelo já é integrado.",
@@ -21463,7 +21466,7 @@
   "eae8afb917952690": "composer prompt inline above buttons plus send wrap multiline centered",
   "5597e0d2ae71f2f9": "sleep awake caffeinate power idle energy",
   "621bd3cfb98d4ac9": "vermelho verde azul laranja adições exclusões alterações contagens paleta daltonismo",
-  "a85e5014889a9732": "largo largura total coluna layout mensagens editor de mensagens monitor",
+  "ff22afa75b02082c": "wide narrow full width pixels column layout messages composer monitor",
   "43641551d79f7e37": "largo largura total em linha página renderizar gráfico painel artefato centralizado",
   "817c75fd131771b6": "personalizar mostrar ocultar painel cartão ambiente editor scripts branch pull request git alterações servidores automações linhagem uso limites 5 horas semanal cota tokens janela de contexto",
   "5b0e2687bc15a535": "Linhas de thread da barra lateral",
@@ -21487,6 +21490,7 @@
   "11d55d2e33a6a8b3": "linhas longas blocos de código diffs pré-visualizações de arquivos",
   "d5217bdb62658dec": "conversation messages composer bottom overlap fade mask under input box",
   "94b8a06f9f79eae0": "lines beside the conversation jump to message overview navigator",
+  "63b64af0e13c6c2b": "prompt input empty hint text ask anything make it do anything",
   "c545435b9a68df44": "combinar repositórios correspondentes ambientes barra lateral",
   "39194bef4bf64ce3": "ocultar mostrar barra lateral abas pull requests issues uso",
   "097214df6550b5b2": "ordenar projetos barra lateral manual criação recentes",
@@ -21775,16 +21779,6 @@
   "28d1c19015cb6fbf": "New",
   "d05f56d2129e990b": "Search",
   "f5efa9ab238459ef": "Done",
-  "0470729a34dd357e": [
-    "Usando ",
-    ["usage"],
-    " enquanto esta máquina está com pouca memória. Pará-lo ajuda os demais."
-  ],
-  "1b5ae1eb8c0df5a5": [
-    "Usando ",
-    ["usage"],
-    " enquanto esta máquina está sobrecarregada. Pará-lo ajuda os demais."
-  ],
   "1e873c0ae926ec7a": [
     [
       "count",
@@ -21906,38 +21900,10 @@
     }
   ],
   "bd552766bcbbe3b3": "App desktop",
+  "7fd3e75e310d18bf": "restarts last",
+  "14eb31f3eb6dda11": "Atualizar",
   "d34613bf880c6c24": "Nada para atualizar",
-  "9f1635a2f4fa4dad": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Atualizar ", ["count"], " máquina?"],
-        "other": ["Atualizar ", ["count"], " máquinas?"]
-      }
-    ]
-  ],
-  "f1eaa39a17043034": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " atualização de provedor"],
-        "other": [["count"], " atualizações de provedores"]
-      }
-    ]
-  ],
   "531d6135bd5925a8": "Verificando mais…",
-  "5f1892b54fb11d35": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " ignorada"],
-        "other": [["count"], " ignoradas"]
-      }
-    ]
-  ],
   "3e1a1303f43f8f8d": [
     [
       "count",
@@ -21974,7 +21940,26 @@
       }
     ]
   ],
-  "14eb31f3eb6dda11": "Atualizar",
+  "5f1892b54fb11d35": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " ignorada"],
+        "other": [["count"], " ignoradas"]
+      }
+    ]
+  ],
+  "9f1635a2f4fa4dad": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Atualizar ", ["count"], " máquina?"],
+        "other": ["Atualizar ", ["count"], " máquinas?"]
+      }
+    ]
+  ],
   "c8bac68c57d8335f": [
     "Servidores para",
     " ",

@@ -97,6 +97,13 @@ describe("BrowserExtensions", () => {
         assert.isFalse(yield* fileSystem.exists(`${imported.path}/_metadata`));
         assert.deepStrictEqual(first.loadExtension.mock.calls[0]?.[0], imported.path);
 
+        // Importing again unloads the old copy before replacing its files, then loads the new one.
+        const reimported = yield* extensions.importFromChrome(source);
+        assert.strictEqual(reimported.path, imported.path);
+        assert.deepStrictEqual(first.removeExtension.mock.calls, [[`id:${imported.path}`]]);
+        assert.strictEqual(first.loadExtension.mock.calls.length, 2);
+        first.removeExtension.mockClear();
+
         // A session created later (another profile, or the next launch) gets the saved list.
         const second = fakeSession();
         yield* extensions.attach(second.session);
@@ -126,6 +133,30 @@ describe("BrowserExtensions", () => {
         assert.strictEqual(added._tag, "BrowserExtensionError");
         const imported = yield* Effect.flip(extensions.importFromChrome(baseDir));
         assert.strictEqual(imported._tag, "BrowserExtensionError");
+        // Inside a Chrome profile but not an extension version folder, or escaping one.
+        const chromeRoot = `${baseDir}/Library/Application Support/Google/Chrome`;
+        const version = `${chromeRoot}/Default/Extensions/${CHROME_ID}/1.0.0_0`;
+        yield* fileSystem.makeDirectory(version, { recursive: true });
+        yield* fileSystem.writeFileString(
+          `${version}/manifest.json`,
+          JSON.stringify({ name: "X" }),
+        );
+        yield* fileSystem.writeFileString(
+          `${chromeRoot}/manifest.json`,
+          JSON.stringify({ name: "X" }),
+        );
+        for (const path of [
+          chromeRoot,
+          `${chromeRoot}/Default/Extensions/${CHROME_ID}`,
+          `${chromeRoot}/Default/Extensions/${CHROME_ID}/1.0.0_0/../../../../..`,
+          `${chromeRoot}/Default/Extensions/not-an-id/1.0.0_0`,
+        ]) {
+          const refused = yield* Effect.flip(extensions.importFromChrome(path));
+          assert.strictEqual(refused._tag, "BrowserExtensionError");
+        }
+        const accepted = yield* extensions.importFromChrome(version);
+        assert.isTrue(accepted.imported);
+        yield* extensions.remove(accepted.path);
         assert.deepStrictEqual(yield* extensions.list, []);
       }).pipe(Effect.provide(layer(baseDir)));
     }).pipe(Effect.provide(NodeServices.layer), Effect.scoped),

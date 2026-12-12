@@ -938,6 +938,15 @@ export const layer: Layer.Layer<
               cause,
             }),
         ),
+        // A run whose own-changes tree was not built (no repository, no previous ref, a failed
+        // snapshot) is forgotten here; one that was built is already gone from the journal.
+        Effect.tap(() =>
+          input.runId !== null &&
+          input.scope.repositoryPath === undefined &&
+          Option.isSome(ownChanges)
+            ? ownChanges.value.endRun({ threadId: input.scope.threadId, runId: input.runId })
+            : Effect.void,
+        ),
       );
 
     const capture = (input: Parameters<typeof captureSummarized>[0]) =>

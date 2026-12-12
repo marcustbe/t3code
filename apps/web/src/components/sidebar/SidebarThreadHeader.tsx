@@ -107,13 +107,15 @@ export function SidebarThreadHeader({
           aria-expanded={doneExpanded}
           onClick={onToggleDone}
           data-testid="sidebar-done-shelf-toggle"
-          className={`-ms-0.75 -me-0.5 flex h-6.5 min-w-0 flex-1 cursor-pointer items-center justify-start gap-1 rounded-lg ps-2 pe-2 text-xs font-medium text-sidebar-muted-foreground ${SECTION_LABEL_HOVER} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70`}
+          className={`-ms-0.75 flex h-6.5 min-w-0 flex-1 cursor-pointer items-center justify-start gap-1 rounded-lg ps-2 pe-2 text-xs font-medium text-sidebar-muted-foreground ${SECTION_LABEL_HOVER} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70`}
         >
           <T context="sidebar section of finished chats">Done</T>
           <SectionChevron expanded={doneExpanded} />
         </button>
-        {/* Pulled 3px out so the add-project icon's ink ends on the rows' right line, like the times. */}
-        <div className="-me-0.75 flex items-center">
+        {/* Two 24px hover squares 2px apart (his ask: closer, same size). Pulled 1px out so the
+            add-project icon's ink still ends on the rows' right line, like the times; h-7 keeps the
+            toolbar's height from the old 28px buttons. */}
+        <div className="-me-px flex h-7 items-center gap-0.5">
           {hasProjects ? projectScope : null}
           <SidebarHeaderIconButton label={gt`Add project`} onClick={onNewProject}>
             <AddProjectSymbol />
@@ -135,19 +137,20 @@ export function SidebarHeaderIconButton({
   tooltip?: ReactNode;
   className?: string | undefined;
   children?: ReactNode;
-} & Omit<
-  ComponentProps<typeof SidebarMenuButton>,
-  "children" | "className" | "tooltip" | "isActive" | "aria-label"
->) {
+} & Omit<ComponentProps<"button">, "children" | "className" | "aria-label">) {
   return (
     <SharedTooltipTrigger
       render={
-        <SidebarMenuButton
-          size="icon"
+        // A plain 24px square (the grey is the whole button): the menu button's icon size drew a
+        // 24px grey inside a 28px box, so the filter and add-project greys sat 4px apart.
+        <button
           type="button"
           aria-label={label}
           {...rest}
-          className={cn("relative shrink-0", className)}
+          className={cn(
+            "relative inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-(--sidebar-icon-color) outline-hidden ring-ring hover:bg-sidebar-row-selected hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-inset disabled:pointer-events-none disabled:opacity-64 [&>svg]:shrink-0",
+            className,
+          )}
         />
       }
       label={tooltip}

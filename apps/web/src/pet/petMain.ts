@@ -7,9 +7,11 @@ import {
   createGhostStage,
   easeInOut,
   easeOut,
+  eyeGlyph,
+  glowTexture,
   type GhostPose,
+  poseGhost,
 } from "../components/ghost/ghostScene";
-import { poseGhost } from "../components/ghost/ghostScene";
 import { m } from "../i18n/messages";
 import "./pet.css";
 
@@ -37,70 +39,26 @@ const LOOK_REACH = 700;
 /** Share of the new-chat Ghost's full turn: on a whole screen the cursor is nearly always far. */
 const MAX_LOOK = 0.35;
 const EVENT_MS = 8000;
+/** Smallest change in look target (share of a full turn) worth animating. */
+const LOOK_DEAD_ZONE = 0.02;
+/** ~30 fps (with slack for vsync jitter): a 76px pet doesn't need the full refresh rate. */
+const FRAME_MS = 30;
+/** No idle life after this long without cursor movement or a click. */
+const IDLE_SLEEP_MS = 2 * 60_000;
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.setSize(CANVAS, CANVAS);
 const { scene, camera, ghost } = createGhostStage(THREE, ConvexGeometry, renderer, 21.5, 512);
+// Redrawn only when the shell moves (see tick): eye-only poses leave the shadows where they were.
+renderer.shadowMap.autoUpdate = false;
+renderer.shadowMap.needsUpdate = true;
 
 const EYES = {
   needs: ["#ff9d2e", "#ffe2bd", "255, 150, 40"],
   done: ["#3ddc6a", "#d2ffdf", "60, 220, 110"],
   failed: ["#ff4a4a", "#ffd0d0", "255, 70, 70"],
 } as const;
-
-/** Same drawing as eyeGlyph() in ghostScene.ts, in another colour. */
-function glyphTexture([outer, inner, rgb]: readonly [string, string, string]) {
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = 256;
-  const g = canvas.getContext("2d")!;
-  const c = 128;
-  const r = 78;
-  g.lineJoin = "round";
-  g.lineCap = "round";
-  g.shadowColor = `rgba(${rgb}, 0.95)`;
-  g.shadowBlur = 22;
-  for (const [width, color] of [
-    [17, outer],
-    [8, inner],
-  ] as const) {
-    g.strokeStyle = color;
-    g.lineWidth = width;
-    g.beginPath();
-    g.moveTo(c - 9, c - r + 12);
-    g.lineTo(c - r + 4, c);
-    g.lineTo(c - 9, c + r - 12);
-    g.moveTo(c + 9, c - r + 12);
-    g.lineTo(c + r - 4, c);
-    g.lineTo(c + 9, c + r - 12);
-    g.moveTo(c, c - r + 2);
-    g.lineTo(c, c - 26);
-    g.moveTo(c, c + 26);
-    g.lineTo(c, c + r - 2);
-    g.stroke();
-    g.beginPath();
-    g.arc(c, c, 17, 0, Math.PI * 2);
-    g.stroke();
-  }
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  return texture;
-}
-
-function glowTexture(rgb: string) {
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = 128;
-  const g = canvas.getContext("2d")!;
-  const gradient = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-  gradient.addColorStop(0, `rgba(${rgb}, 0.75)`);
-  gradient.addColorStop(0.35, `rgba(${rgb}, 0.22)`);
-  gradient.addColorStop(1, `rgba(${rgb}, 0)`);
-  g.fillStyle = gradient;
-  g.fillRect(0, 0, 128, 128);
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  return texture;
-}
 
 const eyeParts: {
   glyph: InstanceType<typeof THREE.MeshBasicMaterial> | null;
@@ -132,7 +90,8 @@ function setEye(colour: keyof typeof EYES | null) {
   } else {
     let textures = eyeTextures.get(colour);
     if (!textures) {
-      textures = { glyph: glyphTexture(EYES[colour]), glow: glowTexture(EYES[colour][2]) };
+      const [outer, inner, rgb] = EYES[colour];
+      textures = { glyph: eyeGlyph(THREE, { outer, inner, rgb }), glow: glowTexture(THREE, rgb) };
       eyeTextures.set(colour, textures);
     }
     glyphMaterial.map = textures.glyph;
@@ -162,18 +121,32 @@ const tweens = new Map<
   { from: number; to: number; start: number; duration: number; ease: (t: number) => number }
 >();
 let frame = 0;
+let lastRender = -Infinity;
 let mood: Mood = "idle";
 let attentionUntil = 0;
+let lastActivity = Date.now();
+/** The last cursor look target, so tiny pointer moves don't restart the tweens. */
+let lastLook: { x: number; y: number } | null = null;
+/** Pose keys that move the shell or body, and so the shadows it casts. */
+const SHADOW_KEYS: ReadonlySet<Key> = new Set(["spin", "spread", "roll", "yaw", "pitch", "bob"]);
 
-function tick(now: number) {
-  frame = 0;
+function draw(now: number) {
+  lastRender = now;
+  let shadowsMoved = false;
   for (const [name, tween] of tweens) {
     const t = Math.min(1, Math.max(0, (now - tween.start) / tween.duration));
-    state[name] = tween.from + (tween.to - tween.from) * tween.ease(t);
+    const value = tween.from + (tween.to - tween.from) * tween.ease(t);
+    if (value !== state[name] && SHADOW_KEYS.has(name)) shadowsMoved = true;
+    state[name] = value;
     if (t >= 1) tweens.delete(name);
   }
+  if (shadowsMoved) renderer.shadowMap.needsUpdate = true;
   poseGhost(ghost, state);
   renderer.render(scene, camera);
+}
+function tick(now: number) {
+  frame = 0;
+  if (now - lastRender >= FRAME_MS) draw(now);
   if (tweens.size > 0) frame = requestAnimationFrame(tick);
 }
 function kick() {
@@ -183,7 +156,8 @@ function animate(name: Key, to: number, duration: number, ease = easeOut, delay 
   tweens.set(name, { from: state[name], to, start: performance.now() + delay, duration, ease });
   kick();
 }
-function look(x: number, y: number, duration: number) {
+function look(x: number, y: number, duration: number, fromCursor = false) {
+  if (!fromCursor) lastLook = null;
   const length = Math.hypot(x, y);
   const s = length > 1 ? 1 / length : 1;
   animate("yaw", x * s, duration * 1.3);
@@ -237,7 +211,8 @@ function call() {
 }
 function idle() {
   later(1800 + Math.random() * 2400, () => {
-    if (!dragging && Date.now() > attentionUntil) {
+    const awake = Date.now() - lastActivity < IDLE_SLEEP_MS;
+    if (awake && !dragging && Date.now() > attentionUntil) {
       if (mood === "needs") call();
       else {
         const roll = Math.random();
@@ -468,6 +443,7 @@ function setHovering(value: boolean) {
 }
 
 document.addEventListener("mousemove", (event) => {
+  lastActivity = Date.now();
   if (dragging) return;
   const onGhost = overGhost(event.clientX, event.clientY);
   const onBubble = overBubble(event.clientX, event.clientY);
@@ -481,6 +457,7 @@ document.addEventListener("mouseleave", () => {
 });
 
 ghostBox.addEventListener("pointerdown", (event) => {
+  lastActivity = Date.now();
   if (event.button !== 0) return;
   ghostBox.setPointerCapture(event.pointerId);
   press = { x: event.screenX, y: event.screenY };
@@ -493,7 +470,8 @@ ghostBox.addEventListener("pointermove", (event) => {
   render();
   bridge?.send({ type: "drag-start" });
 });
-ghostBox.addEventListener("pointerup", () => {
+/** Ends a press; a cancelled one never counts as a click, but always ends main's drag loop. */
+function release(click: boolean) {
   if (!press) return;
   press = null;
   if (dragging) {
@@ -501,10 +479,14 @@ ghostBox.addEventListener("pointerup", () => {
     bridge?.send({ type: "drag-end" });
     return;
   }
+  if (!click) return;
   twirl();
   const urgent = chats.find((chat) => chat.state !== "working") ?? null;
   open(urgent);
-});
+}
+ghostBox.addEventListener("pointerup", () => release(true));
+ghostBox.addEventListener("pointercancel", () => release(false));
+ghostBox.addEventListener("lostpointercapture", () => release(false));
 document.addEventListener("contextmenu", (event) => {
   event.preventDefault();
   if (overGhost(event.clientX, event.clientY)) bridge?.send({ type: "menu" });
@@ -513,6 +495,7 @@ document.addEventListener("contextmenu", (event) => {
 bridge?.onUpdate((raw) => {
   const update = raw as Update;
   if (update.type === "cursor") {
+    lastActivity = Date.now();
     if (dragging || hovering) return;
     let x = update.dx / LOOK_REACH;
     let y = update.dy / LOOK_REACH;
@@ -521,8 +504,10 @@ bridge?.onUpdate((raw) => {
       x *= MAX_LOOK / length;
       y *= MAX_LOOK / length;
     }
-    look(x, y, 320);
     attentionUntil = Date.now() + 2500;
+    if (lastLook && Math.hypot(x - lastLook.x, y - lastLook.y) < LOOK_DEAD_ZONE) return;
+    look(x, y, 320, true);
+    lastLook = { x, y };
     return;
   }
   side = update.side;
@@ -541,7 +526,7 @@ later(2600, blink);
 // Headless checks (desktop test harness): render one frame now and hand it back.
 Object.assign(window, {
   ghostPetSnapshot: () => {
-    tick(performance.now());
+    draw(performance.now());
     return renderer.domElement.toDataURL("image/png");
   },
   ghostPetDebug: { applyState, setHovering, twirl },

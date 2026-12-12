@@ -11,6 +11,8 @@ import * as NodePath from "node:path";
 
 const RECENT_EVENT_LIMIT = 200;
 const RENDERER_ANSWER_TIMEOUT_MS = 2_000;
+// A huge console.error payload would otherwise sit in main-process memory and fill the log.
+const EVENT_DETAIL_MAX_CHARS = 4_000;
 
 interface RecentEvent {
   readonly at: string;
@@ -44,7 +46,7 @@ async function appendLogLine(file: string, line: string): Promise<void> {
       () => 0,
     );
   }
-  if (logBytes + line.length > LOG_MAX_BYTES) {
+  if (logBytes + Buffer.byteLength(line) > LOG_MAX_BYTES) {
     for (let index = LOG_KEPT_FILES; index >= 1; index -= 1) {
       const from = index === 1 ? file : `${file}.${index - 1}`;
       await NodeFSP.rename(from, `${file}.${index}`).catch(() => undefined);
@@ -80,7 +82,14 @@ function persist(contents: Electron.WebContents, event: RecentEvent): void {
 }
 
 function record(contents: Electron.WebContents, kind: string, detail: string): void {
-  const event = { at: new Date().toISOString(), kind, detail };
+  const event = {
+    at: new Date().toISOString(),
+    kind,
+    detail:
+      detail.length > EVENT_DETAIL_MAX_CHARS
+        ? `${detail.slice(0, EVENT_DETAIL_MAX_CHARS)}… (${detail.length} chars)`
+        : detail,
+  };
   const events = recentEvents.get(contents) ?? [];
   events.push(event);
   if (events.length > RECENT_EVENT_LIMIT) events.splice(0, events.length - RECENT_EVENT_LIMIT);
@@ -274,9 +283,10 @@ async function captureRendererStack(contents: Electron.WebContents): Promise<str
   } catch (error) {
     return `Not captured: ${String(error)}`;
   }
+  let onMessage: ((event: Electron.Event, method: string, params: unknown) => void) | null = null;
   try {
     const paused = new Promise<string>((resolve) => {
-      debuggerApi.on("message", (_event, method, params) => {
+      onMessage = (_event, method, params) => {
         if (method !== "Debugger.paused") return;
         const frames = (params as { callFrames?: Array<Record<string, unknown>> }).callFrames ?? [];
         resolve(
@@ -289,7 +299,8 @@ async function captureRendererStack(contents: Electron.WebContents): Promise<str
             })
             .join("\n") || "  (paused with no JavaScript on the stack: the thread was idle)",
         );
-      });
+      };
+      debuggerApi.on("message", onMessage);
     });
     await withTimeout(debuggerApi.sendCommand("Debugger.enable"), RENDERER_ANSWER_TIMEOUT_MS);
     await withTimeout(debuggerApi.sendCommand("Debugger.pause"), RENDERER_ANSWER_TIMEOUT_MS);
@@ -301,6 +312,7 @@ async function captureRendererStack(contents: Electron.WebContents): Promise<str
   } catch (error) {
     return `Not captured: ${String(error)}`;
   } finally {
+    if (onMessage) debuggerApi.removeListener("message", onMessage);
     try {
       debuggerApi.detach();
     } catch {

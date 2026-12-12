@@ -6044,7 +6044,7 @@
   "cae675e4fe1f0bae": ["réinitialisation dans ", ["duration"]],
   "57b9b005b24f55c5": "Texte brut",
   "d09775b3946ffc98": "Assembleur",
-  "c36c23be384f23a0": "Demandez ce que vous voulez",
+  "9b9f7c50f90d21ca": "Make it do anything",
   "33d049d4935616a6": "Menu contextuel",
   "e692e031f82cd6d3": "Éditeur",
   "9cabf6351248fa9d": "Ouvrir dans l’éditeur",
@@ -7972,6 +7972,8 @@
   "99b72aeecee88e20": "Échec du réveil du fil",
   "aaaf9d1c347e7d96": "Échec de l’épinglage du fil",
   "00659cc1f70ba570": "Échec du désépinglage du fil",
+  "b1aeecfd907c5d52": "Impossible de retirer le fil de En attente",
+  "5f07b4dd4e6a542e": "Impossible de déplacer le fil vers En attente",
   "b06495be9eda6e6c": "Échec du réordonnancement des fils actifs",
   "dff11c9fb579760b": "Échec du réordonnancement des fils épinglés",
   "28aac5ae57d05f80": "Échec du report du fil",
@@ -8029,6 +8031,7 @@
   "cbe7b2d6bc34a814": ["Pas encore de fil dans ", ["project"]],
   "1c8202dc72ed807c": "Épinglés",
   "3b9253caa570fffe": "Actifs",
+  "67beaee3e0d2bddd": "En attente",
   "abfca5724188e907": "En cours",
   "738ac7479292dfc6": "Reportés",
   "663f4b255cfd45d7": "Clos",
@@ -8049,6 +8052,7 @@
   "a83a8162c25e0176": "Show timestamps",
   "8c58f70add4cc688": "Premier message",
   "f1ce58a77054f60f": "Snooze button",
+  "66387ac0a4c531df": "Section En attente",
   "6392f9e0f61ae70c": "Pas encore de projet",
   "19df05d390e2c3ae": "Afficher tous les projets",
   "84fa7d3765db7e84": "Aucun fil pour l’instant",
@@ -9585,7 +9589,6 @@
   "e2255e49d1938b75": "Ce serveur ne prend pas en charge les pièces jointes.",
   "986d460ef539bde2": "Agrandir la zone de saisie",
   "8c0b1d41a7ce30df": "Activez un fournisseur dans les Paramètres",
-  "409d88c5c6a1eabc": "Demandez ce que vous voulez...",
   "5f51a8d065816bd0": "Recherche de la pull request...",
   "c1f54d3646d691c0": "Recherche des skills de l’espace de travail...",
   "162c2231ff3c1679": "Recherche des fichiers de l’espace de travail...",
@@ -11255,9 +11258,6 @@
   "58d130323d1dea57": "Raisonnement",
   "0492d000917ad57f": "Votre prompt contient « ultrathink ». Retirez-le pour modifier cette option.",
   "31fa5572ec3f87d7": ["Effort: ", ["level"]],
-  "7a011c17a2c1423b": "Mode rapide",
-  "da3b51a8dac8fb58": "Fast mode on",
-  "9feb860deda108fb": "Fast mode off",
   "866b2e7be2433828": "Par défaut",
   "da531a1ea0b7b967": "Activé",
   "36411ef98a3f56a6": "Désactivé",
@@ -16071,10 +16071,9 @@
   "f1b3d0634ec035cb": "Libellé (facultatif)",
   "b35256ca61016104": "Ajouter une source",
   "52814dd6f7d0a15c": "Ajouter le hub",
-  "fa19d6dfe885a810": "Confortable",
-  "82489df317cb56f7": "Large",
   "238e97d628be7d44": "Pleine largeur",
   "3030dbd27556b44d": "Comme la discussion",
+  "82489df317cb56f7": "Large",
   "6e884c1f8bd20472": "Mot",
   "355a2fee28a2a337": "Barres",
   "a70dfa348aa280a0": "Gradient",
@@ -16150,7 +16149,7 @@
   "3894c9a552390960": "Static sidebar button icon",
   "009cca2f3dd7fb4d": "Discussion",
   "32c32aa9d218981f": "Largeur de la discussion",
-  "9998c0fab309ddc0": "How wide messages and the composer can grow. Far left is the comfortable default, far right fills the window.",
+  "aec555ca87535649": "The widest messages and the composer grow, in pixels. Far right fills the window.",
   "f9bb8bfb22dc52ec": "Top bar blur",
   "a0066043926fb412": "How much the chat's top bar blurs what scrolls under it.",
   "aaada5bda06f9dc4": "Top bar opacity",
@@ -16178,6 +16177,9 @@
   "505798f02721ab9f": "Garder les commandes de branche et de worktree sous la zone de saisie une fois le fil démarré.",
   "ce581268956c79c1": "Réinitialiser le contexte de la zone de saisie à la valeur par défaut",
   "b5b841f1f227da08": "Garder le contexte de la zone de saisie visible dans les fils actifs",
+  "6f502a3b97c0f2af": "The text in an empty composer. Leave blank for the default.",
+  "900ab6b195644cae": "Reset composer placeholder to default",
+  "50a4680242319d94": "Composer placeholder",
   "b39959839820cb3f": "Composer les formules LaTeX, comme $x^2$ ou \\[x^2\\], dans les messages et les aperçus Markdown. La zone de saisie garde la source TeX modifiable.",
   "fbf55f7b88a7ed01": "Réinitialiser le rendu des mathématiques à la valeur par défaut",
   "742e09370bcf1022": "Afficher les formules",
@@ -18568,6 +18570,7 @@
     ", qui n’est pas disponible dans cette version. Sa configuration est conservée."
   ],
   "b534d4cd528ede39": "Les préférences de modèle et les modèles personnalisés sont enregistrés dans l’environnement sélectionné et partagés entre les appareils connectés.",
+  "7a011c17a2c1423b": "Mode rapide",
   "5d6fbee1bb17357c": "Sans raisonnement",
   "b04661ee57be5a4b": "Saisissez un slug de modèle.",
   "e636ebfc847ff8c6": "Ce modèle est déjà intégré.",
@@ -21543,7 +21546,7 @@
   "eae8afb917952690": "composer prompt inline above buttons plus send wrap multiline centered",
   "5597e0d2ae71f2f9": "sleep awake caffeinate power idle energy",
   "621bd3cfb98d4ac9": "rouge vert bleu orange ajouts suppressions modifications compteurs palette daltonien",
-  "a85e5014889a9732": "large pleine largeur colonne mise en page messages zone de saisie écran",
+  "ff22afa75b02082c": "wide narrow full width pixels column layout messages composer monitor",
   "43641551d79f7e37": "large pleine largeur intégré page rendu graphique tableau de bord artefact centré",
   "817c75fd131771b6": "personnaliser afficher masquer panneau carte environnement éditeur scripts branche pull request modifications git serveurs automatisations lignée utilisation limites 5 heures hebdomadaire quota jetons fenêtre de contexte",
   "5b0e2687bc15a535": "Lignes de fil de la barre latérale",
@@ -21567,6 +21570,7 @@
   "11d55d2e33a6a8b3": "lignes longues blocs de code diffs aperçus de fichiers",
   "d5217bdb62658dec": "conversation messages composer bottom overlap fade mask under input box",
   "94b8a06f9f79eae0": "lines beside the conversation jump to message overview navigator",
+  "63b64af0e13c6c2b": "prompt input empty hint text ask anything make it do anything",
   "c545435b9a68df44": "combiner dépôts correspondants environnements barre latérale",
   "39194bef4bf64ce3": "masquer afficher barre latérale onglets pull requests tickets utilisation",
   "097214df6550b5b2": "trier projets barre latérale manuel créés récents",
@@ -21855,16 +21859,6 @@
   "28d1c19015cb6fbf": "New",
   "d05f56d2129e990b": "Search",
   "f5efa9ab238459ef": "Done",
-  "0470729a34dd357e": [
-    "Utilise ",
-    ["usage"],
-    " alors que cette machine manque de mémoire. Arrêter cet agent aide les autres."
-  ],
-  "1b5ae1eb8c0df5a5": [
-    "Utilise ",
-    ["usage"],
-    " alors que cette machine est surchargée. L’arrêter aide les autres."
-  ],
   "1e873c0ae926ec7a": [
     [
       "count",
@@ -21986,38 +21980,10 @@
     }
   ],
   "bd552766bcbbe3b3": "App de bureau",
+  "7fd3e75e310d18bf": "restarts last",
+  "14eb31f3eb6dda11": "Mettre à jour",
   "d34613bf880c6c24": "Rien à mettre à jour",
-  "9f1635a2f4fa4dad": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Mettre à jour ", ["count"], " machine ?"],
-        "other": ["Mettre à jour ", ["count"], " machines ?"]
-      }
-    ]
-  ],
-  "f1eaa39a17043034": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " mise à jour de fournisseur"],
-        "other": [["count"], " mises à jour de fournisseurs"]
-      }
-    ]
-  ],
   "531d6135bd5925a8": "Recherche d’autres…",
-  "5f1892b54fb11d35": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " ignoré"],
-        "other": [["count"], " ignorés"]
-      }
-    ]
-  ],
   "3e1a1303f43f8f8d": [
     [
       "count",
@@ -22054,7 +22020,26 @@
       }
     ]
   ],
-  "14eb31f3eb6dda11": "Mettre à jour",
+  "5f1892b54fb11d35": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " ignoré"],
+        "other": [["count"], " ignorés"]
+      }
+    ]
+  ],
+  "9f1635a2f4fa4dad": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Mettre à jour ", ["count"], " machine ?"],
+        "other": ["Mettre à jour ", ["count"], " machines ?"]
+      }
+    ]
+  ],
   "c8bac68c57d8335f": [
     "Serveurs vers",
     " ",

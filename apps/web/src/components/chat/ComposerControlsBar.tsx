@@ -27,7 +27,6 @@ import { useApplyThreadModelPick } from "./useApplyThreadModelPick";
 import { useStableCallback } from "../../hooks/useStableCallback";
 import {
   renderProviderTraitsMenuContent,
-  renderFastModeToggle,
   renderProviderTraitsPicker,
 } from "./composerProviderState";
 import type { useComposerProviderModel } from "./useComposerProviderModel";
@@ -180,12 +179,6 @@ export function ComposerControlsBar(props: {
       .join(" · "),
   } satisfies Parameters<typeof renderProviderTraitsPicker>[0];
   const providerTraitsPicker = renderProviderTraitsPicker(providerTraitsPickerInput);
-  // Fast mode takes the provider logo's place in front of the model name.
-  const fastModeToggle = renderFastModeToggle({
-    ...providerTraitsPickerInput,
-    size: composerControlsCollapsed ? "xs" : "sm",
-    disabled: composerControlsHidden,
-  });
   const {
     accessDisplay,
     showModeBlock,
@@ -265,10 +258,10 @@ export function ComposerControlsBar(props: {
       keybindings={keybindings}
       modelOptionsByInstance={modelOptionsByInstance}
       size={composerControlsCollapsed ? "xs" : "sm"}
-      // "Opus 5.5 High" under the pill: 12px medium, icon and name 5px apart. The name rests at
-      // 80% so hovering brightens it like the effort word and the bolt.
+      // "Opus 5.5 High" under the pill: 12px at weight 550 (a nudge over medium), icon and name 5px
+      // apart. The name rests at 80% so hovering brightens it like the effort word.
       triggerClassName={cn(
-        "pe-1 text-xs! text-foreground hover:text-(--foreground-solid) dark:hover:text-(--foreground-solid) *:gap-1.25",
+        "pe-1 text-xs! font-[550]! text-foreground hover:text-(--foreground-solid) dark:hover:text-(--foreground-solid) *:gap-1.25",
         TEXT_CONTROL_STATES,
         composerControlsCollapsed ? "min-w-13 shrink" : "min-w-13",
       )}
@@ -306,11 +299,6 @@ export function ComposerControlsBar(props: {
     </ComposerControl>
   ) : (
     <>
-      {fastModeToggle ? (
-        <span data-fast-mode-slot="" className="contents">
-          {fastModeToggle}
-        </span>
-      ) : null}
       {composerModelPicker}
 
       <>

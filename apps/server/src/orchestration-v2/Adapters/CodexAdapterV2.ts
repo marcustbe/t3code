@@ -5768,7 +5768,7 @@ export const makeCodexAdapterV2 = Effect.fn("makeCodexAdapterV2")(function* (
               failures.delete(payload.name);
               if (failures.size === 0) mcpStartupFailures.delete(payload.threadId);
               if (payload.status !== "starting" && Option.isSome(mcpSignInsNeeded)) {
-                yield* mcpSignInsNeeded.value.resolve(payload.name);
+                yield* mcpSignInsNeeded.value.resolve(payload.name, CODEX_PROVIDER);
               }
               if (payload.status === "ready") {
                 shownMcpStartupFailures.get(payload.threadId)?.delete(payload.name);

@@ -172,37 +172,36 @@ export const make = Effect.gen(function* () {
       }
     });
 
-  const addStored = Effect.fn("BrowserExtensions.save")(
-    function* (stored: StoredExtension) {
-      const described = yield* describe(stored.path);
-      if (Option.isNone(described)) {
-        return yield* new BrowserExtensionError({
-          path: stored.path,
-          reason: "No manifest.json in this folder; pick an unpacked extension folder",
-        });
-      }
-      // Reloads a re-added folder so its current files are used.
-      yield* unloadEverywhere(stored.path);
-      for (const session of attached.keys()) {
-        yield* loadInto(session, stored.path).pipe(
-          Effect.mapError(
-            (cause) =>
-              new BrowserExtensionError({
-                path: stored.path,
-                reason: "Electron could not load this extension",
-                cause,
-              }),
-          ),
-        );
-      }
-      const current = yield* readStore;
-      yield* writeStore([...current.filter((entry) => entry.path !== stored.path), stored]);
-      return { ...stored, ...described.value } satisfies DesktopBrowserExtension;
-    },
-    (effect) => mutex.withPermits(1)(effect),
-  );
+  // Unlocked: callers hold the mutex.
+  const saveStored = Effect.fnUntraced(function* (stored: StoredExtension) {
+    const described = yield* describe(stored.path);
+    if (Option.isNone(described)) {
+      return yield* new BrowserExtensionError({
+        path: stored.path,
+        reason: "No manifest.json in this folder; pick an unpacked extension folder",
+      });
+    }
+    // Reloads a re-added folder so its current files are used.
+    yield* unloadEverywhere(stored.path);
+    for (const session of attached.keys()) {
+      yield* loadInto(session, stored.path).pipe(
+        Effect.mapError(
+          (cause) =>
+            new BrowserExtensionError({
+              path: stored.path,
+              reason: "Electron could not load this extension",
+              cause,
+            }),
+        ),
+      );
+    }
+    const current = yield* readStore;
+    yield* writeStore([...current.filter((entry) => entry.path !== stored.path), stored]);
+    return { ...stored, ...described.value } satisfies DesktopBrowserExtension;
+  });
 
-  const chromeCandidates = Effect.gen(function* () {
+  /** The user data folders of the Chromium browsers this platform can have. */
+  const chromiumRoots = Effect.gen(function* () {
     const hostEnvironment = yield* HostProcess.Environment;
     const linuxConfigHome = path.join(environment.homeDirectory, ".config");
     const context = {
@@ -214,13 +213,21 @@ export const make = Effect.gen(function* () {
       appData: hostEnvironment.APPDATA,
       localAppData: hostEnvironment.LOCALAPPDATA,
     };
-    const candidates: DesktopChromeExtensionCandidate[] = [];
+    const roots: Array<{ readonly name: string; readonly root: string }> = [];
     for (const source of BROWSER_IMPORT_SOURCES) {
       if (source.engine !== "chromium" || !source.platforms.includes(environment.platform)) {
         continue;
       }
       const root = source.userDataDirectory(context);
-      if (root === undefined) continue;
+      if (root !== undefined) roots.push({ name: source.name, root });
+    }
+    return roots;
+  });
+
+  const chromeCandidates = Effect.gen(function* () {
+    const candidates: DesktopChromeExtensionCandidate[] = [];
+    for (const source of yield* chromiumRoots) {
+      const { root } = source;
       const profileNames = yield* fileSystem.readFileString(path.join(root, "Local State")).pipe(
         Effect.flatMap(decodeLocalState),
         Effect.map((state) => state.profile?.info_cache ?? {}),
@@ -260,6 +267,34 @@ export const make = Effect.gen(function* () {
 
   const serialized = <A, E, R>(effect: Effect.Effect<A, E, R>) => mutex.withPermits(1)(effect);
 
+  const addStored = Effect.fn("BrowserExtensions.save")(saveStored, serialized);
+
+  /** Whether `sourcePath` is `<root>/<profile>/Extensions/<id>/<version>` under a Chromium root. */
+  const chromeExtensionId = Effect.fnUntraced(function* (sourcePath: string) {
+    if (!path.isAbsolute(sourcePath) || path.normalize(sourcePath) !== sourcePath) {
+      return Option.none<string>();
+    }
+    for (const { root } of yield* chromiumRoots) {
+      const relative = path.relative(root, sourcePath);
+      if (relative.startsWith("..") || path.isAbsolute(relative)) continue;
+      const parts = relative.split(path.sep);
+      if (parts.length !== 4) continue;
+      const [profile, extensions, chromeId, version] = parts as [string, string, string, string];
+      if (
+        profile.length === 0 ||
+        profile.startsWith(".") ||
+        extensions !== "Extensions" ||
+        !/^[a-p]{32}$/.test(chromeId) ||
+        version.length === 0 ||
+        version.startsWith(".")
+      ) {
+        continue;
+      }
+      return Option.some(chromeId);
+    }
+    return Option.none<string>();
+  });
+
   // Serialized so a second webview on the same session waits until its extensions are loaded.
   const attach = Effect.fn("BrowserExtensions.attach")(function* (session: Session) {
     if (attached.has(session)) return;
@@ -284,22 +319,25 @@ export const make = Effect.gen(function* () {
     }
   }, serialized);
 
+  // Serialized so a double-click never copies over a folder another import is loading.
   const importFromChrome = Effect.fn("BrowserExtensions.importFromChrome")(function* (
     sourcePath: string,
   ) {
-    const candidate = (yield* chromeCandidates).find((entry) => entry.path === sourcePath);
-    if (candidate === undefined) {
+    const chromeId = yield* chromeExtensionId(sourcePath);
+    if (Option.isNone(chromeId) || Option.isNone(yield* describe(sourcePath))) {
       return yield* new BrowserExtensionError({
         path: sourcePath,
         reason: "Not an extension installed in a local Chrome profile",
       });
     }
     // Copy so Chrome's own updates and cleanup never break the loaded path.
-    const target = path.join(importDir, candidate.chromeId);
+    const target = path.join(importDir, chromeId.value);
+    // Unloaded first so no session keeps running files that are about to be deleted.
+    yield* unloadEverywhere(target);
     yield* Effect.gen(function* () {
       yield* fileSystem.makeDirectory(importDir, { recursive: true });
       yield* fileSystem.remove(target, { recursive: true, force: true });
-      yield* fileSystem.copy(candidate.path, target);
+      yield* fileSystem.copy(sourcePath, target);
       // Chrome refuses unpacked folders with reserved `_`-prefixed entries other than _locales.
       yield* fileSystem.remove(path.join(target, "_metadata"), { recursive: true, force: true });
     }).pipe(
@@ -312,8 +350,8 @@ export const make = Effect.gen(function* () {
           }),
       ),
     );
-    return yield* addStored({ path: target, imported: true });
-  });
+    return yield* saveStored({ path: target, imported: true });
+  }, serialized);
 
   const add = Effect.fn("BrowserExtensions.add")(function* (extensionPath: string) {
     return yield* addStored({ path: path.resolve(extensionPath), imported: false });

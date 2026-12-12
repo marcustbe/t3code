@@ -6731,7 +6731,7 @@
   "cae675e4fe1f0bae": ["resetuje się za ", ["duration"]],
   "57b9b005b24f55c5": "Zwykły tekst",
   "d09775b3946ffc98": "Asembler",
-  "c36c23be384f23a0": "Zapytaj o cokolwiek",
+  "9b9f7c50f90d21ca": "Make it do anything",
   "33d049d4935616a6": "Menu kontekstowe",
   "e692e031f82cd6d3": "Edytor",
   "9cabf6351248fa9d": "Otwórz w edytorze",
@@ -8693,6 +8693,8 @@
   "99b72aeecee88e20": "Nie udało się wybudzić wątku",
   "aaaf9d1c347e7d96": "Nie udało się przypiąć wątku",
   "00659cc1f70ba570": "Nie udało się odpiąć wątku",
+  "b1aeecfd907c5d52": "Nie udało się przenieść wątku z sekcji Oczekuje",
+  "5f07b4dd4e6a542e": "Nie udało się przenieść wątku do sekcji Oczekuje",
   "b06495be9eda6e6c": "Nie udało się zmienić kolejności aktywnych wątków",
   "dff11c9fb579760b": "Nie udało się zmienić kolejności przypiętych wątków",
   "28aac5ae57d05f80": "Nie udało się uśpić wątku",
@@ -8754,6 +8756,7 @@
   "cbe7b2d6bc34a814": ["Nie ma jeszcze wątków w ", ["project"]],
   "1c8202dc72ed807c": "Przypięte",
   "3b9253caa570fffe": "Aktywne",
+  "67beaee3e0d2bddd": "Oczekuje",
   "abfca5724188e907": "Pracujące",
   "738ac7479292dfc6": "Uśpione",
   "663f4b255cfd45d7": "Dokończone",
@@ -8776,6 +8779,7 @@
   "a83a8162c25e0176": "Show timestamps",
   "8c58f70add4cc688": "First message",
   "f1ce58a77054f60f": "Snooze button",
+  "66387ac0a4c531df": "Sekcja Oczekuje",
   "6392f9e0f61ae70c": "Nie ma jeszcze projektów",
   "19df05d390e2c3ae": "Pokaż wszystkie projekty",
   "84fa7d3765db7e84": "Nie ma jeszcze wątków",
@@ -10484,7 +10488,6 @@
   "e2255e49d1938b75": "Ten serwer nie obsługuje załączników plików.",
   "986d460ef539bde2": "Rozwiń kompozytor",
   "8c0b1d41a7ce30df": "Włącz dostawcę w Ustawieniach",
-  "409d88c5c6a1eabc": "Zapytaj o cokolwiek...",
   "5f51a8d065816bd0": "Znajdowanie pull requesta...",
   "c1f54d3646d691c0": "Przeszukiwanie umiejętności obszaru roboczego...",
   "162c2231ff3c1679": "Przeszukiwanie plików obszaru roboczego...",
@@ -12181,9 +12184,6 @@
   "58d130323d1dea57": "Rozumowanie",
   "0492d000917ad57f": "Twój prompt zawiera w tekście \\\"ultrathink\\\". Usuń to, aby zmienić tę opcję.",
   "31fa5572ec3f87d7": ["Effort: ", ["level"]],
-  "7a011c17a2c1423b": "Tryb szybki",
-  "da3b51a8dac8fb58": "Fast mode on",
-  "9feb860deda108fb": "Fast mode off",
   "866b2e7be2433828": "Domyślny",
   "da531a1ea0b7b967": "Włączony",
   "36411ef98a3f56a6": "Wyłączony",
@@ -17342,10 +17342,9 @@
   "f1b3d0634ec035cb": "Etykieta (opcjonalnie)",
   "b35256ca61016104": "Dodaj źródło",
   "52814dd6f7d0a15c": "Dodaj hub",
-  "fa19d6dfe885a810": "Komfortowe",
-  "82489df317cb56f7": "Szerokie",
   "238e97d628be7d44": "Pełne",
   "3030dbd27556b44d": "Dopasuj do czatu",
+  "82489df317cb56f7": "Szerokie",
   "6e884c1f8bd20472": "Słowo",
   "355a2fee28a2a337": "Paski",
   "a70dfa348aa280a0": "Gradient",
@@ -17421,7 +17420,7 @@
   "3894c9a552390960": "Static sidebar button icon",
   "009cca2f3dd7fb4d": "Czat",
   "32c32aa9d218981f": "Szerokość czatu",
-  "9998c0fab309ddc0": "How wide messages and the composer can grow. Far left is the comfortable default, far right fills the window.",
+  "aec555ca87535649": "The widest messages and the composer grow, in pixels. Far right fills the window.",
   "f9bb8bfb22dc52ec": "Top bar blur",
   "a0066043926fb412": "How much the chat's top bar blurs what scrolls under it.",
   "aaada5bda06f9dc4": "Top bar opacity",
@@ -17449,6 +17448,9 @@
   "505798f02721ab9f": "Utrzymuj kontrolki gałęzi i worktreea pod edytorem po rozpoczęciu wątku.",
   "ce581268956c79c1": "Przywróć domyślny kontekst edytora",
   "b5b841f1f227da08": "Utrzymuj widoczny kontekst edytora w aktywnych wątkach",
+  "6f502a3b97c0f2af": "The text in an empty composer. Leave blank for the default.",
+  "900ab6b195644cae": "Reset composer placeholder to default",
+  "50a4680242319d94": "Composer placeholder",
   "b39959839820cb3f": "Składaj matematykę LaTeX, taką jak $x^2$ albo \\[x^2\\], w wiadomościach i podglądach Markdown. Edytor zachowuje edytowalne źródło TeX.",
   "fbf55f7b88a7ed01": "Przywróć domyślne renderowanie matematyki",
   "742e09370bcf1022": "Renderowanie matematyki",
@@ -19906,6 +19908,7 @@
     ", który nie jest dostępny w tym wydaniu. Jego konfiguracja zostaje zachowana."
   ],
   "b534d4cd528ede39": "Preferencje modeli i modele niestandardowe są zapisywane na wybranym środowisku i współdzielone między połączonymi urządzeniami.",
+  "7a011c17a2c1423b": "Tryb szybki",
   "5d6fbee1bb17357c": "Bez rozumowania",
   "b04661ee57be5a4b": "Wpisz slug modelu.",
   "e636ebfc847ff8c6": "Ten model jest już wbudowany.",
@@ -22940,7 +22943,7 @@
   "eae8afb917952690": "composer prompt inline above buttons plus send wrap multiline centered",
   "5597e0d2ae71f2f9": "sleep awake caffeinate power idle energy",
   "621bd3cfb98d4ac9": "czerwony zielony niebieski pomarańczowy dodania usunięcia zmiany liczby paleta daltonizm",
-  "a85e5014889a9732": "szeroki pełna szerokość kolumnowy układ wiadomości composer monitor",
+  "ff22afa75b02082c": "wide narrow full width pixels column layout messages composer monitor",
   "43641551d79f7e37": "szeroko pełna szerokość w linii strona renderowanie wykres kokpit artefakt wyśrodkowany",
   "817c75fd131771b6": "dostosuj pokaż ukryj panel karta środowisko edytor skrypty gałąź pull request zmiany gita serwery automatyzacje pochodzenie limity użycia 5 godzin tygodniowy limit tokeny okno kontekstowe",
   "5b0e2687bc15a535": "Wiersze wątków na pasku bocznym",
@@ -22964,6 +22967,7 @@
   "11d55d2e33a6a8b3": "długie linie bloki kodu diffy podglądy plików",
   "d5217bdb62658dec": "conversation messages composer bottom overlap fade mask under input box",
   "94b8a06f9f79eae0": "lines beside the conversation jump to message overview navigator",
+  "63b64af0e13c6c2b": "prompt input empty hint text ask anything make it do anything",
   "c545435b9a68df44": "łącz pasujące repozytoria środowiska panel boczny",
   "39194bef4bf64ce3": "ukryj pokaż pasek boczny karty pull requesty zgłoszenia użycie",
   "097214df6550b5b2": "sortuj projekty panel boczny ręcznie utworzone ostatnie",
@@ -23316,16 +23320,6 @@
   "28d1c19015cb6fbf": "New",
   "d05f56d2129e990b": "Search",
   "f5efa9ab238459ef": "Done",
-  "0470729a34dd357e": [
-    "Zajmuje ",
-    ["usage"],
-    ", gdy tej maszynie brakuje pamięci. Zatrzymanie go pomoże pozostałym."
-  ],
-  "1b5ae1eb8c0df5a5": [
-    "Zajmuje ",
-    ["usage"],
-    ", gdy ta maszyna jest przeciążona. Zatrzymanie go pomoże pozostałym."
-  ],
   "1e873c0ae926ec7a": [
     [
       "count",
@@ -23455,44 +23449,10 @@
     }
   ],
   "bd552766bcbbe3b3": "Aplikacja desktopowa",
+  "7fd3e75e310d18bf": "restarts last",
+  "14eb31f3eb6dda11": "Aktualizuj",
   "d34613bf880c6c24": "Nic do zaktualizowania",
-  "9f1635a2f4fa4dad": [
-    [
-      "count",
-      "plural",
-      {
-        "few": ["Zaktualizować ", ["count"], " maszyny?"],
-        "many": ["Zaktualizować ", ["count"], " maszyn?"],
-        "one": ["Zaktualizować ", ["count"], " maszynę?"],
-        "other": ["Zaktualizować ", ["count"], " maszyn?"]
-      }
-    ]
-  ],
-  "f1eaa39a17043034": [
-    [
-      "count",
-      "plural",
-      {
-        "few": [["count"], " aktualizacje dostawców"],
-        "many": [["count"], " aktualizacji dostawców"],
-        "one": [["count"], " aktualizacja dostawcy"],
-        "other": [["count"], " aktualizacji dostawców"]
-      }
-    ]
-  ],
   "531d6135bd5925a8": "Sprawdzanie dodatkowych…",
-  "5f1892b54fb11d35": [
-    [
-      "count",
-      "plural",
-      {
-        "few": [["count"], " pominięte"],
-        "many": [["count"], " pominiętych"],
-        "one": [["count"], " pominięty"],
-        "other": [["count"], " pominiętych"]
-      }
-    ]
-  ],
   "3e1a1303f43f8f8d": [
     [
       "count",
@@ -23541,7 +23501,30 @@
       }
     ]
   ],
-  "14eb31f3eb6dda11": "Aktualizuj",
+  "5f1892b54fb11d35": [
+    [
+      "count",
+      "plural",
+      {
+        "few": [["count"], " pominięte"],
+        "many": [["count"], " pominiętych"],
+        "one": [["count"], " pominięty"],
+        "other": [["count"], " pominiętych"]
+      }
+    ]
+  ],
+  "9f1635a2f4fa4dad": [
+    [
+      "count",
+      "plural",
+      {
+        "few": ["Zaktualizować ", ["count"], " maszyny?"],
+        "many": ["Zaktualizować ", ["count"], " maszyn?"],
+        "one": ["Zaktualizować ", ["count"], " maszynę?"],
+        "other": ["Zaktualizować ", ["count"], " maszyn?"]
+      }
+    ]
+  ],
   "c8bac68c57d8335f": [
     "Serwery do",
     " ",

@@ -5,7 +5,11 @@ import {
   scopeThreadRef,
 } from "@t3tools/client-runtime/environment";
 import type { ScopedThreadRef } from "@t3tools/contracts";
-import type { ClientSettings } from "@t3tools/contracts/settings";
+import {
+  type ClientSettings,
+  DEFAULT_CHAT_WIDTH,
+  MAX_CHAT_WIDTH,
+} from "@t3tools/contracts/settings";
 import { createBrowserHistory, createHashHistory } from "@tanstack/react-router";
 import * as Schema from "effect/Schema";
 import { msg, onCurrentMessagesChange } from "gt-react";
@@ -137,12 +141,15 @@ function startClientAppearance(): void {
     if (previous?.diffColorScheme !== settings.diffColorScheme) {
       root.dataset.diffColorScheme = settings.diffColorScheme;
     }
-    if (previous?.chatWidthPercent !== settings.chatWidthPercent) {
-      // index.css turns the fraction into one width from the chat canvas's measured width, so the
-      // conversation and the composer always get the same width.
-      const percent = settings.chatWidthPercent;
-      root.style.setProperty("--chat-width-fraction", String(Math.min(percent, 100) / 100));
-      root.toggleAttribute("data-chat-wide", percent > 0);
+    if (previous?.chatWidth !== settings.chatWidth) {
+      // One width for the conversation and the composer. Full (the slider's end) is drawn by
+      // index.css from the chat canvas's measured width.
+      const width = settings.chatWidth;
+      const full = width >= MAX_CHAT_WIDTH;
+      if (full) root.style.removeProperty("--chat-content-max-width");
+      else root.style.setProperty("--chat-content-max-width", `${width}px`);
+      root.toggleAttribute("data-chat-full", full);
+      root.toggleAttribute("data-chat-wide", full || width > DEFAULT_CHAT_WIDTH);
     }
     if (previous?.htmlPreviewWidth !== settings.htmlPreviewWidth) {
       root.dataset.htmlPreviewWidth = settings.htmlPreviewWidth;

@@ -45,6 +45,10 @@ Enabled by default (**Settings → General → Working section**, per device). U
 
 On web and desktop, drag a thread in **Active** to change its position. When a thread returns from **Working**, it goes to the top of **Active**. The other threads keep their order.
 
+### Waiting section
+
+On web and desktop, a **Waiting** section sits between Active and **Working** for threads you're waiting on. Drag a thread into it, and drag it out again to move it back. A pinned, settled, or snoozed thread dropped there is unpinned, un-settled, or woken. While a waiting thread runs, it shows in **Working**, then returns to **Waiting**. Turn the section off with **Waiting section** in the sidebar's filter menu; waiting threads then list under Active.
+
 ### Thread groups (beta)
 
 Enable **Settings → Labs → Thread groups** for each machine. The setting belongs to the machine, so web, desktop, and mobile all follow it. A group keeps threads with a shared goal together in the sidebar. Its threads can be in different projects and on different machines.

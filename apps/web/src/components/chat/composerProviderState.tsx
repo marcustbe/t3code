@@ -26,8 +26,6 @@ import {
   shouldRenderTraitsControls,
   TraitsMenuContent,
   TraitsPicker,
-  FastModeToggle,
-  hasFastModeTrait,
   type PromptUltrathink,
 } from "./TraitsPicker";
 
@@ -273,43 +271,4 @@ export function renderProviderTraitsMenuContent(input: TraitsRenderInput): React
 
 export function renderProviderTraitsPicker(input: TraitsRenderInput): ReactNode {
   return renderTraitsControl(TraitsPicker, input);
-}
-
-/** The composer's Fast mode bolt, or null when the model has no Fast mode. */
-export function renderFastModeToggle(input: TraitsRenderInput & { disabled?: boolean }): ReactNode {
-  const {
-    provider,
-    instanceId,
-    threadRef,
-    draftId,
-    onDraftModelOptionsChange,
-    model,
-    models,
-    includePlanAgent,
-    size,
-  } = input;
-  if (threadRef === undefined && draftId === undefined) return null;
-  const { selections: modelOptions } = resolveComposerOptionSelections(
-    models,
-    model,
-    provider,
-    input.modelOptions,
-    includePlanAgent,
-  );
-  if (!hasFastModeTrait({ provider, models, model, modelOptions, includePlanAgent })) return null;
-  return (
-    <FastModeToggle
-      provider={provider}
-      {...(instanceId ? { instanceId } : {})}
-      models={models}
-      model={model}
-      modelOptions={modelOptions}
-      {...(includePlanAgent !== undefined ? { includePlanAgent } : {})}
-      {...(threadRef ? { threadRef } : {})}
-      {...(draftId ? { draftId } : {})}
-      {...(threadRef && onDraftModelOptionsChange ? { onDraftModelOptionsChange } : {})}
-      {...(size !== undefined ? { size } : {})}
-      {...(input.disabled !== undefined ? { disabled: input.disabled } : {})}
-    />
-  );
 }

@@ -107,7 +107,7 @@ import {
   extendReplacementRangeForTrailingSpace,
   replaceTextRange,
 } from "../../composer-logic";
-import { DEFAULT_COMPOSER_PLACEHOLDER } from "../../composerPlaceholder";
+import { useComposerPlaceholder } from "../../composerPlaceholder";
 import { deriveComposerSendState, getAntigravitySendBlockReason } from "../ChatView.logic";
 import { threadHasStarted } from "../../lib/chatThreadActions";
 import {
@@ -643,6 +643,7 @@ function createPromptCursorClamper() {
 export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps) {
   const gt = useGT();
   const m = useMessages();
+  const composerPlaceholder = useComposerPlaceholder();
   const {
     composerDraftTarget,
     environmentId,
@@ -4442,7 +4443,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                       {offeredPromptSuggestion}
                     </span>
                   ) : (
-                    gt`Ask anything...`
+                    composerPlaceholder
                   )}
                 </button>
                 {collapsedComposerImagePreviews}
@@ -4587,7 +4588,9 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                   ref={promptEditorBoxRef}
                   className={cn(
                     "relative min-w-0 transition-opacity duration-150",
-                    promptMultiline ? "order-1 w-full px-4" : "order-2 flex-1 px-1",
+                    // The text ends 12px early: the prompt's scrollbar runs in that gutter, left of
+                    // send, down to send's bottom.
+                    promptMultiline ? "order-1 w-full ps-4 pe-7" : "order-2 flex-1 ps-1 pe-4",
                     composerSendHeld && "opacity-65",
                   )}
                 >
@@ -4663,7 +4666,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                               ? gt`Choose a project above to start a thread`
                               : showProviderUnavailable
                                 ? gt`Enable a provider in Settings to send a message`
-                                : (offeredPromptSuggestion ?? m(DEFAULT_COMPOSER_PLACEHOLDER))
+                                : (offeredPromptSuggestion ?? composerPlaceholder)
                       }
                       placeholderSuffix={
                         offeredPromptSuggestion !== null ? (
@@ -4886,12 +4889,14 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
               )}
             </div>
           ) : null}
-          <div className="flex min-w-0 flex-1 items-center">{props.footerStart}</div>
+          <div className="flex min-w-0 shrink items-center">{props.footerStart}</div>
+          {/* Fills the free space: its own width is what the fit measurement has to work with, so
+              sized to its content, the effort word once folded to its icon never had room back. */}
           <div
             ref={attachExpandedComposerControls}
             data-chat-composer-controls="footer"
             data-chat-composer-footer-controls="true"
-            className="relative -me-1 flex min-w-0 shrink items-center justify-end gap-0.5"
+            className="relative -me-1 flex min-w-0 flex-1 items-center justify-end gap-0.5"
           >
             {composerControls}
           </div>

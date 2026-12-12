@@ -1,14 +1,9 @@
 import type { ModelSelection, ProviderInstanceId } from "@t3tools/contracts";
-import type { ProviderInstanceEntry } from "../../providerInstances";
 import { getDisplayModelName, type ModelEsque } from "./providerIconUtils";
 
 // Ghost keeps the composer context meter that upstream removed; the shared compaction helpers
-// (hasAvailableCompactionProvider, formatContextWindowCompactionMessage) live in compaction.logic.ts.
-export function providerSupportsManualCompaction(
-  provider: ProviderInstanceEntry | null | undefined,
-): boolean {
-  return provider?.snapshot.slashCommands.some((command) => command.name === "compact") ?? false;
-}
+// live in compaction.logic.ts.
+export { providerSupportsManualCompaction } from "./compaction.logic";
 
 export function resolveContextWindowModelDisplayName(
   selection: ModelSelection | null | undefined,

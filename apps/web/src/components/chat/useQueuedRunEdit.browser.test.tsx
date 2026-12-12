@@ -44,6 +44,8 @@ const mocks = await vi.hoisted(async () => {
     promoteCommand: {},
     cancelQueuedRun: vi.fn<(value: unknown) => Promise<{ readonly _tag: "Success" | "Failure" }>>(),
     cancelCommand: {},
+    holdQueuedRunForEdit: vi.fn<(value: unknown) => Promise<{ readonly _tag: "Success" }>>(),
+    holdCommand: {},
     // The projection's runs per thread, written by each test to stand in for the server.
     threadRuns: Atom.family((_key: string) =>
       Atom.make<ReadonlyArray<RunStatus> | null>(null).pipe(Atom.keepAlive),
@@ -57,7 +59,9 @@ vi.mock("../../state/use-atom-command", () => ({
       ? mocks.promoteQueuedRun
       : command === mocks.cancelCommand
         ? mocks.cancelQueuedRun
-        : mocks.editQueuedRun,
+        : command === mocks.holdCommand
+          ? mocks.holdQueuedRunForEdit
+          : mocks.editQueuedRun,
 }));
 
 vi.mock("../../hooks/useSettings", () => ({
@@ -75,6 +79,7 @@ vi.mock("../../state/threads", async () => {
       editQueuedRun: {},
       promoteQueuedRun: mocks.promoteCommand,
       cancelQueuedRun: mocks.cancelCommand,
+      holdQueuedRunForEdit: mocks.holdCommand,
     },
     environmentThreadDetails: {
       statusAtom: () => Atom.make("ready"),
@@ -218,6 +223,7 @@ function setup() {
   mocks.editQueuedRun.mockReset();
   mocks.promoteQueuedRun.mockReset();
   mocks.cancelQueuedRun.mockReset();
+  mocks.holdQueuedRunForEdit.mockReset();
   useAttachmentUploadStore.setState({ uploadsByImageId: {} });
   useComposerDraftStore.setState({ draftsByThreadKey: {}, draftThreadsByThreadKey: {} });
   setRuns(THREAD_A, "queued");
@@ -324,6 +330,19 @@ describe("useQueuedRunEdit", () => {
     await act(() => requireHook(hook).saveEdit(savedContent(`\n${fragment}\n`), () => {}));
     expect(mocks.editQueuedRun).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({ input: expect.objectContaining({ text: fragment }) }),
+    );
+  });
+
+  it("holds the queued message while it is edited and releases it on cancel", async () => {
+    const { hook } = setup();
+    await using _screen = await render(view(THREAD_A, "queued", hook));
+    await beginChangedEdit(hook);
+    expect(mocks.holdQueuedRunForEdit).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ input: { threadId: THREAD_A.threadId, runId: RUN, held: true } }),
+    );
+    await act(() => requireHook(hook).cancelEdit());
+    expect(mocks.holdQueuedRunForEdit).toHaveBeenLastCalledWith(
+      expect.objectContaining({ input: { threadId: THREAD_A.threadId, runId: RUN, held: false } }),
     );
   });
 

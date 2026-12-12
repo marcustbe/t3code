@@ -26,9 +26,33 @@ type Row = Exclude<SidebarListItem, { kind: "marker" }>;
 type Layout = Parameters<SortingStrategy>[0];
 const isShelfHeader = (item: SidebarListItem | undefined) =>
   item?.kind === "marker" &&
-  (item.marker === "working-header" ||
+  (item.marker === "waiting-header" ||
+    item.marker === "working-header" ||
     item.marker === "snoozed-header" ||
     item.marker === "settled-header");
+
+const WAITING_HEADER_ID = sidebarMarkerId("waiting-header");
+const WAITING_PLACEHOLDER_ID = sidebarMarkerId("waiting-placeholder");
+
+/**
+ * The Waiting shelf as the pointer sees it: from its heading down to the next shelf's heading, as
+ * laid out right now (drag transforms included), so its whole area takes the drop, not one slot.
+ */
+function pointerInWaitingShelf(
+  items: readonly SidebarListItem[],
+  containers: Parameters<CollisionDetection>[0]["droppableContainers"],
+  y: number,
+): boolean {
+  const index = items.findIndex((item) => sidebarListItemId(item) === WAITING_HEADER_ID);
+  if (index < 0) return false;
+  const next = items.slice(index + 1).find(isShelfHeader);
+  const rectOf = (id: string) =>
+    containers.find((container) => container.id === id)?.node.current?.getBoundingClientRect();
+  const header = rectOf(WAITING_HEADER_ID);
+  if (!header || header.height === 0) return false;
+  const end = next ? rectOf(sidebarListItemId(next))?.top : undefined;
+  return y >= header.top - 4 && y < (end ?? header.bottom + 8);
+}
 
 const endsSection = (item: SidebarListItem) =>
   item.kind === "marker" && (item.marker === "pinned-divider" || isShelfHeader(item));
@@ -113,6 +137,14 @@ export function createSidebarCollisionDetection(
     };
     if (items && source?.kind === "group")
       return [{ id: groupDragOver(items, source, args, valid) }];
+    if (
+      items !== undefined &&
+      pointer !== null &&
+      source !== undefined &&
+      pointerInWaitingShelf(items, args.droppableContainers, pointer.y)
+    ) {
+      return [{ id: valid(WAITING_PLACEHOLDER_ID) ? WAITING_PLACEHOLDER_ID : active.id }];
+    }
     if (items && pointer && boundary && source && divider >= 0) {
       section ??= source.section === "pinned" ? "pinned" : "active";
       // Scroll moves the pointer through the list too. Opening a gap moves only the label.
@@ -132,7 +164,10 @@ export function createSidebarCollisionDetection(
       // The divider itself is a slot on the far side of the source.
       const firstActive = divider + (source.section === "pinned" ? 0 : 1);
       const from = section === "pinned" ? 0 : firstActive;
-      const fromShelf = source.section === "settled" || source.section === "snoozed";
+      const fromShelf =
+        source.section === "waiting" ||
+        source.section === "settled" ||
+        source.section === "snoozed";
       const to = section === "pinned" ? firstActive : shelf + (fromShelf ? 1 : 0);
       if (section === "pinned" || (shelfTop !== undefined && pointer.y < shelfTop)) {
         const y = collisionRect.top + collisionRect.height / 2;
@@ -189,6 +224,7 @@ export function createSidebarSortingStrategy(input: {
     const groups: Record<SidebarSection, Row[]> = {
       pinned: [],
       active: [],
+      waiting: [],
       working: [],
       snoozed: [],
       settled: [],
@@ -207,7 +243,12 @@ export function createSidebarSortingStrategy(input: {
       if (item.kind === "thread" && item.hidden) continue;
       // Rows under a group heading have their own height.
       if (item.kind === "thread" && item.group === undefined) {
-        if (item.section === "pinned" || item.section === "active" || item.section === "working")
+        if (
+          item.section === "pinned" ||
+          item.section === "active" ||
+          item.section === "waiting" ||
+          item.section === "working"
+        )
           cardHeight ??= rects[index]?.height;
         else slimHeight ??= rects[index]?.height;
       }
@@ -243,13 +284,15 @@ export function createSidebarSortingStrategy(input: {
     const heading = group[index - 1];
     if (target.section === "settled" && heading?.kind === "group" && heading.group !== target.group)
       index -= 1;
-    group.splice(
-      index < 0 ? group.length : index,
-      0,
-      ...block.flatMap((item) =>
-        item.kind === "thread" && item.hidden ? [] : [{ ...item, section: target.section }],
-      ),
-    );
+    // Waiting sorts by time, so the row has no slot there: a line under the heading marks the drop.
+    if (target.section !== "waiting")
+      group.splice(
+        index < 0 ? group.length : index,
+        0,
+        ...block.flatMap((item) =>
+          item.kind === "thread" && item.hidden ? [] : [{ ...item, section: target.section }],
+        ),
+      );
     const settledOrder = (
       input.settledOrder.length > 0 ? input.settledOrder : groups.settled.map((item) => item.key)
     ).filter((key) => key !== active.key || target.section === "settled");
@@ -274,6 +317,11 @@ export function createSidebarSortingStrategy(input: {
     projected.push(...groups.pinned);
     marker("pinned-divider");
     section("active");
+    if (items.some((item) => item.kind === "marker" && item.marker === "waiting-header")) {
+      marker("waiting-header");
+      if (target.section === "waiting") marker("waiting-placeholder");
+      projected.push(...groups.waiting);
+    }
     if (items.some((item) => item.kind === "marker" && item.marker === "working-header")) {
       marker("working-header");
       projected.push(...groups.working);
@@ -294,7 +342,10 @@ export function createSidebarSortingStrategy(input: {
       const fallback =
         item.kind === "thread" &&
         item.group === undefined &&
-        (item.section === "pinned" || item.section === "active" || item.section === "working")
+        (item.section === "pinned" ||
+          item.section === "active" ||
+          item.section === "waiting" ||
+          item.section === "working")
           ? cardHeight
           : slimHeight;
       const moved =
@@ -306,6 +357,9 @@ export function createSidebarSortingStrategy(input: {
         // Each boundary cancels the list's 1px gap with a negative margin.
         return (rect?.height ?? 0) - 1;
       }
+      // A row's slot, with the line at its foot, so the dragged row doesn't cover the line.
+      if (item.kind === "marker" && item.marker === "waiting-placeholder")
+        return (rects[activeIndex]?.height ?? cardHeight) + 8;
       return item.kind === "marker" && item.marker.endsWith("placeholder")
         ? slimHeight
         : moved

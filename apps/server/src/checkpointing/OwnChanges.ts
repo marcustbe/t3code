@@ -20,6 +20,10 @@ const CHECKPOINT_REFS_PREFIX = "refs/t3/orchestration-v2/checkpoints/";
 const OWN_REFS_PREFIX = "refs/t3/orchestration-v2/own/";
 const SNAPSHOT_INDEX_NAME = "t3-own-changes.index";
 const STALE_RUN_MS = 24 * 60 * 60 * 1000;
+/** How long a folder that is not in a Git repository stays known as such. */
+const NOT_A_REPO_TTL_MS = 60_000;
+/** Above this many touched paths, the base tree is listed whole instead of path by path. */
+const MAX_LISTED_PATHS = 1_000;
 const MAX_TREE_LISTING_BYTES = 64_000_000;
 const OWN_COMMIT_ENV = {
   GIT_AUTHOR_NAME: "Ghost",
@@ -105,14 +109,26 @@ const replayOwnChanges = Effect.fnUntraced(function* <E, R>(input: {
 }) {
   const result = new Map<string, OwnChangeEntry | null>();
   const ordered = input.own.toSorted((left, right) => left.endedAt - right.endedAt);
+  if (ordered.length === 0) return result;
+  // Only other deltas that ended inside one of this run's calls can matter.
+  const windowStart = Math.min(...ordered.map((delta) => delta.startedAt));
+  const windowEnd = Math.max(...ordered.map((delta) => delta.endedAt));
+  const others = input.others
+    .filter((other) => other.endedAt > windowStart && other.endedAt <= windowEnd)
+    .map((other) => ({
+      endedAt: other.endedAt,
+      byPath: new Map(other.changes.map((change) => [change.path, change])),
+    }));
   for (const delta of ordered) {
+    const overlapping = others.filter(
+      (other) => other.endedAt > delta.startedAt && other.endedAt <= delta.endedAt,
+    );
     for (const change of delta.changes) {
       let pre = change.pre;
       let latestOther = -Infinity;
-      for (const other of input.others) {
-        if (other.endedAt <= delta.startedAt || other.endedAt > delta.endedAt) continue;
+      for (const other of overlapping) {
         if (other.endedAt < latestOther) continue;
-        const otherChange = other.changes.find((candidate) => candidate.path === change.path);
+        const otherChange = other.byPath.get(change.path);
         if (otherChange === undefined) continue;
         latestOther = other.endedAt;
         pre = otherChange.post;
@@ -165,6 +181,8 @@ function parseIndexEntries(stdout: string): Map<string, OwnChangeEntry> {
 
 interface RepoInfo {
   readonly root: string;
+  /** The root as reached through the cwd, which can differ from `root` across a symlink. */
+  readonly cwdRoot: string;
   readonly snapshotIndex: string;
   readonly index: string;
   readonly gitDir: string;
@@ -219,6 +237,11 @@ export interface OwnChangesJournalShape {
     readonly threadId: ThreadId;
     readonly callId: string;
   }) => Effect.Effect<void>;
+  /** Forgets a run whose own-changes tree will not be built, with its unfinished calls. */
+  readonly endRun: (input: {
+    readonly threadId: ThreadId;
+    readonly runId: RunId;
+  }) => Effect.Effect<void>;
   /**
    * Writes `ownRef`: `baseRef`'s tree plus only this run's own changes.
    * Returns false when the run was not fully journaled, so callers keep the checkpoint diff.
@@ -244,6 +267,9 @@ const make = Effect.gen(function* () {
   const repoLocks = yield* KeyedLock.make<string>();
 
   const repos = new Map<string, RepoInfo>();
+  /** Folders outside any Git repository, until the epoch millis they are checked again. */
+  const notRepos = new Map<string, number>();
+  const snapshotIndexReady = new Set<string>();
   const runs = new Map<string, RunState>();
   const pending = new Map<string, PendingCall>();
   const deltas: OwnChangeDelta[] = [];
@@ -259,8 +285,15 @@ const make = Effect.gen(function* () {
   const resolveRepo = Effect.fn("OwnChangesJournal.resolveRepo")(function* (cwd: string) {
     const cached = repos.get(cwd);
     if (cached !== undefined) return cached;
+    const now = yield* Clock.currentTimeMillis;
+    const notRepoUntil = notRepos.get(cwd);
+    if (notRepoUntil !== undefined) {
+      if (notRepoUntil > now) return yield* new OwnChangesRepositoryError({ cwd });
+      notRepos.delete(cwd);
+    }
     const result = yield* run(cwd, [
       "rev-parse",
+      "--show-prefix",
       "--path-format=absolute",
       "--show-toplevel",
       "--git-dir",
@@ -268,12 +301,15 @@ const make = Effect.gen(function* () {
       SNAPSHOT_INDEX_NAME,
       "--git-path",
       "index",
-    ]);
-    const [root, gitDir, snapshotIndex, index] = result.stdout.trimEnd().split("\n");
-    if (!root || !gitDir || !snapshotIndex || !index) {
+    ]).pipe(Effect.orElseSucceed(() => ({ stdout: "" })));
+    const [prefix, root, gitDir, snapshotIndex, index] = result.stdout.trimEnd().split("\n");
+    if (prefix === undefined || !root || !gitDir || !snapshotIndex || !index) {
+      notRepos.set(cwd, now + NOT_A_REPO_TTL_MS);
       return yield* new OwnChangesRepositoryError({ cwd });
     }
-    const info = { root, gitDir, snapshotIndex, index };
+    const depth = prefix.split("/").filter((segment) => segment.length > 0).length;
+    const cwdRoot = path.resolve(cwd, ...Array.from({ length: depth }, () => ".."));
+    const info = { root, cwdRoot, gitDir, snapshotIndex, index };
     repos.set(cwd, info);
     return info;
   });
@@ -285,30 +321,44 @@ const make = Effect.gen(function* () {
   const ensureSnapshotIndex = Effect.fn("OwnChangesJournal.ensureSnapshotIndex")(function* (
     repo: RepoInfo,
   ) {
-    if (yield* fileSystem.exists(repo.snapshotIndex)) return;
+    if (snapshotIndexReady.has(repo.snapshotIndex)) return;
     // The real index carries stat data, so the first snapshot need not rehash every file.
-    if (yield* fileSystem.exists(repo.index)) {
+    if (!(yield* fileSystem.exists(repo.snapshotIndex)) && (yield* fileSystem.exists(repo.index))) {
       yield* fileSystem.copyFile(repo.index, repo.snapshotIndex);
     }
+    snapshotIndexReady.add(repo.snapshotIndex);
   });
 
-  const snapshotTree = (repo: RepoInfo) =>
-    repoLocks.withLock(
+  const snapshotTree = Effect.fn("OwnChangesJournal.snapshotTree")(function* (repo: RepoInfo) {
+    const tree = yield* repoLocks.withLock(
       repo.root,
       Effect.gen(function* () {
         yield* ensureSnapshotIndex(repo);
         yield* run(
           repo.root,
-          ["-c", "core.untrackedCache=true", "-c", "core.safecrlf=false", "add", "-A", "--", ":/"],
+          [
+            "-c",
+            "core.untrackedCache=true",
+            "-c",
+            "core.fsmonitor=true",
+            "-c",
+            "core.safecrlf=false",
+            "add",
+            "-A",
+            "--",
+            ":/",
+          ],
           withSnapshotIndex(repo),
         );
-        const tree = (yield* run(repo.root, ["write-tree"], withSnapshotIndex(repo))).stdout.trim();
-        const head = (yield* run(repo.root, ["rev-parse", "-q", "--verify", "HEAD^{commit}"], {
-          allowNonZeroExit: true,
-        })).stdout.trim();
-        return { tree, head: head.length > 0 ? head : null } satisfies TreeSnapshot;
+        return (yield* run(repo.root, ["write-tree"], withSnapshotIndex(repo))).stdout.trim();
       }),
     );
+    // Reading HEAD touches no index, so it need not hold the folder's lock.
+    const head = (yield* run(repo.root, ["rev-parse", "-q", "--verify", "HEAD^{commit}"], {
+      allowNonZeroExit: true,
+    })).stdout.trim();
+    return { tree, head: head.length > 0 ? head : null } satisfies TreeSnapshot;
+  });
 
   const snapshotFile = (repo: RepoInfo, filePath: string) =>
     repoLocks.withLock(
@@ -324,7 +374,7 @@ const make = Effect.gen(function* () {
         const listed = yield* run(
           repo.root,
           ["ls-files", "-s", "-z", "--full-name", "--", pathspec],
-          withSnapshotIndex(repo),
+          { ...withSnapshotIndex(repo), allowNonZeroExit: true },
         );
         const [entry] = parseIndexEntries(listed.stdout);
         return entry === undefined ? null : { path: entry[0], ...entry[1] };
@@ -394,11 +444,20 @@ const make = Effect.gen(function* () {
     for (const [key, call] of pending) {
       if (now - call.startedAt > STALE_RUN_MS) pending.delete(key);
     }
-    const oldestActive = Math.min(
-      ...[...runs.values()].map((state) => state.startedAt),
-      ...[...pending.values()].map((call) => call.startedAt),
+    // A repository's deltas matter only to calls still open in it, and as other threads'
+    // changes inside the calls of runs still active there.
+    const oldestActive = new Map<string, number>();
+    const noteActive = (repo: string, startedAt: number) =>
+      oldestActive.set(repo, Math.min(oldestActive.get(repo) ?? Infinity, startedAt));
+    for (const call of pending.values()) noteActive(call.repo.root, call.startedAt);
+    for (const delta of deltas) {
+      if (delta.runId !== null && runs.has(runKey(delta.threadId, delta.runId))) {
+        noteActive(delta.repo, delta.startedAt);
+      }
+    }
+    const kept = deltas.filter(
+      (delta) => delta.endedAt >= (oldestActive.get(delta.repo) ?? Infinity),
     );
-    const kept = deltas.filter((delta) => delta.endedAt >= oldestActive);
     deltas.splice(0, deltas.length, ...kept);
   };
 
@@ -421,6 +480,15 @@ const make = Effect.gen(function* () {
     if (kind === null || (kind === "file" && input.filePath === undefined)) return Effect.void;
     return Effect.gen(function* () {
       const repo = yield* resolveRepo(input.cwd);
+      const filePath = kind === "file" ? path.resolve(input.cwd, input.filePath!) : "";
+      if (kind === "file") {
+        // An edit outside the repository changes nothing a checkpoint diff shows.
+        const inside = (root: string) => {
+          const relative = path.relative(root, filePath);
+          return relative.split(path.sep)[0] !== ".." && !path.isAbsolute(relative);
+        };
+        if (!inside(repo.root) && !inside(repo.cwdRoot)) return;
+      }
       const startedAt = yield* Clock.currentTimeMillis;
       const call: PendingCall =
         kind === "tree"
@@ -438,8 +506,8 @@ const make = Effect.gen(function* () {
               runId: input.runId,
               repo,
               startedAt,
-              filePath: path.resolve(input.cwd, input.filePath!),
-              entry: yield* snapshotFile(repo, path.resolve(input.cwd, input.filePath!)),
+              filePath,
+              entry: yield* snapshotFile(repo, filePath),
             };
       pending.set(callKey(input.threadId, input.callId), call);
     }).pipe(
@@ -516,6 +584,15 @@ const make = Effect.gen(function* () {
     );
   };
 
+  const endRun: OwnChangesJournalShape["endRun"] = (input) =>
+    Effect.map(Clock.currentTimeMillis, (now) => {
+      runs.delete(runKey(input.threadId, input.runId));
+      for (const [key, call] of pending) {
+        if (call.threadId === input.threadId && call.runId === input.runId) pending.delete(key);
+      }
+      prune(now);
+    });
+
   const writeOwnTree = Effect.fn("OwnChangesJournal.writeOwnTree")(function* (input: {
     readonly repo: RepoInfo;
     readonly threadId: ThreadId;
@@ -532,10 +609,22 @@ const make = Effect.gen(function* () {
     const others = deltas.filter(
       (delta) => delta.repo === input.repo.root && delta.threadId !== input.threadId,
     );
+    if (own.length === 0) {
+      // Nothing of this run's own: its tree is the base's, which diffs the same as a copy of it.
+      yield* run(input.repo.root, ["update-ref", input.ownRef, `${input.baseRef}^{commit}`]);
+      return;
+    }
     const baseTree = `${input.baseRef}^{tree}`;
-    const listing = yield* run(input.repo.root, ["ls-tree", "-r", "-z", "--full-tree", baseTree], {
-      maxOutputBytes: MAX_TREE_LISTING_BYTES,
-    });
+    const touched = [
+      ...new Set(own.flatMap((delta) => delta.changes.map((change) => change.path))),
+    ];
+    const listing = yield* run(
+      input.repo.root,
+      touched.length <= MAX_LISTED_PATHS
+        ? ["ls-tree", "-z", "--full-tree", baseTree, "--", ...touched]
+        : ["ls-tree", "-r", "-z", "--full-tree", baseTree],
+      { maxOutputBytes: MAX_TREE_LISTING_BYTES, env: { GIT_LITERAL_PATHSPECS: "1" } },
+    );
     const base = parseIndexEntries(listing.stdout);
     const replayed = yield* replayOwnChanges({
       base,
@@ -636,7 +725,7 @@ const make = Effect.gen(function* () {
       ),
   );
 
-  return OwnChangesJournal.of({ startRun, beginCall, endCall, buildOwnTree });
+  return OwnChangesJournal.of({ startRun, beginCall, endCall, endRun, buildOwnTree });
 });
 
 export const layer = Layer.effect(OwnChangesJournal, make).pipe(Layer.provide(GitVcsDriver.layer));

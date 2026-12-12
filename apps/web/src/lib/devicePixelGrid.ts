@@ -3,6 +3,9 @@ const ICON_SIZES = [12, 13, 14, 16] as const;
 // 4 whole screen px at his zoom (3.456 px per CSS px); he tried 3.5 on 2026-11-27 and went back
 // to 4 on 2026-11-28.
 const ICON_STROKE = 4 / 3.456;
+// The composer's + (18px, the largest chrome icon): 5 screen px at his zoom. 4 (the shared line)
+// read too thin and 6 too thick (his asks 2026-12-09).
+const ICON_STROKE_BOLD = 5 / 3.456;
 const SEPARATOR_BASE = 2 / 3;
 // 1.5px (5 screen px at his 3.456); 2px read too thick.
 const MINIMAP_STRIP_HEIGHT = 1.5;
@@ -37,6 +40,7 @@ function apply(root: HTMLElement, dpr: number): void {
     root.style.setProperty(`--icon-box-${size}`, `${crispIconBox(size, dpr)}px`);
   }
   root.style.setProperty("--icon-stroke", `${halfPixelStroke(ICON_STROKE, dpr)}px`);
+  root.style.setProperty("--icon-stroke-bold", `${halfPixelStroke(ICON_STROKE_BOLD, dpr)}px`);
   root.style.setProperty("--separator-width", `${crispSeparator(dpr)}px`);
   // Whole screen pixels, so layout snapping can't draw some chat minimap strips a pixel thinner.
   root.style.setProperty("--minimap-strip-height", `${crispStroke(MINIMAP_STRIP_HEIGHT, dpr)}px`);

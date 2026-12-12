@@ -8,8 +8,8 @@ cd "${0:A:h}"
 ZIP=${1:-$(ls -t release/*-arm64.zip | head -1)}
 APP=/Applications/Ghost.app
 CERT=D3BB67928F8667DBD31F58806C14A22566BF5C6A
-STAGE="${TMPDIR:-/tmp}/ghost-install"
-LOG="${TMPDIR:-/tmp}/ghost-install.log"
+STAGE="/tmp/ghost-install"
+LOG="/tmp/ghost-install.log"
 
 rm -rf "$STAGE"; mkdir -p "$STAGE"
 ditto -x -k "$ZIP" "$STAGE"
@@ -28,8 +28,8 @@ if pgrep -f "^$APP/Contents/MacOS/Ghost\$" >/dev/null; then
   pkill -f "^$APP/Contents/MacOS/" || true
   sleep 0.5
 fi
-rm -rf "${TMPDIR:-/tmp}/Ghost-previous.app"
-[[ -d "$APP" ]] && ditto "$APP" "${TMPDIR:-/tmp}/Ghost-previous.app"
+rm -rf "/tmp/Ghost-previous.app"
+[[ -d "$APP" ]] && ditto "$APP" "/tmp/Ghost-previous.app"
 ditto "$NEW" "$APP"
 env -u ELECTRON_RUN_AS_NODE open -g "$APP"
 echo done

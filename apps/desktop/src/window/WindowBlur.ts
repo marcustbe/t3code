@@ -22,6 +22,10 @@ interface WindowBlurAddon {
 // 16 ≈ 50), so a saved setting looks the same as before.
 const BACKDROP_RADIUS_PER_POINT = 0.32;
 
+// The window server blur radius last set per window, so the legacy path is only cleared when it
+// was actually used.
+const windowServerBlurRadius = new WeakMap<Electron.BrowserWindow, number>();
+
 // Loaded once; null when no build of native/window-blur exists (blur is then skipped).
 let addon: WindowBlurAddon | null | undefined;
 
@@ -59,11 +63,15 @@ export function setWindowBackgroundBlur(
   if (!Number.isInteger(windowNumber) || windowNumber <= 0) return;
   const points = Math.max(0, Math.round(radius));
   if (blur.setWindowBackdropBlur) {
-    blur.setWindowBackgroundBlurRadius(windowNumber, 0, window.getNativeWindowHandle());
+    if ((windowServerBlurRadius.get(window) ?? 0) > 0) {
+      blur.setWindowBackgroundBlurRadius(windowNumber, 0, window.getNativeWindowHandle());
+      windowServerBlurRadius.set(window, 0);
+    }
     blur.setWindowBackdropBlur(window.getNativeWindowHandle(), points * BACKDROP_RADIUS_PER_POINT);
     return;
   }
   blur.setWindowBackgroundBlurRadius(windowNumber, points, window.getNativeWindowHandle());
+  windowServerBlurRadius.set(window, points);
 }
 
 /**

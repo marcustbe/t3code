@@ -36,6 +36,7 @@ import {
   closeGuestShare,
   resolveGuestMessage,
   cancelQueuedRun,
+  holdQueuedRunForEdit,
   createThread,
   deleteThread,
   editQueuedRun,
@@ -56,6 +57,7 @@ import {
   setThreadInteractionMode,
   setThreadRuntimeMode,
   setThreadGroup,
+  setThreadTag,
   setThreadToolOverrides,
   pinThread,
   reorderPinnedThread,
@@ -360,6 +362,12 @@ export function createThreadEnvironmentAtoms<R, E>(
       scheduler,
       concurrency,
     }),
+    setTag: createEnvironmentCommand(runtime, {
+      label: "environment-data:commands:thread:set-tag",
+      execute: withShellReceipt(setThreadTag),
+      scheduler,
+      concurrency,
+    }),
     setAutoSettle: createEnvironmentCommand(runtime, {
       label: "environment-data:commands:thread:set-auto-settle",
       execute: withShellReceipt(setThreadAutoSettle),
@@ -541,6 +549,12 @@ export function createThreadEnvironmentAtoms<R, E>(
       scheduler,
       concurrency,
     }),
+    holdQueuedRunForEdit: createEnvironmentCommand(runtime, {
+      label: "environment-data:commands:thread:hold-queued-run-for-edit",
+      execute: holdQueuedRunForEdit,
+      scheduler,
+      concurrency,
+    }),
     retryWorkspacePreparation: createEnvironmentCommand(runtime, {
       label: "environment-data:commands:thread:retry-workspace-preparation",
       execute: retryWorkspacePreparation,
@@ -711,6 +725,17 @@ export function createThreadEnvironmentAtoms<R, E>(
       })),
       "snooze",
     ),
+    setTag: optimistic.wrap(commands.setTag, (thread, input) => {
+      const current = thread.tags ?? [];
+      return {
+        ...thread,
+        tags: input.tagged
+          ? current.includes(input.tag)
+            ? current
+            : [...current, input.tag]
+          : current.filter((tag) => tag !== input.tag),
+      };
+    }),
     setAutoSettle: optimistic.wrap(commands.setAutoSettle, (thread, input, now) => ({
       ...thread,
       autoSettleDisabledAt: input.enabled ? null : (thread.autoSettleDisabledAt ?? now),

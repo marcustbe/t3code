@@ -33,7 +33,7 @@ import {
 } from "@t3tools/shared/composerContextReferences";
 import { restoreTrailingTokenSpace } from "@t3tools/shared/composerInlineTokens";
 import { Atom } from "effect/reactivity";
-import type { RefObject } from "react";
+import { useEffect, type RefObject } from "react";
 import { useAssetUrls } from "../../assets/assetUrls";
 import {
   queuedRunEditDraftId,
@@ -238,6 +238,14 @@ export function useQueuedRunEdit(input: {
   const editQueuedRunCommand = useEditQueuedRunCommand();
   const promoteQueuedRun = useAtomCommand(threadEnvironment.promoteQueuedRun);
   const cancelQueuedRun = useAtomCommand(threadEnvironment.cancelQueuedRun);
+  const holdQueuedRunForEdit = useAtomCommand(threadEnvironment.holdQueuedRunForEdit, {
+    reportFailure: false,
+  });
+  // While a queued message is open for editing, the queue waits for it instead of sending the old
+  // text; saving releases it on the server, cancelling releases it here.
+  const setEditHold = (threadId: ThreadId, runId: RunId, held: boolean) => {
+    void holdQueuedRunForEdit({ environmentId, input: { threadId, runId, held } });
+  };
   const editKey = scopedThreadKey(routeThreadRef);
   const storedEdit = useAtomValue(queuedRunEdits.atom)[editKey] ?? null;
   const editing = activeThreadId === null ? null : storedEdit;
@@ -309,7 +317,11 @@ export function useQueuedRunEdit(input: {
 
   const beginEdit = useStableCallback((request: EditQueuedRunRequest) => {
     if (activeThreadId === null) return;
-    if (editing !== null && editing.runId !== request.runId) clearEditDraft(editing.runId);
+    if (editing !== null && editing.runId !== request.runId) {
+      clearEditDraft(editing.runId);
+      setEditHold(editing.threadId, editing.runId, false);
+    }
+    setEditHold(activeThreadId, request.runId, true);
     const target = queuedRunEditDraftId(routeThreadRef, request.runId);
     const sentText = stripAttachmentOnlyBootstrapPrompt(request.text);
     const message = serverProjection?.messages.find((message) => message.id === request.messageId);
@@ -416,6 +428,7 @@ export function useQueuedRunEdit(input: {
     if (editing === null) return;
     clearEditDraft(editing.runId);
     queuedRunEdits.end(editKey);
+    setEditHold(editing.threadId, editing.runId, false);
     focusComposerSoon();
   });
   /** Cancels the queued run of an edit already written to the stash. */
@@ -493,6 +506,20 @@ export function useQueuedRunEdit(input: {
       };
     });
   });
+
+  // A hold this window no longer edits (the app quit mid-edit, or the edit ended elsewhere) would
+  // stop the queue for good, so it is released.
+  const editingRunId = editing?.runId ?? null;
+  const staleHoldRunIds = (serverProjection?.runs ?? [])
+    .filter((run) => run.status === "queued" && run.editHold === true && run.id !== editingRunId)
+    .map((run) => run.id)
+    .join(",");
+  const releaseStaleHolds = useStableCallback((runIds: string) => {
+    if (activeThreadId === null || runIds === "") return;
+    for (const runId of runIds.split(",")) setEditHold(activeThreadId, runId as RunId, false);
+  });
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- keeps the server's edit holds in step with the edits open in this window
+  useEffect(() => releaseStaleHolds(staleHoldRunIds), [releaseStaleHolds, staleHoldRunIds]);
 
   // The same move as the queued row's "Send now" while a turn runs.
   const steerSavedRun = async (edited: EditingQueuedRun) => {
@@ -607,7 +634,11 @@ export function useQueuedRunEdit(input: {
       return;
     }
     if (error !== null) return;
-    if (changedAfterSave) return;
+    // The save released the hold, but the edit stays open for the newer changes: hold it again.
+    if (changedAfterSave) {
+      setEditHold(editing.threadId, editing.runId, true);
+      return;
+    }
     releaseDraftAttachments(newAttachments);
     clearEditDraft(editing.runId);
     if (currentRouteThreadKeyRef.current === editKey) {

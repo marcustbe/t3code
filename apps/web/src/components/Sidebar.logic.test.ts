@@ -13,7 +13,6 @@ import {
   shouldRecedeThreadListRow,
 } from "@t3tools/client-runtime/state/thread-status";
 import {
-  ADD_PROJECT_SCOPE_ITEM_VALUE,
   filterSidebarProjectScopeItems,
   resolveSidebarFolderDot,
   deleteSelectedThreadEntries,
@@ -23,7 +22,6 @@ import {
   resolveThreadStatusPill,
   resolveSidebarDropTarget,
   sidebarMarkerId,
-  planSidebarGroupMove,
   planSidebarThreadDrop,
   resolveSidebarReorderableThreadKeys,
   sortPinnedThreadsForSidebar,
@@ -33,7 +31,6 @@ import {
   type SidebarSection,
   resolveSidebarDropVerb,
   groupSidebarThreadsByProject,
-  threadGroupDestinations,
   withoutRemovedCheckout,
 } from "./Sidebar.logic";
 import { scopeThreadRef, scopedThreadKey } from "@t3tools/client-runtime/environment";
@@ -684,66 +681,10 @@ describe("Working shelf (beta)", () => {
         expect(listed).toEqual(target.activeOrder);
       });
 
-      it("offers a new thread only where one can start, and names machines when they differ", () => {
-        const local = EnvironmentId.make("local");
-        const remote = EnvironmentId.make("remote");
-        const offline = EnvironmentId.make("offline");
-        const web = ProjectId.make("web");
-        const destinations = (members: ReadonlyArray<readonly [EnvironmentId, string]>) =>
-          threadGroupDestinations({
-            members: members.map(([environmentId, projectId]) => ({
-              environmentId,
-              projectId: ProjectId.make(projectId),
-            })),
-            // The offline machine and the archived project take no new thread.
-            projectLabel: ({ environmentId, projectId }) =>
-              environmentId === offline || projectId === "archived" ? null : `Project ${projectId}`,
-            environmentLabel: (environmentId) => `Machine ${environmentId}`,
-          });
-
-        // One place to start: the menu item opens its draft with no submenu.
-        expect(
-          destinations([
-            [local, "web"],
-            [local, "web"],
-            [offline, "web"],
-            [local, "archived"],
-          ]),
-        ).toEqual([
-          {
-            projectRef: { environmentId: local, projectId: web },
-            projectLabel: "Project web",
-            environmentLabel: null,
-          },
-        ]);
-        expect(
-          destinations([
-            [local, "web"],
-            [remote, "web"],
-          ]).map((destination) => `${destination.projectLabel} on ${destination.environmentLabel}`),
-        ).toEqual(["Project web on Machine local", "Project web on Machine remote"]);
-      });
-
       it("moves a group as one block, past another group and never into it", () => {
         expect(resolveSidebarDropTarget(grouped, "heading:G", "s1")).toBeNull();
         const target = resolveSidebarDropTarget(grouped, "heading:G", "heading:H")!;
         expect(target.activeOrder).toEqual(["a", "b", "h1", "g1", "g2", "c"]);
-        const assignments = planSidebarGroupMove({
-          members: ["g1", "g2"],
-          target,
-          keysById,
-          reorderableKeys: writable,
-        })!;
-        const [first, second] = assignments.map(({ orderKey }) => orderKey);
-        expect("m" < first! && first! < second! && second! < "t").toBe(true);
-        expect(
-          planSidebarGroupMove({
-            members: ["g1", "g2"],
-            target,
-            keysById,
-            reorderableKeys: new Set(["g1"]),
-          }),
-        ).toBeNull();
       });
 
       // regression: the list holds a hidden placeholder before the first Active row. A drop on it
@@ -754,13 +695,6 @@ describe("Working shelf (beta)", () => {
         const target = resolveSidebarDropTarget(listed, "heading:G", top)!;
         expect(target.activeOrder).toEqual(["g1", "g2", "a", "b", "h1", "c"]);
         expect(target.bounds).toEqual({ before: null, after: "a" });
-        const [first, second] = planSidebarGroupMove({
-          members: ["g1", "g2"],
-          target,
-          keysById,
-          reorderableKeys: writable,
-        })!.map(({ orderKey }) => orderKey);
-        expect(first! < second! && second! < keysById.get("a")!).toBe(true);
         // A single row uses the same bounds while the section lists a group.
         expect(resolveSidebarDropTarget(listed, "c", top)!.bounds).toEqual({
           before: null,
@@ -1004,9 +938,8 @@ describe("resolveSidebarFolderDot", () => {
 });
 
 describe("filterSidebarProjectScopeItems", () => {
-  it("hides Add project and All projects while searching", () => {
+  it("hides All projects while searching", () => {
     const items = [
-      { value: ADD_PROJECT_SCOPE_ITEM_VALUE, label: "Add project" },
       { value: "all", label: "All projects" },
       { value: "p1", label: "project" },
     ];
@@ -1017,7 +950,7 @@ describe("filterSidebarProjectScopeItems", () => {
         matches: (item, q) => item.label.includes(q),
       }).map((item) => item.value);
 
-    expect(filter("")).toEqual([ADD_PROJECT_SCOPE_ITEM_VALUE, "all", "p1"]);
+    expect(filter("")).toEqual(["all", "p1"]);
     expect(filter("project")).toEqual(["p1"]);
   });
 });

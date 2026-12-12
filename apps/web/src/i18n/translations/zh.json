@@ -5455,7 +5455,7 @@
   "cae675e4fe1f0bae": [["duration"], " 后重置"],
   "57b9b005b24f55c5": "纯文本",
   "d09775b3946ffc98": "Assembly",
-  "c36c23be384f23a0": "想问什么都可以",
+  "9b9f7c50f90d21ca": "Make it do anything",
   "33d049d4935616a6": "上下文菜单",
   "e692e031f82cd6d3": "编辑器",
   "9cabf6351248fa9d": "在编辑器中打开",
@@ -7283,6 +7283,8 @@
   "99b72aeecee88e20": "唤醒会话失败",
   "aaaf9d1c347e7d96": "置顶会话失败",
   "00659cc1f70ba570": "取消置顶会话失败",
+  "b1aeecfd907c5d52": "无法将线程移出等待中",
+  "5f07b4dd4e6a542e": "无法将线程移到等待中",
   "b06495be9eda6e6c": "调整活跃会话顺序失败",
   "dff11c9fb579760b": "调整置顶会话顺序失败",
   "28aac5ae57d05f80": "无法将会话设为稍后处理",
@@ -7338,6 +7340,7 @@
   "cbe7b2d6bc34a814": [["project"], " 中暂无会话"],
   "1c8202dc72ed807c": "已置顶",
   "3b9253caa570fffe": "活跃",
+  "67beaee3e0d2bddd": "等待中",
   "abfca5724188e907": "工作中",
   "738ac7479292dfc6": "稍后处理",
   "663f4b255cfd45d7": "已搞定",
@@ -7357,6 +7360,7 @@
   "a83a8162c25e0176": "Show timestamps",
   "8c58f70add4cc688": "第一条消息",
   "f1ce58a77054f60f": "Snooze button",
+  "66387ac0a4c531df": "等待中分区",
   "6392f9e0f61ae70c": "暂无项目",
   "19df05d390e2c3ae": "显示所有项目",
   "84fa7d3765db7e84": "暂无会话",
@@ -8743,7 +8747,6 @@
   "e2255e49d1938b75": "这个服务器不支持文件附件。",
   "986d460ef539bde2": "展开输入框",
   "8c0b1d41a7ce30df": "请在设置中启用一个提供方",
-  "409d88c5c6a1eabc": "随便问点什么…",
   "5f51a8d065816bd0": "正在查找 pull request…",
   "c1f54d3646d691c0": "正在搜索工作区技能…",
   "162c2231ff3c1679": "正在搜索工作区文件…",
@@ -10332,9 +10335,6 @@
   "58d130323d1dea57": "推理",
   "0492d000917ad57f": "你的提示词中包含“ultrathink”。删除它才能修改这个选项。",
   "31fa5572ec3f87d7": ["Effort: ", ["level"]],
-  "7a011c17a2c1423b": "快速模式",
-  "da3b51a8dac8fb58": "Fast mode on",
-  "9feb860deda108fb": "Fast mode off",
   "866b2e7be2433828": "默认",
   "da531a1ea0b7b967": "开启",
   "36411ef98a3f56a6": "关闭",
@@ -14855,10 +14855,9 @@
   "f1b3d0634ec035cb": "标签（可选）",
   "b35256ca61016104": "添加来源",
   "52814dd6f7d0a15c": "添加中转站",
-  "fa19d6dfe885a810": "适中",
-  "82489df317cb56f7": "宽",
   "238e97d628be7d44": "全宽",
   "3030dbd27556b44d": "与聊天一致",
+  "82489df317cb56f7": "宽",
   "6e884c1f8bd20472": "文字",
   "355a2fee28a2a337": "条形",
   "a70dfa348aa280a0": "Gradient",
@@ -14934,7 +14933,7 @@
   "3894c9a552390960": "Static sidebar button icon",
   "009cca2f3dd7fb4d": "聊天",
   "32c32aa9d218981f": "聊天宽度",
-  "9998c0fab309ddc0": "How wide messages and the composer can grow. Far left is the comfortable default, far right fills the window.",
+  "aec555ca87535649": "The widest messages and the composer grow, in pixels. Far right fills the window.",
   "f9bb8bfb22dc52ec": "Top bar blur",
   "a0066043926fb412": "How much the chat's top bar blurs what scrolls under it.",
   "aaada5bda06f9dc4": "Top bar opacity",
@@ -14962,6 +14961,9 @@
   "505798f02721ab9f": "会话开始后，仍在输入框下方显示分支和工作树控件。",
   "ce581268956c79c1": "重置输入框上下文为默认值",
   "b5b841f1f227da08": "在活跃会话中保持输入框上下文可见",
+  "6f502a3b97c0f2af": "The text in an empty composer. Leave blank for the default.",
+  "900ab6b195644cae": "Reset composer placeholder to default",
+  "50a4680242319d94": "Composer placeholder",
   "b39959839820cb3f": "在消息和 Markdown 预览中排版 LaTeX 公式，如 $x^2$ 或 \\[x^2\\]。输入框中仍可编辑 TeX 源码。",
   "fbf55f7b88a7ed01": "重置数学公式渲染为默认值",
   "742e09370bcf1022": "渲染数学公式",
@@ -17251,6 +17253,7 @@
     "，当前版本不支持。其配置会保留。"
   ],
   "b534d4cd528ede39": "模型偏好和自定义模型保存在所选环境中，并在已连接的设备间共享。",
+  "7a011c17a2c1423b": "快速模式",
   "5d6fbee1bb17357c": "无推理",
   "b04661ee57be5a4b": "请输入模型标识。",
   "e636ebfc847ff8c6": "该模型已内置。",
@@ -20081,7 +20084,7 @@
   "eae8afb917952690": "composer prompt inline above buttons plus send wrap multiline centered",
   "5597e0d2ae71f2f9": "sleep awake caffeinate power idle energy",
   "621bd3cfb98d4ac9": "红 绿 蓝 橙 新增 删除 更改 计数 调色板 色盲",
-  "a85e5014889a9732": "宽 全宽 列 布局 消息 输入框 显示器",
+  "ff22afa75b02082c": "wide narrow full width pixels column layout messages composer monitor",
   "43641551d79f7e37": "宽 全宽 内嵌 页面 渲染 图表 仪表板 工件 居中",
   "817c75fd131771b6": "自定义 显示 隐藏 面板 卡片 环境 编辑器 脚本 分支 PR git 更改 服务器 自动化 谱系 用量 限制 5 小时 每周 配额 token 上下文窗口",
   "5b0e2687bc15a535": "侧边栏线程行",
@@ -20105,6 +20108,7 @@
   "11d55d2e33a6a8b3": "长行 代码块 差异 文件预览",
   "d5217bdb62658dec": "conversation messages composer bottom overlap fade mask under input box",
   "94b8a06f9f79eae0": "lines beside the conversation jump to message overview navigator",
+  "63b64af0e13c6c2b": "prompt input empty hint text ask anything make it do anything",
   "c545435b9a68df44": "合并 相同 仓库 环境 侧边栏",
   "39194bef4bf64ce3": "隐藏 显示 侧边栏 标签页 PR 拉取请求 问题 用量",
   "097214df6550b5b2": "排序 项目 侧边栏 手动 创建 最近",
@@ -20363,12 +20367,6 @@
   "28d1c19015cb6fbf": "New",
   "d05f56d2129e990b": "Search",
   "f5efa9ab238459ef": "Done",
-  "0470729a34dd357e": [
-    "这台机器内存不足，此智能体占用了 ",
-    ["usage"],
-    "。停止它可以帮助其余智能体。"
-  ],
-  "1b5ae1eb8c0df5a5": ["这台机器负载过高，而它占用了 ", ["usage"], "。停止它可以帮助其余智能体。"],
   "1e873c0ae926ec7a": [
     [
       "count",
@@ -20487,35 +20485,10 @@
     " 中的更改"
   ],
   "bd552766bcbbe3b3": "桌面应用",
+  "7fd3e75e310d18bf": "restarts last",
+  "14eb31f3eb6dda11": "更新",
   "d34613bf880c6c24": "没有可更新的内容",
-  "9f1635a2f4fa4dad": [
-    [
-      "count",
-      "plural",
-      {
-        "other": ["更新 ", ["count"], " 台机器？"]
-      }
-    ]
-  ],
-  "f1eaa39a17043034": [
-    [
-      "count",
-      "plural",
-      {
-        "other": [["count"], " 个提供方更新"]
-      }
-    ]
-  ],
   "531d6135bd5925a8": "正在检查更多…",
-  "5f1892b54fb11d35": [
-    [
-      "count",
-      "plural",
-      {
-        "other": ["已跳过 ", ["count"], " 个"]
-      }
-    ]
-  ],
   "3e1a1303f43f8f8d": [
     [
       "count",
@@ -20543,7 +20516,24 @@
       }
     ]
   ],
-  "14eb31f3eb6dda11": "更新",
+  "5f1892b54fb11d35": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["已跳过 ", ["count"], " 个"]
+      }
+    ]
+  ],
+  "9f1635a2f4fa4dad": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["更新 ", ["count"], " 台机器？"]
+      }
+    ]
+  ],
   "c8bac68c57d8335f": [
     "服务器更新至",
     " ",

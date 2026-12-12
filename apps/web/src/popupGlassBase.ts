@@ -8,6 +8,9 @@ let enabled = false;
 let observer: MutationObserver | null = null;
 let frame = 0;
 let lastValue = "";
+/** Frames in a row the base hasn't changed; the loop stops once it has settled. */
+let stillFrames = 0;
+const SETTLED_FRAMES = 3;
 
 function baseColor(): string {
   const container = document.querySelector<HTMLElement>('[data-slot="sidebar-container"]');
@@ -45,6 +48,8 @@ function measure(): void {
   }
   const value =
     images.length > 0 ? `${images.join(",")}|${positions.join(",")}|${sizes.join(",")}` : "";
+  if (value === lastValue) stillFrames += 1;
+  else stillFrames = 0;
   if (value !== lastValue) {
     lastValue = value;
     if (value) {
@@ -57,8 +62,11 @@ function measure(): void {
       clearBase();
     }
   }
-  // Popups scale, fade, resize and follow their anchor; no single observer reports all of that.
-  if (images.length > 0 && enabled) frame = requestAnimationFrame(measure);
+  // Popups scale, fade, resize and follow their anchor; no single observer reports all of that,
+  // so frames run until it settles and the events below start them again.
+  if (images.length > 0 && enabled && stillFrames < SETTLED_FRAMES) {
+    frame = requestAnimationFrame(measure);
+  }
 }
 
 function clearBase(): void {
@@ -75,7 +83,23 @@ function clearBase(): void {
 }
 
 function schedule(): void {
+  stillFrames = 0;
   if (frame === 0) frame = requestAnimationFrame(measure);
+}
+
+const RESTART_EVENTS = [
+  "transitionrun",
+  "transitionstart",
+  "animationstart",
+  "resize",
+  "scroll",
+] as const;
+
+function listen(on: boolean): void {
+  for (const type of RESTART_EVENTS) {
+    if (on) window.addEventListener(type, schedule, { capture: true, passive: true });
+    else window.removeEventListener(type, schedule, { capture: true });
+  }
 }
 
 /** Turns the base on while the window is see-through, and off (cleared) otherwise. */
@@ -86,11 +110,13 @@ export function setPopupGlassBaseEnabled(next: boolean): void {
     // Popups mount and unmount as portals on <body>, so its direct children are enough.
     observer = new MutationObserver(schedule);
     observer.observe(document.body, { childList: true });
+    listen(true);
     schedule();
     return;
   }
   observer?.disconnect();
   observer = null;
+  listen(false);
   if (frame !== 0) cancelAnimationFrame(frame);
   frame = 0;
   lastValue = "";

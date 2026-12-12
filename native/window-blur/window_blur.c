@@ -122,11 +122,15 @@ static napi_value SetWindowBackgroundBlurRadius(napi_env env, napi_callback_info
   if (argc > 2 && napi_get_buffer_info(env, argv[2], &handle, &handleLength) == napi_ok &&
       handleLength >= sizeof(id)) {
     id window = ((id (*)(id, SEL))objc_msgSend)(*(id *)handle, sel_registerName("window"));
-    if (window) {
+    if (window && radius > 0) {
       KeepCornersAfterMaskChanges();
-      objc_setAssociatedObject(window, &kBlurredWindowKey, radius > 0 ? (id)kCFBooleanTrue : nil,
+      objc_setAssociatedObject(window, &kBlurredWindowKey, (id)kCFBooleanTrue,
                                OBJC_ASSOCIATION_ASSIGN);
       MatchWindowCornerRadius(window);
+    } else if (window) {
+      // No blur: only unmark the window. Swizzling every NSWindow or committing a window server
+      // transaction is wasted work when nothing is blurred.
+      objc_setAssociatedObject(window, &kBlurredWindowKey, nil, OBJC_ASSOCIATION_ASSIGN);
     }
   }
   napi_value result;

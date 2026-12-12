@@ -11,7 +11,16 @@ const EDGE_RADIUS = 0.02;
 export const easeOut = (t: number) => 1 - (1 - t) ** 3;
 export const easeInOut = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
 
-function eyeGlyph(THREE: Three) {
+/** The eye's colours: outer stroke, inner stroke and the glow's "r, g, b". Cyan by default. */
+export interface EyeColours {
+  readonly outer: string;
+  readonly inner: string;
+  readonly rgb: string;
+}
+const CYAN_GLYPH: EyeColours = { outer: "#38c6ff", inner: "#c9f3ff", rgb: "64, 196, 255" };
+const CYAN_GLOW_RGB = "90, 205, 255";
+
+export function eyeGlyph(THREE: Three, colours: EyeColours = CYAN_GLYPH) {
   const size = 256;
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = size;
@@ -20,11 +29,11 @@ function eyeGlyph(THREE: Three) {
   const r = 78;
   g.lineJoin = "round";
   g.lineCap = "round";
-  g.shadowColor = "rgba(64, 196, 255, 0.95)";
+  g.shadowColor = `rgba(${colours.rgb}, 0.95)`;
   g.shadowBlur = 22;
   for (const [width, color] of [
-    [17, "#38c6ff"],
-    [8, "#c9f3ff"],
+    [17, colours.outer],
+    [8, colours.inner],
   ] as const) {
     g.strokeStyle = color;
     g.lineWidth = width;
@@ -50,14 +59,15 @@ function eyeGlyph(THREE: Three) {
   return texture;
 }
 
-function glowTexture(THREE: Three) {
+/** `rgb` is "r, g, b". */
+export function glowTexture(THREE: Three, rgb = CYAN_GLOW_RGB) {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 128;
   const g = canvas.getContext("2d")!;
   const gradient = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-  gradient.addColorStop(0, "rgba(90, 205, 255, 0.75)");
-  gradient.addColorStop(0.35, "rgba(90, 205, 255, 0.22)");
-  gradient.addColorStop(1, "rgba(90, 205, 255, 0)");
+  gradient.addColorStop(0, `rgba(${rgb}, 0.75)`);
+  gradient.addColorStop(0.35, `rgba(${rgb}, 0.22)`);
+  gradient.addColorStop(1, `rgba(${rgb}, 0)`);
   g.fillStyle = gradient;
   g.fillRect(0, 0, 128, 128);
   const texture = new THREE.CanvasTexture(canvas);

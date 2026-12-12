@@ -48,7 +48,6 @@ import type { ChatShortcutCommands } from "./useChatShortcuts";
 interface RightPanelActionsInput {
   readonly activeThreadRef: ScopedThreadRef | null;
   readonly activeProject: EnvironmentProject | null;
-  readonly activeRightPanelSurface: RightPanelSurface | null;
   readonly activePreviewState: ThreadPreviewState;
   readonly serverSettings: ServerSettings | null;
   readonly pullRequestPanelTarget: ReturnType<typeof threadPullRequestPanelTarget> | null;
@@ -89,7 +88,6 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
   const {
     activeThreadRef,
     activeProject,
-    activeRightPanelSurface,
     activePreviewState,
     serverSettings,
     pullRequestPanelTarget,

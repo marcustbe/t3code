@@ -2842,7 +2842,6 @@ export default function ChatView(props: ChatViewProps) {
   } = useRightPanelActions({
     activeThreadRef,
     activeProject,
-    activeRightPanelSurface,
     activePreviewState,
     serverSettings: serverConfig?.settings ?? null,
     pullRequestPanelTarget,

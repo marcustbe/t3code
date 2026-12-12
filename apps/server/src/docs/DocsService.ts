@@ -786,6 +786,20 @@ const make = Effect.gen(function* () {
     const docs: Array<DocSummary> = [];
     yield* scanFolder(root, [], 0, docs);
     docs.sort(newestFirst);
+    // Drop cached revisions of files in this folder that are gone. Ghost's docs folder,
+    // which a project scan never reaches (a dot folder), is left to `refresh`.
+    const present = new Set(
+      docs.map((doc) => path.join(root.dir, ...doc.id.slice(root.prefix.length).split("/"))),
+    );
+    for (const key of revisions.keys()) {
+      if (
+        isInside(root.dir, key) &&
+        !present.has(key) &&
+        (root.sourceId === GHOST_DOCS_SOURCE_ID || !isInside(docsDir, key))
+      ) {
+        revisions.delete(key);
+      }
+    }
     return {
       sourceId: root.sourceId,
       docs,
@@ -793,36 +807,130 @@ const make = Effect.gen(function* () {
     } satisfies DocsSourceListing;
   });
 
-  /** Changes inside dot folders and build output don't touch any doc. */
+  /**
+   * Only a doc, or a path with no extension (a folder created, removed or renamed), can change
+   * a listing. Changes inside dot folders and build output never do.
+   */
   const touchesDocs = (root: Root, changed: string) => {
     const relative = path.isAbsolute(changed) ? path.relative(root.dir, changed) : changed;
     const parts = relative.split(path.sep);
+    const name = parts.at(-1) ?? "";
+    if (name.startsWith(".") || !(docExtension.test(name) || path.extname(name) === "")) {
+      return false;
+    }
     return !parts.some(
-      (part, index) =>
-        (part.startsWith(".") && index < parts.length - 1) ||
-        (root.skipBuildFolders && SKIPPED_PROJECT_FOLDERS.has(part)),
+      (part) =>
+        part.startsWith(".") || (root.skipBuildFolders && SKIPPED_PROJECT_FOLDERS.has(part)),
     );
   };
+
+  /** One watcher and listing per source, shared by its subscribers and closed with the last. */
+  interface SharedSource {
+    readonly scope: Scope.Closeable;
+    readonly changes: PubSub.PubSub<{ readonly seq: number; readonly listing: DocsSourceListing }>;
+    latest: { readonly seq: number; readonly listing: DocsSourceListing };
+    watching: boolean;
+    subscribers: number;
+  }
+  const sharedSources = new Map<string, SharedSource>();
+  const sharedSourcesLock = yield* Semaphore.make(1);
+
+  const startSharedSource = Effect.fnUntraced(function* (root: Root) {
+    const scope = yield* Scope.make("sequential");
+    const changes = yield* PubSub.unbounded<{
+      readonly seq: number;
+      readonly listing: DocsSourceListing;
+    }>();
+    yield* Scope.addFinalizer(scope, PubSub.shutdown(changes));
+    const ready = yield* Deferred.make<void>();
+    const shared: SharedSource = {
+      scope,
+      changes,
+      latest: { seq: 0, listing: { sourceId: root.sourceId, docs: [], truncated: false } },
+      watching: true,
+      subscribers: 0,
+    };
+    yield* fs
+      .watch(root.dir, {
+        recursive: true,
+        onReady: () => {
+          Deferred.doneUnsafe(ready, Exit.void);
+        },
+      })
+      .pipe(
+        Stream.filter((event) => touchesDocs(root, event.path)),
+        Stream.debounce(Duration.millis(150)),
+        Stream.runForEach(() =>
+          listSource(root).pipe(
+            Effect.flatMap((listing) => {
+              if (Equal.equals(listing.docs, shared.latest.listing.docs)) return Effect.void;
+              shared.latest = { seq: shared.latest.seq + 1, listing };
+              return PubSub.publish(changes, shared.latest);
+            }),
+          ),
+        ),
+        // A folder that can't be watched still lists, afresh for each subscriber.
+        Effect.ignoreCause({ log: true }),
+        Effect.ensuring(
+          Effect.sync(() => {
+            shared.watching = false;
+          }).pipe(Effect.andThen(Deferred.done(ready, Exit.void))),
+        ),
+        Effect.forkIn(scope),
+      );
+    // Changes made right after the first listing must not slip past a watcher not yet installed.
+    yield* Deferred.await(ready);
+    shared.latest = { seq: 1, listing: yield* listSource(root) };
+    return shared;
+  });
+
+  const acquireSharedSource = (root: Root) =>
+    sharedSourcesLock.withPermits(1)(
+      Effect.gen(function* () {
+        let shared = sharedSources.get(root.sourceId);
+        if (shared === undefined) {
+          shared = yield* startSharedSource(root);
+          sharedSources.set(root.sourceId, shared);
+        } else if (!shared.watching) {
+          shared.latest = { seq: shared.latest.seq + 1, listing: yield* listSource(root) };
+        }
+        shared.subscribers += 1;
+        return shared;
+      }),
+    );
+
+  const releaseSharedSource = (sourceId: string, shared: SharedSource) =>
+    sharedSourcesLock.withPermits(1)(
+      Effect.gen(function* () {
+        shared.subscribers -= 1;
+        if (shared.subscribers > 0) return;
+        if (sharedSources.get(sourceId) === shared) sharedSources.delete(sourceId);
+        yield* Scope.close(shared.scope, Exit.void);
+      }),
+    );
+  yield* Effect.addFinalizer(() =>
+    Effect.forEach([...sharedSources.values()], (shared) => Scope.close(shared.scope, Exit.void), {
+      discard: true,
+    }),
+  );
 
   const streamSource: DocsService["Service"]["streamSource"] = (input) =>
     Stream.unwrap(
       Effect.gen(function* () {
         const root = yield* findRoot(input.sourceId);
-        const first = yield* listSource(root);
-        let last = first;
-        const changes = fs.watch(root.dir, { recursive: true }).pipe(
-          Stream.filter((event) => touchesDocs(root, event.path)),
-          Stream.debounce(Duration.millis(150)),
-          Stream.mapEffect(() => listSource(root)),
-          Stream.filter((listing) => {
-            if (Equal.equals(listing.docs, last.docs)) return false;
-            last = listing;
-            return true;
-          }),
-          // A folder that can't be watched still lists once.
-          Stream.catchCause(() => Stream.empty),
+        const shared = yield* Effect.acquireRelease(acquireSharedSource(root), (acquired) =>
+          releaseSharedSource(root.sourceId, acquired),
         );
-        return Stream.concat(Stream.make(first), changes);
+        // Subscribe before reading the latest listing so no change between the two is lost.
+        const subscription = yield* PubSub.subscribe(shared.changes);
+        const first = shared.latest;
+        return Stream.concat(
+          Stream.make(first.listing),
+          Stream.fromSubscription(subscription).pipe(
+            Stream.filter((item) => item.seq > first.seq),
+            Stream.map((item) => item.listing),
+          ),
+        );
       }),
     );
 

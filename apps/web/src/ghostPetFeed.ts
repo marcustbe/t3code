@@ -20,13 +20,21 @@ import { environmentSummaries } from "./state/presentation";
 import { environmentShell } from "./state/shell";
 import { environmentThreadShells } from "./state/threads";
 
-const SEND_DELAY_MS = 150;
+const SEND_DELAY_MS = 500;
+
+type DatedChat = GhostPetChat & { readonly updatedAt: number };
+
+/**
+ * Per raw thread object (replaced whenever the thread changes), the chat it last produced and the
+ * subagent request it was produced with, so a streaming update re-derives only the changed thread.
+ */
+type ChatMemo = WeakMap<object, { readonly request: unknown; readonly chat: DatedChat | null }>;
 
 /** The chats the Ghost pet shows, using the sidebar's own status rules. */
-function collectChats(registry: AtomRegistry.AtomRegistry): GhostPetChat[] {
+function collectChats(registry: AtomRegistry.AtomRegistry, memo: ChatMemo): GhostPetChat[] {
   const hidden = registry.get(environmentThreadShells.hiddenThreadKeysAtom);
   const delegatedUnderParent = registry.get(environmentThreadShells.delegatedUnderParentAtom);
-  const chats: Array<GhostPetChat & { readonly updatedAt: number }> = [];
+  const chats: DatedChat[] = [];
   for (const environmentId of registry.get(environmentSummaries.environmentIdsAtom)) {
     const shell = registry.get(environmentShell.stateValueAtom(environmentId));
     if (shell.status !== "live" || Option.isNone(shell.snapshot)) continue;
@@ -41,7 +49,13 @@ function collectChats(registry: AtomRegistry.AtomRegistry): GhostPetChat[] {
       ) {
         continue;
       }
-      const thread = presentThreadShell(environmentId, raw, requests.get(raw.id) ?? null);
+      const request = requests.get(raw.id) ?? null;
+      const cached = memo.get(raw);
+      if (cached && cached.request === request) {
+        if (cached.chat) chats.push(cached.chat);
+        continue;
+      }
+      const thread = presentThreadShell(environmentId, raw, request);
       const status = resolveThreadListRowStatus(thread);
       const state: GhostPetChat["state"] | null =
         status === "approval" || status === "input" || status === "request"
@@ -53,14 +67,18 @@ function collectChats(registry: AtomRegistry.AtomRegistry): GhostPetChat[] {
               : hasUnseenCompletion(thread)
                 ? "done"
                 : null;
-      if (state === null) continue;
-      chats.push({
-        environmentId,
-        threadId: thread.id,
-        title: thread.title,
-        state,
-        updatedAt: DateTime.toEpochMillis(raw.updatedAt),
-      });
+      const chat: DatedChat | null =
+        state === null
+          ? null
+          : {
+              environmentId,
+              threadId: thread.id,
+              title: thread.title,
+              state,
+              updatedAt: DateTime.toEpochMillis(raw.updatedAt),
+            };
+      memo.set(raw, { request, chat });
+      if (chat) chats.push(chat);
     }
   }
   return chats
@@ -76,9 +94,10 @@ export function startGhostPetFeed(registry: AtomRegistry.AtomRegistry, router: A
 
   let timer: ReturnType<typeof setTimeout> | undefined;
   let sent: string | null = null;
+  let memo: ChatMemo = new WeakMap();
   const send = () => {
     timer = undefined;
-    const chats = getClientSettings().ghostPetEnabled ? collectChats(registry) : null;
+    const chats = getClientSettings().ghostPetEnabled ? collectChats(registry, memo) : null;
     const serialized = JSON.stringify(chats);
     if (serialized === sent) return;
     sent = serialized;
@@ -90,7 +109,10 @@ export function startGhostPetFeed(registry: AtomRegistry.AtomRegistry, router: A
     timer ??= setTimeout(send, SEND_DELAY_MS);
   };
 
+  // Thread and environment subscriptions exist only while the pet is on, so with it off a
+  // streaming chat costs nothing here.
   const environmentSubscriptions = new Map<EnvironmentId, () => void>();
+  let shellStops: Array<() => void> | null = null;
   const syncEnvironments = () => {
     const ids = new Set(registry.get(environmentSummaries.environmentIdsAtom));
     for (const [id, unsubscribe] of environmentSubscriptions) {
@@ -109,11 +131,29 @@ export function startGhostPetFeed(registry: AtomRegistry.AtomRegistry, router: A
     schedule();
   };
 
+  const watchShells = (enabled: boolean) => {
+    if (enabled && !shellStops) {
+      shellStops = [
+        registry.subscribe(environmentSummaries.environmentIdsAtom, syncEnvironments),
+        registry.subscribe(environmentThreadShells.hiddenThreadKeysAtom, schedule),
+        registry.subscribe(environmentThreadShells.delegatedUnderParentAtom, schedule),
+      ];
+      syncEnvironments();
+    } else if (!enabled && shellStops) {
+      for (const stop of shellStops) stop();
+      shellStops = null;
+      for (const unsubscribe of environmentSubscriptions.values()) unsubscribe();
+      environmentSubscriptions.clear();
+      memo = new WeakMap();
+    }
+  };
+  const onSettings = () => {
+    watchShells(getClientSettings().ghostPetEnabled);
+    schedule();
+  };
+
   const stops = [
-    registry.subscribe(environmentSummaries.environmentIdsAtom, syncEnvironments),
-    registry.subscribe(environmentThreadShells.hiddenThreadKeysAtom, schedule),
-    registry.subscribe(environmentThreadShells.delegatedUnderParentAtom, schedule),
-    subscribeClientSettings(schedule),
+    subscribeClientSettings(onSettings),
     bridge.onGhostPetCommand((command) => {
       if (command.type === "hide") {
         void updateClientSettings({ ghostPetEnabled: false });
@@ -128,12 +168,11 @@ export function startGhostPetFeed(registry: AtomRegistry.AtomRegistry, router: A
       });
     }),
   ];
-  syncEnvironments();
+  onSettings();
 
   return () => {
     clearTimeout(timer);
     for (const stop of stops) stop();
-    for (const unsubscribe of environmentSubscriptions.values()) unsubscribe();
-    environmentSubscriptions.clear();
+    watchShells(false);
   };
 }

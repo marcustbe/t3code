@@ -447,6 +447,12 @@ export const BrowserCustomSearchUrl = Schema.String.check(
   Schema.isMaxLength(BROWSER_CUSTOM_SEARCH_URL_MAX_LENGTH),
 );
 
+// The composer's empty-prompt text; "" shows the default ("Make it do anything").
+export const COMPOSER_PLACEHOLDER_MAX_LENGTH = 120;
+export const ComposerPlaceholderText = Schema.String.check(
+  Schema.isMaxLength(COMPOSER_PLACEHOLDER_MAX_LENGTH),
+);
+
 export const LoadBalancingWeights = Schema.Record(
   TrimmedNonEmptyString,
   Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 100 })),
@@ -454,13 +460,15 @@ export const LoadBalancingWeights = Schema.Record(
 
 export const DiffColorScheme = Schema.Literals(["red-green", "blue-orange"]);
 
-/** Chat width as a slider: 0 is Comfortable (45rem), 100 fills the main area; steps in between
- * cover the space left over linearly. */
-export const MAX_CHAT_WIDTH_PERCENT = 100;
-export const ChatWidthPercent = Schema.Int.check(
-  Schema.isBetween({ minimum: 0, maximum: MAX_CHAT_WIDTH_PERCENT }),
+/** Widest the conversation and composer grow, in CSS px. MAX_CHAT_WIDTH means Full: they fill the
+ * main area. The default, 720, is the old Comfortable width (45rem). */
+export const MIN_CHAT_WIDTH = 320;
+export const MAX_CHAT_WIDTH = 2400;
+export const DEFAULT_CHAT_WIDTH = 720;
+export const ChatWidth = Schema.Int.check(
+  Schema.isBetween({ minimum: MIN_CHAT_WIDTH, maximum: MAX_CHAT_WIDTH }),
 );
-export type ChatWidthPercent = typeof ChatWidthPercent.Type;
+export type ChatWidth = typeof ChatWidth.Type;
 
 /** How wide inline HTML previews grow: "chat" keeps them in the chat column. */
 export const HtmlPreviewWidth = Schema.Literals(["chat", "wide", "full"]);
@@ -536,7 +544,7 @@ export const ClientSettingsSchema = Schema.Struct({
   diffColorScheme: DiffColorScheme.pipe(
     Schema.withDecodingDefault(Effect.succeed("red-green" as const)),
   ),
-  chatWidthPercent: ChatWidthPercent.pipe(Schema.withDecodingDefault(Effect.succeed(0))),
+  chatWidth: ChatWidth.pipe(Schema.withDecodingDefault(Effect.succeed(DEFAULT_CHAT_WIDTH))),
   htmlPreviewWidth: HtmlPreviewWidth.pipe(
     Schema.withDecodingDefault(Effect.succeed("chat" as const)),
   ),
@@ -624,6 +632,8 @@ export const ClientSettingsSchema = Schema.Struct({
   sidebarShowTimestamps: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
   // Sidebar chat rows offer a Snooze button on hover (snoozing stays in the context menu).
   sidebarShowSnoozeButton: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
+  /** The sidebar's Waiting shelf, between Done and Working. Off: waiting chats list under Done. */
+  sidebarWaitingShelfEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
   // Sidebar chat rows show the user's first message as a muted line under the title.
   sidebarShowMessagePreview: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
   // The sidebar toggle always shows its collapsed-sidebar icon instead of morphing between the
@@ -718,6 +728,7 @@ export const ClientSettingsSchema = Schema.Struct({
   persistComposerContextStrip: Schema.Boolean.pipe(
     Schema.withDecodingDefault(Effect.succeed(false)),
   ),
+  composerPlaceholder: ComposerPlaceholderText.pipe(Schema.withDecodingDefault(Effect.succeed(""))),
 
   favorites: ModelFavorites.pipe(Schema.withDecodingDefault(Effect.succeed([]))),
   providerModelPreferences: ProviderModelPreferences.pipe(
@@ -730,7 +741,6 @@ export const ClientSettingsSchema = Schema.Struct({
 
   pullRequestLinksOpenInApp: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
 
-  planModeEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   // Replaced contextWindowMeterEnabled (default off) so the ring shows for everyone who had it off.
   contextWindowMeterVisible: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
   composerRichTextEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
@@ -2624,7 +2634,7 @@ export const ClientSettingsPatch = Schema.Struct({
   inAppNotificationsEnabled: Schema.optionalKey(Schema.Boolean),
   ghostPetEnabled: Schema.optionalKey(Schema.Boolean),
   diffColorScheme: Schema.optionalKey(DiffColorScheme),
-  chatWidthPercent: Schema.optionalKey(ChatWidthPercent),
+  chatWidth: Schema.optionalKey(ChatWidth),
   htmlPreviewWidth: Schema.optionalKey(HtmlPreviewWidth),
   effortDisplay: Schema.optionalKey(EffortDisplay),
   loadBalancingEnabled: Schema.optionalKey(Schema.Boolean),
@@ -2660,6 +2670,7 @@ export const ClientSettingsPatch = Schema.Struct({
   sidebarProjectIconOnly: Schema.optionalKey(Schema.Boolean),
   sidebarShowTimestamps: Schema.optionalKey(Schema.Boolean),
   sidebarShowSnoozeButton: Schema.optionalKey(Schema.Boolean),
+  sidebarWaitingShelfEnabled: Schema.optionalKey(Schema.Boolean),
   sidebarShowMessagePreview: Schema.optionalKey(Schema.Boolean),
   sidebarToggleStaticIcon: Schema.optionalKey(Schema.Boolean),
   sidebarSurfaceOpacity: Schema.optionalKey(WindowSurfaceOpacity),
@@ -2709,13 +2720,13 @@ export const ClientSettingsPatch = Schema.Struct({
   fontFamilyTerminal: Schema.optionalKey(FontFamilyPreference),
   fontSmoothing: Schema.optionalKey(Schema.Boolean),
   persistComposerContextStrip: Schema.optionalKey(Schema.Boolean),
+  composerPlaceholder: Schema.optionalKey(ComposerPlaceholderText),
   favorites: Schema.optionalKey(ModelFavorites),
   providerModelPreferences: Schema.optionalKey(ProviderModelPreferences),
   pullRequestMergeMethodOverrides: Schema.optionalKey(
     Schema.Record(TrimmedNonEmptyString, PullRequestMergeMethod),
   ),
   pullRequestLinksOpenInApp: Schema.optionalKey(Schema.Boolean),
-  planModeEnabled: Schema.optionalKey(Schema.Boolean),
   contextWindowMeterVisible: Schema.optionalKey(Schema.Boolean),
   composerRichTextEnabled: Schema.optionalKey(Schema.Boolean),
   sendShortcut: Schema.optionalKey(Schema.Literals(["enter", "mod-enter-multiline", "mod-enter"])),

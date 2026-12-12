@@ -109,11 +109,58 @@ describe("SidebarUpdatePill update everything", () => {
     await using screen = await render(<SidebarUpdatePill />);
     await userEvent.click(screen.getByRole("button", { name: "Update everything" }));
 
-    await expect.element(page.getByRole("button", { name: "Cancel" })).toBeVisible();
+    await expect.element(page.getByTestId("update-everything-popover")).toBeVisible();
     expect(checkForUpdate).toHaveBeenCalledOnce();
   });
 
-  it("avoids an empty 0-machine table and disables Update when only skipped machines remain", async () => {
+  it("pops a compact menu up from the button instead of a modal, and a second press closes it", async () => {
+    setup(null, {
+      hasUpdates: true,
+      rows: [
+        {
+          environmentId: null,
+          label: "This Mac",
+          app: "this-app",
+          skipped: null,
+          providers: ["Claude"],
+        },
+      ],
+    });
+    // Room above and to the left, like the sidebar footer's right end at the window's bottom.
+    await using screen = await render(
+      <div style={{ paddingTop: 400, paddingLeft: 400, width: 440 }}>
+        <SidebarUpdatePill />
+      </div>,
+    );
+    const button = screen.getByRole("button", { name: "Update everything" });
+    await userEvent.click(button);
+
+    const menu = page.getByTestId("update-everything-popover");
+    await expect.element(menu).toBeVisible();
+    await expect.element(page.getByRole("alertdialog")).not.toBeInTheDocument();
+    await expect.element(menu.getByText("Update 1 machine", { exact: true })).toBeVisible();
+    await expect.element(page.getByRole("dialog", { name: "Update 1 machine" })).toBeVisible();
+    await expect.element(menu.getByText("This app, restarts last · Claude")).toBeVisible();
+    // A menu, not a shrunken dialog: no Cancel; pointer open focuses the popup (no focus ring on Update).
+    await expect.element(menu.getByRole("button", { name: "Cancel" })).not.toBeInTheDocument();
+    await expect.element(menu).toHaveFocus();
+    // It opens above the button, right-aligned to it.
+    const buttonRect = button.element().getBoundingClientRect();
+    await expect
+      .poll(() => {
+        const menuRect = menu.element().getBoundingClientRect();
+        // Right-aligned to the button, within the viewport's collision padding.
+        return (
+          menuRect.bottom <= buttonRect.top && Math.abs(menuRect.right - buttonRect.right) <= 6
+        );
+      })
+      .toBe(true);
+
+    await userEvent.click(button);
+    await expect.element(menu).not.toBeInTheDocument();
+  });
+
+  it("avoids an empty 0-machine table and offers no Update when only skipped machines remain", async () => {
     setup(null, {
       hasUpdates: true,
       rows: [
@@ -133,6 +180,8 @@ describe("SidebarUpdatePill update everything", () => {
     await expect.element(page.getByText("1 skipped")).toBeVisible();
     await expect.element(page.getByText("Update 0 machines?")).not.toBeInTheDocument();
     await expect.element(page.getByRole("table")).not.toBeInTheDocument();
-    await expect.element(page.getByRole("button", { name: "Update", exact: true })).toBeDisabled();
+    await expect
+      .element(page.getByRole("button", { name: "Update", exact: true }))
+      .not.toBeInTheDocument();
   });
 });

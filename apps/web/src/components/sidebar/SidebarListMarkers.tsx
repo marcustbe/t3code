@@ -1,7 +1,7 @@
 import { CollapsibleSectionHeader } from "../ui/collapsible-section-header";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { type ReactNode, useLayoutEffect } from "react";
+import { type CSSProperties, type ReactNode, useLayoutEffect } from "react";
 import { cn } from "~/lib/utils";
 import {
   animateSidebarLayoutChanges,
@@ -75,6 +75,32 @@ export function SidebarSectionPlaceholder(props: {
   );
 }
 
+/** A thin line under a shelf heading where a dragged chat will drop. */
+export function SidebarDropLine(props: {
+  marker: "waiting-placeholder";
+  visible: boolean;
+  /** The slot the drag opens for the row; the line sits at its foot. */
+  slotHeight: number;
+}) {
+  return (
+    <SortableSidebarMarker
+      marker={props.marker}
+      data-testid={`sidebar-${props.marker}`}
+      className="relative mx-0.5 -mb-px h-0"
+      // At the list's bottom edge the line would sit just out of view.
+      revealOverflow={props.visible}
+    >
+      {props.visible ? (
+        <div
+          aria-hidden
+          className="absolute inset-x-2 top-(--sidebar-drop-line-top) h-px rounded-full bg-sidebar-foreground/40"
+          style={{ "--sidebar-drop-line-top": `${props.slotHeight - 4}px` } as CSSProperties}
+        />
+      ) : null}
+    </SortableSidebarMarker>
+  );
+}
+
 export function SidebarDragBoundary(props: {
   marker: "pinned-header" | "pinned-divider";
   label: string;
@@ -111,7 +137,7 @@ export function SidebarDragBoundary(props: {
 }
 
 export function SidebarSectionHeader(props: {
-  marker: "working-header" | "snoozed-header" | "settled-header";
+  marker: "waiting-header" | "working-header" | "snoozed-header" | "settled-header";
   label: string;
   /** A muted trailing count; null hides it. */
   count: number | null;
@@ -121,11 +147,13 @@ export function SidebarSectionHeader(props: {
   toggle: { expanded: boolean; onToggle: () => void };
 }) {
   const shelf =
-    props.marker === "working-header"
-      ? "working"
-      : props.marker === "snoozed-header"
-        ? "snoozed"
-        : "settled";
+    props.marker === "waiting-header"
+      ? "waiting"
+      : props.marker === "working-header"
+        ? "working"
+        : props.marker === "snoozed-header"
+          ? "snoozed"
+          : "settled";
   return (
     <SortableSidebarMarker
       marker={props.marker}

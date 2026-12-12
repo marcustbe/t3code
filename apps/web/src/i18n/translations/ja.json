@@ -5685,7 +5685,7 @@
   "cae675e4fe1f0bae": [["duration"], "後にリセット"],
   "57b9b005b24f55c5": "プレーンテキスト",
   "d09775b3946ffc98": "アセンブリ",
-  "c36c23be384f23a0": "何でも聞いてください",
+  "9b9f7c50f90d21ca": "Make it do anything",
   "33d049d4935616a6": "コンテキストメニュー",
   "e692e031f82cd6d3": "エディター",
   "9cabf6351248fa9d": "エディターで開く",
@@ -7545,6 +7545,8 @@
   "99b72aeecee88e20": "スレッドのスヌーズを解除できませんでした",
   "aaaf9d1c347e7d96": "スレッドをピン留めできませんでした",
   "00659cc1f70ba570": "スレッドのピン留めを解除できませんでした",
+  "b1aeecfd907c5d52": "スレッドを待機中から移動できませんでした",
+  "5f07b4dd4e6a542e": "スレッドを待機中に移動できませんでした",
   "b06495be9eda6e6c": "アクティブなスレッドを並べ替えられませんでした",
   "dff11c9fb579760b": "ピン留めしたスレッドを並べ替えられませんでした",
   "28aac5ae57d05f80": "スレッドをスヌーズできませんでした",
@@ -7600,6 +7602,7 @@
   "cbe7b2d6bc34a814": [["project"], " にはまだスレッドがありません"],
   "1c8202dc72ed807c": "ピン留め済み",
   "3b9253caa570fffe": "アクティブ",
+  "67beaee3e0d2bddd": "待機中",
   "abfca5724188e907": "作業中",
   "738ac7479292dfc6": "スヌーズ中",
   "663f4b255cfd45d7": "対応済み",
@@ -7619,6 +7622,7 @@
   "a83a8162c25e0176": "Show timestamps",
   "8c58f70add4cc688": "最初のメッセージ",
   "f1ce58a77054f60f": "Snooze button",
+  "66387ac0a4c531df": "待機中セクション",
   "6392f9e0f61ae70c": "プロジェクトはまだありません",
   "19df05d390e2c3ae": "すべてのプロジェクトを表示",
   "84fa7d3765db7e84": "スレッドはまだありません",
@@ -9037,7 +9041,6 @@
   "e2255e49d1938b75": "このサーバーはファイルの添付をサポートしていません。",
   "986d460ef539bde2": "入力欄を展開",
   "8c0b1d41a7ce30df": "設定でプロバイダーを有効にしてください",
-  "409d88c5c6a1eabc": "何でも聞いてください...",
   "5f51a8d065816bd0": "プルリクエストを検索しています...",
   "c1f54d3646d691c0": "ワークスペースのスキルを検索しています...",
   "162c2231ff3c1679": "ワークスペースのファイルを検索しています...",
@@ -10672,9 +10675,6 @@
   "58d130323d1dea57": "推論",
   "0492d000917ad57f": "プロンプトのテキストに \"ultrathink\" が含まれています。このオプションを変更するには削除してください。",
   "31fa5572ec3f87d7": ["Effort: ", ["level"]],
-  "7a011c17a2c1423b": "高速モード",
-  "da3b51a8dac8fb58": "Fast mode on",
-  "9feb860deda108fb": "Fast mode off",
   "866b2e7be2433828": "デフォルト",
   "da531a1ea0b7b967": "オン",
   "36411ef98a3f56a6": "オフ",
@@ -15190,10 +15190,9 @@
   "f1b3d0634ec035cb": "ラベル (省略可)",
   "b35256ca61016104": "ソースを追加",
   "52814dd6f7d0a15c": "ハブを追加",
-  "fa19d6dfe885a810": "標準",
-  "82489df317cb56f7": "広い",
   "238e97d628be7d44": "全幅",
   "3030dbd27556b44d": "チャットに合わせる",
+  "82489df317cb56f7": "広い",
   "6e884c1f8bd20472": "文字",
   "355a2fee28a2a337": "バー",
   "a70dfa348aa280a0": "Gradient",
@@ -15269,7 +15268,7 @@
   "3894c9a552390960": "Static sidebar button icon",
   "009cca2f3dd7fb4d": "チャット",
   "32c32aa9d218981f": "チャットの幅",
-  "9998c0fab309ddc0": "How wide messages and the composer can grow. Far left is the comfortable default, far right fills the window.",
+  "aec555ca87535649": "The widest messages and the composer grow, in pixels. Far right fills the window.",
   "f9bb8bfb22dc52ec": "Top bar blur",
   "a0066043926fb412": "How much the chat's top bar blurs what scrolls under it.",
   "aaada5bda06f9dc4": "Top bar opacity",
@@ -15297,6 +15296,9 @@
   "505798f02721ab9f": "スレッドの開始後も、入力欄の下にブランチとワークツリーのコントロールを表示します。",
   "ce581268956c79c1": "入力欄のコンテキストをデフォルトにリセット",
   "b5b841f1f227da08": "アクティブなスレッドで入力欄のコンテキストを表示し続ける",
+  "6f502a3b97c0f2af": "The text in an empty composer. Leave blank for the default.",
+  "900ab6b195644cae": "Reset composer placeholder to default",
+  "50a4680242319d94": "Composer placeholder",
   "b39959839820cb3f": "メッセージと Markdown のプレビューで、$x^2$ や \\[x^2\\] などの LaTeX 数式を組版します。入力欄では TeX のソースを編集できるままです。",
   "fbf55f7b88a7ed01": "数式のレンダリングをデフォルトにリセット",
   "742e09370bcf1022": "数式をレンダリング",
@@ -17628,6 +17630,7 @@
     " を使用していますが、このビルドでは利用できません。設定は保持されます。"
   ],
   "b534d4cd528ede39": "モデルの設定とカスタムモデルは選択した環境に保存され、接続されているデバイス間で共有されます。",
+  "7a011c17a2c1423b": "高速モード",
   "5d6fbee1bb17357c": "推論なし",
   "b04661ee57be5a4b": "モデルのスラッグを入力してください。",
   "e636ebfc847ff8c6": "そのモデルはすでに組み込まれています。",
@@ -20534,7 +20537,7 @@
   "eae8afb917952690": "composer prompt inline above buttons plus send wrap multiline centered",
   "5597e0d2ae71f2f9": "sleep awake caffeinate power idle energy",
   "621bd3cfb98d4ac9": "赤 緑 青 オレンジ 追加 削除 変更 件数 パレット 色覚 colorblind",
-  "a85e5014889a9732": "幅 全幅 列 レイアウト メッセージ 入力欄 モニター wide width",
+  "ff22afa75b02082c": "wide narrow full width pixels column layout messages composer monitor",
   "43641551d79f7e37": "幅 全幅 インライン ページ レンダリング グラフ ダッシュボード アーティファクト 中央 wide width",
   "817c75fd131771b6": "カスタマイズ 表示 非表示 パネル カード 環境 エディター スクリプト ブランチ プルリクエスト Git 変更 サーバー オートメーション 系譜 使用量 上限 5 時間 週間 クォータ トークン コンテキストウィンドウ panel card",
   "5b0e2687bc15a535": "サイドバーのスレッド行",
@@ -20558,6 +20561,7 @@
   "11d55d2e33a6a8b3": "長い行 コードブロック 差分 ファイルプレビュー 折り返し wrap",
   "d5217bdb62658dec": "conversation messages composer bottom overlap fade mask under input box",
   "94b8a06f9f79eae0": "lines beside the conversation jump to message overview navigator",
+  "63b64af0e13c6c2b": "prompt input empty hint text ask anything make it do anything",
   "c545435b9a68df44": "まとめる 同じ リポジトリ 環境 サイドバー combine repositories",
   "39194bef4bf64ce3": "非表示 表示 サイドバー タブ プルリクエスト 課題 使用量",
   "097214df6550b5b2": "並べ替え プロジェクト サイドバー 手動 作成日 最近 sort",
@@ -20840,16 +20844,6 @@
   "28d1c19015cb6fbf": "New",
   "d05f56d2129e990b": "Search",
   "f5efa9ab238459ef": "Done",
-  "0470729a34dd357e": [
-    "このマシンのメモリが不足している中で ",
-    ["usage"],
-    " を使用しています。停止すると他のエージェントが楽になります。"
-  ],
-  "1b5ae1eb8c0df5a5": [
-    "このマシンが過負荷の中で ",
-    ["usage"],
-    " を使用しています。停止すると他のエージェントが楽になります。"
-  ],
   "1e873c0ae926ec7a": [
     [
       "count",
@@ -20967,35 +20961,10 @@
     " の変更内容"
   ],
   "bd552766bcbbe3b3": "デスクトップアプリ",
+  "7fd3e75e310d18bf": "restarts last",
+  "14eb31f3eb6dda11": "更新",
   "d34613bf880c6c24": "更新する項目はありません",
-  "9f1635a2f4fa4dad": [
-    [
-      "count",
-      "plural",
-      {
-        "other": [["count"], " 台のマシンを更新しますか？"]
-      }
-    ]
-  ],
-  "f1eaa39a17043034": [
-    [
-      "count",
-      "plural",
-      {
-        "other": [["count"], " 件のプロバイダーの更新"]
-      }
-    ]
-  ],
   "531d6135bd5925a8": "さらに確認しています…",
-  "5f1892b54fb11d35": [
-    [
-      "count",
-      "plural",
-      {
-        "other": [["count"], " 件をスキップ"]
-      }
-    ]
-  ],
   "3e1a1303f43f8f8d": [
     [
       "count",
@@ -21023,7 +20992,24 @@
       }
     ]
   ],
-  "14eb31f3eb6dda11": "更新",
+  "5f1892b54fb11d35": [
+    [
+      "count",
+      "plural",
+      {
+        "other": [["count"], " 件をスキップ"]
+      }
+    ]
+  ],
+  "9f1635a2f4fa4dad": [
+    [
+      "count",
+      "plural",
+      {
+        "other": [["count"], " 台のマシンを更新しますか？"]
+      }
+    ]
+  ],
   "c8bac68c57d8335f": [
     "サーバーを",
     " ",

@@ -1,10 +1,11 @@
 import { useAtomValue } from "@effect/atom-react";
 import { EnvironmentId } from "@t3tools/contracts";
 import { Atom } from "effect/reactivity";
-import { ChevronRightIcon } from "lucide-react";
+import { ChevronRightIcon, LaptopIcon, ServerIcon } from "lucide-react";
 import { msg, T, useGT, useMessages, plural, part, Var } from "gt-react";
-import { Fragment, type RefObject, useRef } from "react";
+import { type ComponentProps, Fragment, type RefObject, useId, useRef } from "react";
 
+import { cn } from "~/lib/utils";
 import { environmentThreadShells } from "~/state/threads";
 import {
   AlertDialog,
@@ -18,6 +19,7 @@ import {
 import { Button } from "../ui/button";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "../ui/collapsible";
 import { MiddleTruncate } from "../ui/middle-truncate";
+import { Popover, PopoverPopup } from "../ui/popover";
 import { ScrollArea } from "../ui/scroll-area";
 import type { RestartingMachine, UpdateEverythingRow } from "./updateEverything.logic";
 
@@ -89,29 +91,206 @@ export function UpdateEverythingDialog({
   );
 }
 
-const APP_LABELS = {
-  "this-app": msg("This app"),
-  server: msg("Server"),
-  "desktop-app": msg("Desktop app"),
-} as const;
+type UpdateEverythingPopoverProps = Omit<UpdateEverythingDialogProps, "onOpenChange"> & {
+  readonly onOpenChange: NonNullable<ComponentProps<typeof Popover>["onOpenChange"]>;
+  /** The button it pops up from; the popover has no trigger of its own. */
+  readonly anchor: RefObject<HTMLElement | null>;
+  readonly finalFocus?: ComponentProps<typeof PopoverPopup>["finalFocus"];
+};
 
-function UpdateEverythingDialogContent({
+/**
+ * The sidebar footer's confirm: a small menu that pops up from the update button, with no
+ * backdrop and no Cancel (clicking outside, Esc or the button again closes it). Settings'
+ * update-track switch keeps the full dialog above.
+ */
+export function UpdateEverythingPopover({
+  open,
+  onOpenChange,
+  anchor,
+  finalFocus,
+  ...content
+}: UpdateEverythingPopoverProps) {
+  const popupRef = useRef<HTMLDivElement>(null);
+  const confirmRef = useRef<HTMLButtonElement>(null);
+  const titleId = useId();
+  return (
+    <Popover open={open} onOpenChange={onOpenChange}>
+      <PopoverPopup
+        ref={popupRef}
+        anchor={anchor}
+        side="top"
+        align="end"
+        sideOffset={6}
+        padding="none"
+        variant="menu"
+        className="w-68 max-w-[calc(100vw-2rem)]"
+        aria-labelledby={titleId}
+        // Keyboard opens focus Update so Return confirms; pointer opens focus the popup so no focus ring wraps the primary button.
+        initialFocus={(openType) =>
+          openType === "keyboard" && confirmRef.current !== null && !confirmRef.current.disabled
+            ? confirmRef.current
+            : popupRef.current
+        }
+        {...(finalFocus === undefined ? {} : { finalFocus })}
+        data-testid="update-everything-popover"
+      >
+        <UpdateEverythingMenuContent {...content} confirmRef={confirmRef} titleId={titleId} />
+      </PopoverPopup>
+    </Popover>
+  );
+}
+
+function MenuSeparatorLine() {
+  return <div aria-hidden className="mx-2 my-1 h-(--separator-width) shrink-0 bg-separator" />;
+}
+
+function UpdateEverythingMenuContent({
   version,
   serversOnly = false,
-  providerCount,
   rows,
   restarts,
   onConfirm,
-  cancelRef,
+  confirmRef,
+  titleId,
   title,
   confirmLabel,
   notes = [],
   disabledReason = null,
   busy = false,
   checking = false,
-}: UpdateEverythingDialogContentProps) {
+}: Omit<UpdateEverythingDialogProps, "open" | "onOpenChange"> & {
+  readonly confirmRef: RefObject<HTMLButtonElement | null>;
+  readonly titleId: string;
+}) {
   const gt = useGT();
   const m = useMessages();
+  const { stopped, continuing, restarting, updating, skipped, hasNothingToUpdate } =
+    useUpdateEverythingSummary({ rows, restarts, title });
+  const nothingTitle = useNothingToUpdateTitle(checking, skipped.length);
+  const runningNote = useRunningThreadsNote(stopped, continuing);
+  // "Up to date" and "Nothing to update" are just a status line; no greyed-out Update under it.
+  const showConfirm = !hasNothingToUpdate || checking;
+  const footerNote =
+    disabledReason !== null ? (
+      <p className="text-foreground text-xs leading-4">{disabledReason}</p>
+    ) : runningNote !== null ? (
+      <p className="text-muted-foreground text-xs leading-4">{runningNote}</p>
+    ) : null;
+
+  return (
+    <div className="flex flex-col p-1.5">
+      <div className="flex min-w-0 flex-col px-2 pt-1 pb-1.5">
+        {/* Medium like every Ghost label; `PopoverTitle` is semibold, so the popup names itself from this. */}
+        <h2 id={titleId} className="font-medium text-sm leading-5">
+          {title ??
+            (updating.length === 0
+              ? nothingTitle
+              : gt`${plural(
+                  { count: updating.length },
+                  {
+                    one: part`Update ${{ count: updating.length }} machine`,
+                    other: part`Update ${{ count: updating.length }} machines`,
+                  },
+                )}`)}
+        </h2>
+        {!hasNothingToUpdate && (version !== null || checking) ? (
+          <p className="mt-0.5 text-muted-foreground text-xs leading-4">
+            <UpdateEverythingSubtitle
+              version={version}
+              serversOnly={serversOnly}
+              checking={checking}
+            />
+          </p>
+        ) : null}
+        {notes.map((note) => (
+          <p key={note} className="mt-1.5 text-muted-foreground text-xs leading-4">
+            {note}
+          </p>
+        ))}
+      </div>
+      {updating.length > 0 || skipped.length > 0 ? <MenuSeparatorLine /> : null}
+      {updating.length > 0 ? (
+        <ul className="flex flex-col">
+          {updating.map((row) => {
+            const MachineIcon = row.app === "server" ? ServerIcon : LaptopIcon;
+            return (
+              <li
+                key={row.environmentId ?? "this-app"}
+                className="flex min-w-0 items-start gap-2 rounded-md px-2 py-1"
+              >
+                <MachineIcon
+                  aria-hidden
+                  className="mt-0.5 size-4 shrink-0 text-muted-foreground opacity-80"
+                />
+                <div className="flex min-w-0 flex-1 flex-col">
+                  <span className="min-w-0 text-sm leading-5">
+                    <span className="sr-only">{row.label}</span>
+                    <MiddleTruncate value={row.label} aria-hidden />
+                  </span>
+                  {/* What moves on that machine: the Ghost app or server, then its providers. */}
+                  <span className="text-muted-foreground text-xs leading-4">
+                    {[
+                      row.app === null
+                        ? null
+                        : row.app === "this-app"
+                          ? `${m(APP_LABELS[row.app])}, ${gt`restarts last`}`
+                          : m(APP_LABELS[row.app]),
+                      row.providers.length > 0 ? row.providers.join(", ") : null,
+                    ]
+                      .filter((segment) => segment !== null)
+                      .join(" · ")}
+                  </span>
+                </div>
+                {row.environmentId !== null && restarting.has(row.environmentId) ? (
+                  <span className="shrink-0 text-xs leading-5">
+                    <RunningThreads environmentId={row.environmentId} />
+                  </span>
+                ) : null}
+              </li>
+            );
+          })}
+        </ul>
+      ) : null}
+      {skipped.length > 0 ? (
+        <div className="px-2 py-1">
+          <SkippedMachines skipped={skipped} inset />
+        </div>
+      ) : null}
+      {showConfirm ? (
+        <>
+          <div className="flex flex-col gap-1.5 p-0.5 pt-1">
+            {footerNote === null ? null : <div className="px-1.5">{footerNote}</div>}
+            <Button
+              ref={confirmRef}
+              size="compact"
+              className="w-full"
+              disabled={disabledReason !== null || busy || hasNothingToUpdate}
+              onClick={onConfirm}
+            >
+              {confirmLabel ?? gt({ context: "verb, confirms the update" })`Update`}
+            </Button>
+          </div>
+        </>
+      ) : footerNote === null ? null : (
+        <div className="px-2 pt-1 pb-0.5">{footerNote}</div>
+      )}
+    </div>
+  );
+}
+
+const APP_LABELS = {
+  "this-app": msg("This app"),
+  server: msg("Server"),
+  "desktop-app": msg("Desktop app"),
+} as const;
+
+function useUpdateEverythingSummary({
+  rows,
+  restarts,
+  title,
+}: Pick<UpdateEverythingDialogProps, "rows" | "restarts"> & {
+  readonly title: string | undefined;
+}) {
   const stopped = useAtomValue(
     runningThreadCountAtom(
       restarts
@@ -128,11 +307,157 @@ function UpdateEverythingDialogContent({
         .join("\n"),
     ),
   );
-  const running = stopped + continuing;
-  const restarting = new Set(restarts.map((machine) => machine.environmentId));
   const updating = rows.filter((row) => row.app !== null || row.providers.length > 0);
   const skipped = rows.filter((row) => row.skipped !== null);
-  const hasNothingToUpdate = title === undefined && updating.length === 0;
+  return {
+    stopped,
+    continuing,
+    running: stopped + continuing,
+    restarting: new Set(restarts.map((machine) => machine.environmentId)),
+    updating,
+    skipped,
+    hasNothingToUpdate: title === undefined && updating.length === 0,
+  };
+}
+
+function useNothingToUpdateTitle(checking: boolean, skippedCount: number): string {
+  const gt = useGT();
+  return checking
+    ? gt`Checking for updates…`
+    : skippedCount > 0
+      ? gt`Nothing to update`
+      : gt`Up to date`;
+}
+
+function UpdateEverythingSubtitle({
+  version,
+  serversOnly,
+  checking,
+}: {
+  readonly version: string | null;
+  readonly serversOnly: boolean;
+  readonly checking: boolean;
+}) {
+  const gt = useGT();
+  return (
+    <>
+      {version === null ? null : serversOnly ? (
+        // Servers move to this app's version, which is not always the newest release.
+        <T>
+          Servers to{" "}
+          <span className="font-mono text-xs">
+            <Var>{version}</Var>
+          </span>
+        </T>
+      ) : (
+        <>
+          Ghost <span className="font-mono text-xs">{version}</span>
+        </>
+      )}
+      {checking ? `${version !== null ? " · " : ""}${gt`Checking for more…`}` : null}
+    </>
+  );
+}
+
+function useRunningThreadsNote(stopped: number, continuing: number): string | null {
+  const gt = useGT();
+  const running = stopped + continuing;
+  if (running === 0) return null;
+  if (stopped === 0) {
+    return gt`${plural(
+      { count: running },
+      {
+        one: part`${{ count: running }} running thread will be interrupted and can resume after the restart.`,
+        other: part`${{ count: running }} running threads will be interrupted and can resume after the restart.`,
+      },
+    )}`;
+  }
+  const interrupted = gt`${plural(
+    { count: running },
+    {
+      one: part`${{ count: running }} running thread will be interrupted.`,
+      other: part`${{ count: running }} running threads will be interrupted.`,
+    },
+  )}`;
+  if (continuing === 0) return interrupted;
+  return `${interrupted} ${gt`${plural(
+    { count: continuing },
+    {
+      one: part`${{ count: continuing }} can resume after the restart.`,
+      other: part`${{ count: continuing }} can resume after the restart.`,
+    },
+  )}`}`;
+}
+
+function SkippedMachines({
+  skipped,
+  inset = false,
+}: {
+  readonly skipped: ReadonlyArray<UpdateEverythingRow>;
+  /** In the menu, the chevron takes the machine icon's column so the label lines up with names. */
+  readonly inset?: boolean;
+}) {
+  const gt = useGT();
+  return (
+    <Collapsible>
+      <CollapsibleTrigger
+        className={cn(
+          "flex items-center text-muted-foreground text-xs hover:text-foreground data-panel-open:[&_svg]:rotate-90",
+          inset ? "gap-2 leading-5" : "gap-1",
+        )}
+      >
+        <span className={cn("flex shrink-0 justify-center", inset && "w-4")}>
+          <ChevronRightIcon className="size-3.5 transition-transform" aria-hidden />
+        </span>
+        {gt`${plural(
+          { count: skipped.length },
+          {
+            one: part`${{ count: skipped.length }} skipped`,
+            other: part`${{ count: skipped.length }} skipped`,
+          },
+        )}`}
+      </CollapsibleTrigger>
+      <CollapsiblePanel>
+        <div
+          className={cn(
+            "grid grid-cols-[minmax(0,max-content)_1fr] gap-x-3 gap-y-0.5 pt-1.5 text-muted-foreground text-xs",
+            inset ? "ps-6" : "ps-4.5",
+          )}
+        >
+          {skipped.map((row) => (
+            <Fragment key={row.environmentId ?? "this-app"}>
+              <span className="max-w-32 min-w-0">
+                <MiddleTruncate value={row.label} />
+              </span>
+              <span className="wrap-anywhere">{row.skipped}</span>
+            </Fragment>
+          ))}
+        </div>
+      </CollapsiblePanel>
+    </Collapsible>
+  );
+}
+
+function UpdateEverythingDialogContent({
+  version,
+  serversOnly = false,
+  rows,
+  restarts,
+  onConfirm,
+  cancelRef,
+  title,
+  confirmLabel,
+  notes = [],
+  disabledReason = null,
+  busy = false,
+  checking = false,
+}: UpdateEverythingDialogContentProps) {
+  const gt = useGT();
+  const m = useMessages();
+  const { stopped, continuing, restarting, updating, skipped, hasNothingToUpdate } =
+    useUpdateEverythingSummary({ rows, restarts, title });
+  const nothingTitle = useNothingToUpdateTitle(checking, skipped.length);
+  const runningNote = useRunningThreadsNote(stopped, continuing);
   const hasBody = notes.length > 0 || updating.length > 0 || skipped.length > 0;
 
   return (
@@ -141,11 +466,7 @@ function UpdateEverythingDialogContent({
         <AlertDialogTitle>
           {title ??
             (updating.length === 0
-              ? checking
-                ? gt`Checking for updates…`
-                : skipped.length > 0
-                  ? gt`Nothing to update`
-                  : gt`Up to date`
+              ? nothingTitle
               : gt`${plural(
                   { count: updating.length },
                   {
@@ -154,34 +475,13 @@ function UpdateEverythingDialogContent({
                   },
                 )}`)}
         </AlertDialogTitle>
-        {!hasNothingToUpdate ? (
+        {!hasNothingToUpdate && (version !== null || checking) ? (
           <AlertDialogDescription>
-            {version === null ? null : serversOnly ? (
-              // Servers move to this app's version, which is not always the newest release.
-              <T>
-                Servers to{" "}
-                <span className="font-mono text-xs">
-                  <Var>{version}</Var>
-                </span>
-              </T>
-            ) : (
-              <>
-                Ghost <span className="font-mono text-xs">{version}</span>
-              </>
-            )}
-            {version !== null && providerCount > 0 ? " · " : null}
-            {providerCount > 0
-              ? gt`${plural(
-                  { count: providerCount },
-                  {
-                    one: part`${{ count: providerCount }} provider update`,
-                    other: part`${{ count: providerCount }} provider updates`,
-                  },
-                )}`
-              : null}
-            {checking
-              ? `${version !== null || providerCount > 0 ? " · " : ""}${gt`Checking for more…`}`
-              : null}
+            <UpdateEverythingSubtitle
+              version={version}
+              serversOnly={serversOnly}
+              checking={checking}
+            />
           </AlertDialogDescription>
         ) : null}
       </AlertDialogHeader>
@@ -252,32 +552,7 @@ function UpdateEverythingDialogContent({
                 ))}
               </div>
             ) : null}
-            {skipped.length > 0 ? (
-              <Collapsible>
-                <CollapsibleTrigger className="flex items-center gap-1 text-muted-foreground text-xs hover:text-foreground data-panel-open:[&_svg]:rotate-90">
-                  <ChevronRightIcon className="size-3.5 transition-transform" aria-hidden />
-                  {gt`${plural(
-                    { count: skipped.length },
-                    {
-                      one: part`${{ count: skipped.length }} skipped`,
-                      other: part`${{ count: skipped.length }} skipped`,
-                    },
-                  )}`}
-                </CollapsibleTrigger>
-                <CollapsiblePanel>
-                  <div className="grid grid-cols-[minmax(0,max-content)_1fr] gap-x-3 gap-y-0.5 pt-1.5 ps-4.5 text-muted-foreground text-xs">
-                    {skipped.map((row) => (
-                      <Fragment key={row.environmentId ?? "this-app"}>
-                        <span className="max-w-32 min-w-0">
-                          <MiddleTruncate value={row.label} />
-                        </span>
-                        <span className="wrap-anywhere">{row.skipped}</span>
-                      </Fragment>
-                    ))}
-                  </div>
-                </CollapsiblePanel>
-              </Collapsible>
-            ) : null}
+            {skipped.length > 0 ? <SkippedMachines skipped={skipped} /> : null}
           </div>
         </ScrollArea>
       ) : null}
@@ -286,37 +561,9 @@ function UpdateEverythingDialogContent({
           <p className="self-center text-sm max-sm:order-1 max-sm:text-center sm:flex-1">
             {disabledReason}
           </p>
-        ) : running > 0 ? (
+        ) : runningNote !== null ? (
           <p className="self-center text-muted-foreground text-sm max-sm:order-1 max-sm:text-center sm:flex-1">
-            {stopped === 0
-              ? gt`${plural(
-                  { count: running },
-                  {
-                    one: part`${{ count: running }} running thread will be interrupted and can resume after the restart.`,
-                    other: part`${{ count: running }} running threads will be interrupted and can resume after the restart.`,
-                  },
-                )}`
-              : continuing === 0
-                ? gt`${plural(
-                    { count: running },
-                    {
-                      one: part`${{ count: running }} running thread will be interrupted.`,
-                      other: part`${{ count: running }} running threads will be interrupted.`,
-                    },
-                  )}`
-                : `${gt`${plural(
-                    { count: running },
-                    {
-                      one: part`${{ count: running }} running thread will be interrupted.`,
-                      other: part`${{ count: running }} running threads will be interrupted.`,
-                    },
-                  )}`} ${gt`${plural(
-                    { count: continuing },
-                    {
-                      one: part`${{ count: continuing }} can resume after the restart.`,
-                      other: part`${{ count: continuing }} can resume after the restart.`,
-                    },
-                  )}`}`}
+            {runningNote}
           </p>
         ) : null}
         <AlertDialogClose ref={cancelRef} render={<Button variant="outline" disabled={busy} />}>

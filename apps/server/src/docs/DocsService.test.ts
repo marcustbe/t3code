@@ -255,3 +255,43 @@ it.live("streams a new snapshot when a doc changes on disk, and open requests", 
     }),
   ).pipe(Effect.provide(NodeServices.layer)),
 );
+
+it.live("shares one folder listing between subscribers and ignores code edits", () =>
+  withDocs(
+    Effect.gen(function* () {
+      const docs = yield* DocsService.DocsService;
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const vault = yield* fs.realPath(
+        yield* fs.makeTempDirectoryScoped({ prefix: "t3code-shared-" }),
+      );
+      yield* fs.writeFileString(path.join(vault, "One.md"), "one");
+      const source = yield* docs.addFolder({ path: vault });
+      const listings = (label: string) =>
+        Effect.gen(function* () {
+          const queue = yield* Queue.unbounded<ReadonlyArray<string>>();
+          yield* Stream.runForEach(docs.streamSource({ sourceId: source.id }), (listing) =>
+            Queue.offer(
+              queue,
+              listing.docs.map((doc) => doc.id),
+            ),
+          ).pipe(Effect.forkScoped);
+          return { label, queue };
+        });
+      const a = yield* listings("a");
+      const b = yield* listings("b");
+      const one = `@${source.id}/One.md`;
+      const two = `@${source.id}/Two.md`;
+      assert.deepEqual(yield* Queue.take(a.queue), [one]);
+      assert.deepEqual(yield* Queue.take(b.queue), [one]);
+
+      // A code edit lists nothing new; the doc written after it reaches both subscribers.
+      yield* fs.writeFileString(path.join(vault, "script.ts"), "export {}");
+      yield* fs.writeFileString(path.join(vault, "Two.md"), "two");
+      for (const subscriber of [a, b]) {
+        const next = yield* Queue.take(subscriber.queue);
+        assert.deepEqual([...next].sort(), [one, two]);
+      }
+    }),
+  ).pipe(Effect.provide(NodeServices.layer)),
+);

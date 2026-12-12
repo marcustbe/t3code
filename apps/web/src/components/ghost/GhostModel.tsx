@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
+import { observeVisibleAnimation } from "~/lib/visibleAnimation";
 import { GhostMark } from "../GhostMark";
 import {
   createGhostStage,
@@ -128,6 +129,12 @@ function createHeroGhost(
     timers.add(timer);
   };
   let attentionUntil = 0;
+  let currentHost: HTMLElement | null = null;
+  // Hidden under floating Settings or in a background window, idle life would only burn frames.
+  const awake = () =>
+    !document.hidden &&
+    document.hasFocus() &&
+    currentHost?.checkVisibility?.({ visibilityProperty: true }) !== false;
   const blink = () => {
     animate("blink", 0.06, 80);
     later(100, () => animate("blink", 1, 160));
@@ -164,7 +171,7 @@ function createHeroGhost(
   };
   const idle = () => {
     later(1800 + Math.random() * 2400, () => {
-      if (!document.hidden && Date.now() > attentionUntil) {
+      if (awake() && Date.now() > attentionUntil) {
         const roll = Math.random();
         if (roll < 0.2) look(0, 0, 700);
         else if (roll < 0.62) look(Math.random() * 2 - 1, (Math.random() * 2 - 1) * 0.6, 700);
@@ -190,8 +197,10 @@ function createHeroGhost(
   let attachedOnce = false;
   const attach = (host: HTMLDivElement) => {
     host.appendChild(renderer.domElement);
+    currentHost = host;
     // The float itself is a compositor animation on the canvas (index.css), so it costs no frames.
     renderer.domElement.setAttribute("data-ghost-hover", "");
+    const stopHover = observeVisibleAnimation(renderer.domElement);
     noteHeroGhost(host.getBoundingClientRect());
     // An adopted Ghost picks up where it was: finish the tweens it was in the middle of.
     if (attachedOnce && tweens.size > 0 && !frame) frame = requestAnimationFrame(tick);
@@ -235,7 +244,9 @@ function createHeroGhost(
       timers.clear();
       window.removeEventListener("pointermove", onPointerMove);
       document.removeEventListener("input", onInput, true);
+      stopHover?.();
       renderer.domElement.remove();
+      currentHost = null;
     };
   };
 

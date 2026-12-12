@@ -188,6 +188,7 @@ export function LinkedThread(props: {
     // `data-chat-canvas` gives the timeline the side gutters it has in a thread's own chat.
     <div
       data-chat-canvas
+      data-doc-sheet=""
       className="flex h-full min-h-0 flex-col [--chat-lane-inset-end:0px] [--chat-lane-inset-start:0px] [--chat-timeline-gutter:0px]"
     >
       {props.renderHeader?.(

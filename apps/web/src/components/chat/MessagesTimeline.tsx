@@ -116,7 +116,6 @@ import { useThreadFindNavigation } from "./useThreadFindNavigation";
 import { TooltipProvider, TooltipScrollDismissArea } from "../ui/tooltip";
 import { WorktreeSetupCard } from "./WorktreeSetupCard";
 import { useOpenPrLink } from "~/lib/openPullRequestLink";
-import { useMediaQuery } from "~/hooks/useMediaQuery";
 import { cn } from "~/lib/utils";
 import { type TimestampFormat } from "@t3tools/contracts/settings";
 import { type HandoffTimelineRun } from "./V2LifecycleRow";
@@ -511,7 +510,6 @@ const ConversationTimeline = memo(function ConversationTimeline({
       : listIdentityKey,
   );
   const restoringThreadPosition = positionedThreadKey !== listIdentityKey;
-  const prefersReducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
   // Holds history auto-load back until a newly shown thread's first layout lands.
   const [settlingListIdentity, setSettlingListIdentity] = useState<string | null>(listIdentityKey);
   const [playingAudioRows, setPlayingAudioRows] = useState<ReadonlyMap<HTMLAudioElement, string>>(
@@ -1004,15 +1002,8 @@ const ConversationTimeline = memo(function ConversationTimeline({
         : state.scroll;
     // Only the part of the viewport he can read: rows also scroll under the chat header and the
     // composer overlay.
-    const viewportRect = viewport?.getBoundingClientRect();
-    const headerRect = viewport
-      ?.closest("[data-chat-column]")
-      ?.querySelector("[data-chat-header]")
-      ?.getBoundingClientRect();
-    const headerInset =
-      viewportRect && headerRect
-        ? Math.max(0, Math.min(state.scrollLength, headerRect.bottom - viewportRect.top))
-        : 0;
+    // The list slides up under the header by exactly its measured overlap.
+    const headerInset = Math.max(0, Math.min(state.scrollLength, headerOverlap));
     // One lit strip: the turn (his message and its reply) covering most of what he reads.
     const nextCurrentIndex = resolveTimelineMinimapReadingTurn({
       ...state,

@@ -591,7 +591,7 @@ export function useSettingsRestore(onRestored?: () => void) {
     ...(settings.diffColorScheme !== DEFAULT_UNIFIED_SETTINGS.diffColorScheme
       ? [gt`Diff colors`]
       : []),
-    ...(settings.chatWidthPercent !== DEFAULT_UNIFIED_SETTINGS.chatWidthPercent
+    ...(settings.chatWidth !== DEFAULT_UNIFIED_SETTINGS.chatWidth
       ? [gt`Chat width`]
       : []),
     ...(settings.chatScrollsBehindComposer !== DEFAULT_UNIFIED_SETTINGS.chatScrollsBehindComposer
@@ -657,6 +657,9 @@ export function useSettingsRestore(onRestored?: () => void) {
     ...(settings.persistComposerContextStrip !==
     DEFAULT_UNIFIED_SETTINGS.persistComposerContextStrip
       ? [gt`Composer context`]
+      : []),
+    ...(settings.composerPlaceholder !== DEFAULT_UNIFIED_SETTINGS.composerPlaceholder
+      ? [gt`Composer placeholder`]
       : []),
     ...getChangedTypographySettingLabels(settings, messages),
     ...(!isDefaultThreadDetailsVisibility(resolveThreadDetailsVisibility(settings)) ||
@@ -803,7 +806,7 @@ export function useSettingsRestore(onRestored?: () => void) {
     updateSettings({
       appearanceContrast: DEFAULT_UNIFIED_SETTINGS.appearanceContrast,
       diffColorScheme: DEFAULT_UNIFIED_SETTINGS.diffColorScheme,
-      chatWidthPercent: DEFAULT_UNIFIED_SETTINGS.chatWidthPercent,
+      chatWidth: DEFAULT_UNIFIED_SETTINGS.chatWidth,
       htmlPreviewWidth: DEFAULT_UNIFIED_SETTINGS.htmlPreviewWidth,
       effortDisplay: DEFAULT_UNIFIED_SETTINGS.effortDisplay,
       mathRenderingEnabled: DEFAULT_UNIFIED_SETTINGS.mathRenderingEnabled,
@@ -814,6 +817,7 @@ export function useSettingsRestore(onRestored?: () => void) {
       ghostPetEnabled: DEFAULT_UNIFIED_SETTINGS.ghostPetEnabled,
       wordWrap: DEFAULT_UNIFIED_SETTINGS.wordWrap,
       persistComposerContextStrip: DEFAULT_UNIFIED_SETTINGS.persistComposerContextStrip,
+      composerPlaceholder: DEFAULT_UNIFIED_SETTINGS.composerPlaceholder,
       diffFilesCollapsed: DEFAULT_UNIFIED_SETTINGS.diffFilesCollapsed,
       diffIgnoreWhitespace: DEFAULT_UNIFIED_SETTINGS.diffIgnoreWhitespace,
       diffLayout: DEFAULT_UNIFIED_SETTINGS.diffLayout,

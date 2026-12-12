@@ -42,7 +42,7 @@ import {
 } from "./DesktopUpdateStatusIcon";
 import { SidebarUpdateReleaseNotes } from "./SidebarUpdateReleaseNotes";
 import { SidebarUpdateCapsule } from "./SidebarUpdateCapsule";
-import { UpdateEverythingDialog } from "./UpdateEverythingDialog";
+import { UpdateEverythingPopover } from "./UpdateEverythingDialog";
 import type { UpdateEverythingRun, UpdateRunLocalState } from "./updateEverything.logic";
 import {
   clearSavedUpdateEverythingResult,
@@ -215,6 +215,7 @@ function SidebarUpdateControl() {
   const [releaseNotesPopoverHandle] = useState(() => PopoverCreateHandle());
   const suppressReleaseNotesFocusOpen = useRef(false);
   const releaseNotesPopupRef = useRef<HTMLDivElement>(null);
+  const updateButtonRef = useRef<HTMLButtonElement>(null);
   const releaseNotesTriggerId = useId();
   const prefersReducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
 
@@ -283,8 +284,11 @@ function SidebarUpdateControl() {
         ? isDesktopUpdateButtonDisabled(state)
         : !canCheckForUpdate(state);
   const isInteractionDisabled = disabled || isActionPending || isRunningEverything;
+  // The confirm menu pops up from the same button, so hover notes and the tooltip stand down.
   const showReleaseNotesPopover =
-    !isRunningEverything && shouldUseSidebarUpdateReleaseNotesPopover(showUpdateDetails, state);
+    !isRunningEverything &&
+    !isConfirmingEverything &&
+    shouldUseSidebarUpdateReleaseNotesPopover(showUpdateDetails, state);
 
   const [releaseNotesOpen, setReleaseNotesOpen] = useState(false);
   const [releaseNotesTriggerFocusVisible, setReleaseNotesTriggerFocusVisible] = useState(false);
@@ -301,6 +305,11 @@ function SidebarUpdateControl() {
     if (isInteractionDisabled) return;
 
     if (confirmsEverything) {
+      // A second press on the button folds the menu away again.
+      if (isConfirmingEverything) {
+        setIsConfirmingEverything(false);
+        return;
+      }
       setIsConfirmingEverything(true);
       // Machines that still cache an older latest version add their rows while the dialog is open.
       setProviderCheck("dialog");
@@ -425,9 +434,25 @@ function SidebarUpdateControl() {
   };
 
   const confirmDialog = (
-    <UpdateEverythingDialog
+    <UpdateEverythingPopover
       open={isConfirmingEverything}
-      onOpenChange={setIsConfirmingEverything}
+      anchor={updateButtonRef}
+      onOpenChange={(open, details) => {
+        // Pressing the button itself toggles the menu from its click handler.
+        if (
+          !open &&
+          details.reason === "outside-press" &&
+          details.event.target instanceof Node &&
+          updateButtonRef.current?.contains(details.event.target)
+        ) {
+          details.cancel();
+          return;
+        }
+        // Escape returns focus to the button; its focus must not pop the release notes back up.
+        if (!open && details.reason === "escape-key") suppressReleaseNotesFocusOpen.current = true;
+        setIsConfirmingEverything(open);
+      }}
+      finalFocus={(closeType) => (closeType === "keyboard" ? updateButtonRef.current : false)}
       version={everything.version}
       serversOnly={localUpdateVersion === null}
       providerCount={everything.providerCount}
@@ -486,6 +511,7 @@ function SidebarUpdateControl() {
     } else {
       const updateButton = (
         <button
+          ref={updateButtonRef}
           type="button"
           aria-label={
             idleTooltip?.detail ? gt`${{ tooltip }}: ${{ detail: idleTooltip.detail }}` : tooltip
@@ -544,7 +570,7 @@ function SidebarUpdateControl() {
               if (!details.isCanceled) setReleaseNotesOpen(open);
             }}
           >
-            <Tooltip disabled={showReleaseNotesPopover}>
+            <Tooltip disabled={showReleaseNotesPopover || isConfirmingEverything}>
               <TooltipTrigger
                 id={releaseNotesTriggerId}
                 render={

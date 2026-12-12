@@ -7,6 +7,8 @@ import { createGhostStage, easeInOut, poseGhost, type GhostPose, type Three } fr
 
 const LOOP_MS = 2000;
 const FRAME_MS = 1000 / 60;
+/** A spin with nothing else moving redraws at about 30 fps; the small icon can't show more. */
+const SPIN_FRAME_MS = 33;
 const SUPERSAMPLE = 2;
 const DISPOSE_AFTER_MS = 60_000;
 /** Cursor distance (CSS px) at which a Ghost looks fully aside. */
@@ -22,6 +24,8 @@ interface View {
   readonly spinning: boolean;
   visible: boolean;
   drawn: boolean;
+  /** When it last drew (rAF time). */
+  drawnAt: number;
   /** Origin of the spin loop (rAF time); the hand-off sets it so the flight lands at rest. */
   spinStart: number;
   /** Hidden under the hero's flight: skip drawing until it lands. */
@@ -47,7 +51,11 @@ let lastFrame = 0;
 let pointer: { x: number; y: number } | null = null;
 let pointerMoved = false;
 let disposeTimer: ReturnType<typeof setTimeout> | undefined;
-const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+let concealedTimer: ReturnType<typeof setTimeout> | undefined;
+const CONCEALED_RECHECK_MS = 250;
+let reducedMotionQuery: MediaQueryList | null = null;
+const reducedMotion = () =>
+  (reducedMotionQuery ??= window.matchMedia("(prefers-reduced-motion: reduce)")).matches;
 
 /** One spin loop: a half turn (the shell is symmetric top to bottom) while the plates part and
  *  close and the eye dims, then a rest. */
@@ -91,11 +99,8 @@ async function createStage(): Promise<Stage> {
     import("three"),
     import("three/addons/geometries/ConvexGeometry.js"),
   ]);
-  const renderer = new THREE.WebGLRenderer({
-    antialias: true,
-    alpha: true,
-    preserveDrawingBuffer: true,
-  });
+  // Each frame is copied out in the same task it renders, so the buffer needn't be preserved.
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(1);
   return { ...createGhostStage(THREE, ConvexGeometry, renderer, 21.5, 512), renderer };
 }
@@ -136,6 +141,7 @@ function draw(view: View, now: number) {
   view.context.clearRect(0, 0, px, px);
   view.context.drawImage(ready.renderer.domElement, 0, 0, px, px);
   view.drawn = true;
+  view.drawnAt = now;
 }
 
 function tick(now: number) {
@@ -149,17 +155,32 @@ function tick(now: number) {
   lastFrame = now;
   const follow = !reducedMotion();
   let moving = false;
+  let concealed = false;
   for (const view of views.values()) {
     if (!view.visible || view.flying) continue;
+    // Concealed without leaving the viewport (e.g. under floating Settings): no observer reports
+    // it coming back, so a slow timer checks again instead of frames.
+    if (view.canvas.checkVisibility?.({ visibilityProperty: true }) === false) {
+      concealed = true;
+      view.drawn = false;
+      continue;
+    }
     if (pointerMoved && follow) aim(view);
     const looking = follow && ease(view, dt);
     const spinning = (view.spinning || view.twirlStart > 0) && follow;
-    if (looking || spinning || !view.drawn) draw(view, now);
+    const due = looking || !view.drawn || now - view.drawnAt >= SPIN_FRAME_MS;
+    if ((looking || spinning || !view.drawn) && due) draw(view, now);
     moving ||= looking || spinning;
   }
   pointerMoved = false;
   if (moving) frame = requestAnimationFrame(tick);
   else lastFrame = 0;
+  if (concealed && !moving && !concealedTimer) {
+    concealedTimer = setTimeout(() => {
+      concealedTimer = undefined;
+      kick();
+    }, CONCEALED_RECHECK_MS);
+  }
 }
 
 function kick() {
@@ -172,14 +193,35 @@ function onPointerMove(event: PointerEvent) {
   kick();
 }
 
-function dispose() {
-  const current = ready;
-  ready = null;
-  stage = null;
-  if (!current) return;
+function release(current: Stage) {
   current.dispose();
   current.renderer.dispose();
   current.renderer.forceContextLoss();
+}
+
+function dispose() {
+  disposeTimer = undefined;
+  const current = ready;
+  ready = null;
+  stage = null;
+  if (current) release(current);
+}
+
+/** Starts the shared stage once; a stage that resolves after `dispose` is freed at once. */
+function ensureStage(): Promise<Stage> {
+  if (stage) return stage;
+  const created = createStage();
+  stage = created;
+  created.then(
+    (next) => {
+      if (stage === created) ready = next;
+      else release(next);
+    },
+    () => {
+      if (stage === created) stage = null;
+    },
+  );
+  return created;
 }
 
 // The new-chat hero hands its renderer to the first "Working for" row, which renders it turning
@@ -242,13 +284,13 @@ export function armHeroGhostFlight() {
   heroFlightArmedAt = performance.now();
 }
 
+/** The hero prewarms the stage for its companion; with no companion it lapses like a detach. */
 export function noteHeroGhost(rect: DOMRect) {
   heroRect = rect;
-  stage ??= createStage();
-  stage.then(
-    (created) => (ready = created),
-    () => (stage = null),
-  );
+  void ensureStage().catch(() => {});
+  if (views.size > 0) return;
+  clearTimeout(disposeTimer);
+  disposeTimer = setTimeout(dispose, DISPOSE_AFTER_MS);
 }
 
 /**
@@ -521,12 +563,14 @@ export function attachLiveGhost(canvas: HTMLCanvasElement, spinning: boolean, on
     return () => {};
   }
   clearTimeout(disposeTimer);
+  disposeTimer = undefined;
   const view: View = {
     canvas,
     context,
     spinning,
     visible: false,
     drawn: false,
+    drawnAt: 0,
     spinStart: 0,
     flying: false,
     twirlStart: 0,
@@ -562,15 +606,12 @@ export function attachLiveGhost(canvas: HTMLCanvasElement, spinning: boolean, on
   }
   observer.observe(canvas);
 
-  stage ??= createStage();
   let attached = true;
-  stage.then(
-    (created) => {
-      ready = created;
+  ensureStage().then(
+    () => {
       if (attached) kick();
     },
     () => {
-      stage = null;
       if (attached) onFail();
     },
   );
@@ -587,6 +628,8 @@ export function attachLiveGhost(canvas: HTMLCanvasElement, spinning: boolean, on
     cancelAnimationFrame(frame);
     frame = 0;
     lastFrame = 0;
+    clearTimeout(concealedTimer);
+    concealedTimer = undefined;
     disposeTimer = setTimeout(dispose, DISPOSE_AFTER_MS);
   };
 }

@@ -779,7 +779,12 @@ export function ComposerAttachButton({
   readonly onPickFolder?: (() => void) | undefined;
 }) {
   const gt = useGT();
-  const icon = <PlusIcon strokeWidth={2.25} className="size-[18px] text-foreground" />;
+  const icon = (
+    <PlusIcon
+      strokeWidth={2.25}
+      className="size-[18px] text-foreground [&_path]:[stroke-width:var(--icon-stroke-bold,1.75px)]"
+    />
+  );
   if (onPickFolder === undefined) {
     return (
       <SharedTooltipTrigger
@@ -787,7 +792,7 @@ export function ComposerAttachButton({
           <Button
             type="button"
             variant="ghost"
-            size="icon-sm-composer"
+            size="icon-sm-pill"
             onPointerDown={(event) => event.preventDefault()}
             onClick={onOpenPicker}
             aria-label={gt`Attach files`}
@@ -812,7 +817,7 @@ export function ComposerAttachButton({
               <Button
                 type="button"
                 variant="ghost"
-                size="icon-sm-composer"
+                size="icon-sm-pill"
                 aria-label={gt`Attach files or a folder`}
               />
             }

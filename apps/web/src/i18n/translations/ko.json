@@ -5590,7 +5590,7 @@
   "cae675e4fe1f0bae": [["duration"], " 후 초기화"],
   "57b9b005b24f55c5": "일반 텍스트",
   "d09775b3946ffc98": "어셈블리",
-  "c36c23be384f23a0": "무엇이든 물어보세요",
+  "9b9f7c50f90d21ca": "Make it do anything",
   "33d049d4935616a6": "컨텍스트 메뉴",
   "e692e031f82cd6d3": "편집기",
   "9cabf6351248fa9d": "편집기에서 열기",
@@ -7451,6 +7451,8 @@
   "99b72aeecee88e20": "스레드를 깨우지 못했습니다",
   "aaaf9d1c347e7d96": "스레드를 고정하지 못했습니다",
   "00659cc1f70ba570": "스레드 고정을 해제하지 못했습니다",
+  "b1aeecfd907c5d52": "스레드를 대기 중에서 옮기지 못했습니다",
+  "5f07b4dd4e6a542e": "스레드를 대기 중으로 옮기지 못했습니다",
   "b06495be9eda6e6c": "활성 스레드 순서를 바꾸지 못했습니다",
   "dff11c9fb579760b": "고정된 스레드 순서를 바꾸지 못했습니다",
   "28aac5ae57d05f80": "스레드에 다시 알림을 설정하지 못했습니다",
@@ -7506,6 +7508,7 @@
   "cbe7b2d6bc34a814": [["project"], "에 아직 스레드가 없습니다"],
   "1c8202dc72ed807c": "고정됨",
   "3b9253caa570fffe": "활성",
+  "67beaee3e0d2bddd": "대기 중",
   "abfca5724188e907": "작업 중",
   "738ac7479292dfc6": "다시 알림 설정됨",
   "663f4b255cfd45d7": "정리됨",
@@ -7525,6 +7528,7 @@
   "a83a8162c25e0176": "Show timestamps",
   "8c58f70add4cc688": "첫 메시지",
   "f1ce58a77054f60f": "Snooze button",
+  "66387ac0a4c531df": "대기 중 섹션",
   "6392f9e0f61ae70c": "아직 프로젝트가 없습니다",
   "19df05d390e2c3ae": "모든 프로젝트 표시",
   "84fa7d3765db7e84": "아직 스레드가 없습니다",
@@ -8944,7 +8948,6 @@
   "e2255e49d1938b75": "이 서버는 파일 첨부를 지원하지 않습니다.",
   "986d460ef539bde2": "입력창 펼치기",
   "8c0b1d41a7ce30df": "설정에서 제공자를 사용하도록 설정하세요",
-  "409d88c5c6a1eabc": "무엇이든 물어보세요...",
   "5f51a8d065816bd0": "풀 리퀘스트를 찾는 중...",
   "c1f54d3646d691c0": "작업 영역 스킬을 검색하는 중...",
   "162c2231ff3c1679": "작업 영역 파일을 검색하는 중...",
@@ -10542,9 +10545,6 @@
   "58d130323d1dea57": "추론",
   "0492d000917ad57f": "프롬프트 텍스트에 \"ultrathink\"가 포함되어 있습니다. 이 옵션을 변경하려면 제거하세요.",
   "31fa5572ec3f87d7": ["Effort: ", ["level"]],
-  "7a011c17a2c1423b": "빠른 모드",
-  "da3b51a8dac8fb58": "Fast mode on",
-  "9feb860deda108fb": "Fast mode off",
   "866b2e7be2433828": "기본값",
   "da531a1ea0b7b967": "켜짐",
   "36411ef98a3f56a6": "꺼짐",
@@ -15120,10 +15120,9 @@
   "f1b3d0634ec035cb": "레이블(선택 사항)",
   "b35256ca61016104": "소스 추가",
   "52814dd6f7d0a15c": "허브 추가",
-  "fa19d6dfe885a810": "보통",
-  "82489df317cb56f7": "넓게",
   "238e97d628be7d44": "전체",
   "3030dbd27556b44d": "채팅에 맞춤",
+  "82489df317cb56f7": "넓게",
   "6e884c1f8bd20472": "단어",
   "355a2fee28a2a337": "막대",
   "a70dfa348aa280a0": "Gradient",
@@ -15199,7 +15198,7 @@
   "3894c9a552390960": "Static sidebar button icon",
   "009cca2f3dd7fb4d": "채팅",
   "32c32aa9d218981f": "채팅 너비",
-  "9998c0fab309ddc0": "How wide messages and the composer can grow. Far left is the comfortable default, far right fills the window.",
+  "aec555ca87535649": "The widest messages and the composer grow, in pixels. Far right fills the window.",
   "f9bb8bfb22dc52ec": "Top bar blur",
   "a0066043926fb412": "How much the chat's top bar blurs what scrolls under it.",
   "aaada5bda06f9dc4": "Top bar opacity",
@@ -15227,6 +15226,9 @@
   "505798f02721ab9f": "스레드가 시작된 후에도 브랜치 및 워크트리 컨트롤을 입력창 아래에 유지합니다.",
   "ce581268956c79c1": "입력창 컨텍스트 기본값으로 재설정",
   "b5b841f1f227da08": "활성 스레드에서 입력창 컨텍스트 계속 표시",
+  "6f502a3b97c0f2af": "The text in an empty composer. Leave blank for the default.",
+  "900ab6b195644cae": "Reset composer placeholder to default",
+  "50a4680242319d94": "Composer placeholder",
   "b39959839820cb3f": "메시지와 Markdown 미리 보기에서 $x^2$ 또는 \\[x^2\\] 같은 LaTeX 수식을 조판합니다. 입력창에서는 TeX 소스를 편집할 수 있게 유지합니다.",
   "fbf55f7b88a7ed01": "수식 렌더링 기본값으로 재설정",
   "742e09370bcf1022": "수식 렌더링",
@@ -17531,6 +17533,7 @@
     "을(를) 사용하지만 이 빌드에서는 사용할 수 없습니다. 구성은 보존됩니다."
   ],
   "b534d4cd528ede39": "모델 기본 설정과 사용자 지정 모델은 선택한 환경에 저장되며 연결된 기기 간에 공유됩니다.",
+  "7a011c17a2c1423b": "빠른 모드",
   "5d6fbee1bb17357c": "추론 없음",
   "b04661ee57be5a4b": "모델 슬러그를 입력하세요.",
   "e636ebfc847ff8c6": "이미 기본 제공되는 모델입니다.",
@@ -20408,7 +20411,7 @@
   "eae8afb917952690": "composer prompt inline above buttons plus send wrap multiline centered",
   "5597e0d2ae71f2f9": "sleep awake caffeinate power idle energy",
   "621bd3cfb98d4ac9": "빨간색 녹색 파란색 주황색 추가 삭제 변경 개수 팔레트 색맹",
-  "a85e5014889a9732": "넓게 전체 너비 열 레이아웃 메시지 입력창 모니터",
+  "ff22afa75b02082c": "wide narrow full width pixels column layout messages composer monitor",
   "43641551d79f7e37": "넓게 전체 너비 인라인 페이지 렌더링 차트 대시보드 아티팩트 가운데",
   "817c75fd131771b6": "사용자 지정 표시 숨기기 패널 카드 환경 편집기 스크립트 브랜치 풀 리퀘스트 git 변경 사항 서버 자동화 계보 사용량 한도 5시간 주간 할당량 토큰 컨텍스트 창",
   "5b0e2687bc15a535": "사이드바 스레드 행",
@@ -20432,6 +20435,7 @@
   "11d55d2e33a6a8b3": "긴 줄 코드 블록 변경 사항 파일 미리 보기",
   "d5217bdb62658dec": "conversation messages composer bottom overlap fade mask under input box",
   "94b8a06f9f79eae0": "lines beside the conversation jump to message overview navigator",
+  "63b64af0e13c6c2b": "prompt input empty hint text ask anything make it do anything",
   "c545435b9a68df44": "같은 저장소 묶기 환경 사이드바",
   "39194bef4bf64ce3": "숨기기 표시 사이드바 탭 풀 리퀘스트 이슈 사용량",
   "097214df6550b5b2": "프로젝트 정렬 사이드바 수동 생성일 최근",
@@ -20700,16 +20704,6 @@
   "28d1c19015cb6fbf": "New",
   "d05f56d2129e990b": "Search",
   "f5efa9ab238459ef": "Done",
-  "0470729a34dd357e": [
-    "이 머신의 메모리가 부족한 동안 ",
-    ["usage"],
-    "를 사용하고 있습니다. 중지하면 나머지에 도움이 됩니다."
-  ],
-  "1b5ae1eb8c0df5a5": [
-    "이 머신이 과부하 상태인 동안 ",
-    ["usage"],
-    "를 사용하고 있습니다. 중지하면 나머지에 도움이 됩니다."
-  ],
   "1e873c0ae926ec7a": [
     [
       "count",
@@ -20827,35 +20821,10 @@
     "의 변경 사항"
   ],
   "bd552766bcbbe3b3": "데스크톱 앱",
+  "7fd3e75e310d18bf": "restarts last",
+  "14eb31f3eb6dda11": "업데이트",
   "d34613bf880c6c24": "업데이트할 항목 없음",
-  "9f1635a2f4fa4dad": [
-    [
-      "count",
-      "plural",
-      {
-        "other": ["머신 ", ["count"], "대를 업데이트할까요?"]
-      }
-    ]
-  ],
-  "f1eaa39a17043034": [
-    [
-      "count",
-      "plural",
-      {
-        "other": ["제공자 업데이트 ", ["count"], "개"]
-      }
-    ]
-  ],
   "531d6135bd5925a8": "추가 확인 중…",
-  "5f1892b54fb11d35": [
-    [
-      "count",
-      "plural",
-      {
-        "other": [["count"], "개 건너뜀"]
-      }
-    ]
-  ],
   "3e1a1303f43f8f8d": [
     [
       "count",
@@ -20883,7 +20852,24 @@
       }
     ]
   ],
-  "14eb31f3eb6dda11": "업데이트",
+  "5f1892b54fb11d35": [
+    [
+      "count",
+      "plural",
+      {
+        "other": [["count"], "개 건너뜀"]
+      }
+    ]
+  ],
+  "9f1635a2f4fa4dad": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["머신 ", ["count"], "대를 업데이트할까요?"]
+      }
+    ]
+  ],
   "c8bac68c57d8335f": [
     "서버를",
     " ",

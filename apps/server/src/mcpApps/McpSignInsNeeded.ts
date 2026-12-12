@@ -17,24 +17,38 @@ export class McpSignInsNeeded extends Context.Service<
       readonly threadId: ThreadId;
       readonly providerThreadId: ProviderThreadId;
     }) => Effect.Effect<void>;
-    readonly resolve: (server: string) => Effect.Effect<void>;
+    /** Drops the server for `driver`, or for every agent when none is given. */
+    readonly resolve: (server: string, driver?: string) => Effect.Effect<void>;
     readonly list: Effect.Effect<ReadonlyArray<ProviderMcpSignInNeeded>>;
   }
 >()("t3/mcpApps/McpSignInsNeeded") {}
 
 export const layer = Layer.sync(McpSignInsNeeded, () => {
-  // By server name: the latest report names the session most likely still running.
+  // By agent and server name: the latest report names the session most likely still running.
+  // Agents keep their own sign-ins, so one connecting a server says nothing of another's.
   const servers = new Map<string, ProviderMcpSignInNeeded>();
+  const keyOf = (driver: string, server: string) => `${driver}\0${server}`;
   return McpSignInsNeeded.of({
     report: Effect.fn("McpSignInsNeeded.report")(function* (input) {
       const reportedAt = DateTime.formatIso(yield* DateTime.now);
-      servers.set(input.server, { ...input, reportedAt });
+      servers.set(keyOf(input.driver, input.server), { ...input, reportedAt });
     }),
-    resolve: Effect.fn("McpSignInsNeeded.resolve")((server) =>
-      Effect.sync(() => void servers.delete(server)),
+    resolve: Effect.fn("McpSignInsNeeded.resolve")((server, driver) =>
+      Effect.sync(() => {
+        if (driver !== undefined) {
+          servers.delete(keyOf(driver, server));
+          return;
+        }
+        for (const [key, entry] of servers) {
+          if (entry.server === server) servers.delete(key);
+        }
+      }),
     ),
     list: Effect.sync(() =>
-      [...servers.values()].toSorted((left, right) => left.server.localeCompare(right.server)),
+      [...servers.values()].toSorted(
+        (left, right) =>
+          left.server.localeCompare(right.server) || left.driver.localeCompare(right.driver),
+      ),
     ),
   });
 });

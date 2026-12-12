@@ -10062,7 +10062,9 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
           );
           liveQuery.checkMcpSignIns = statuses.some((status) => status.status === "pending");
           for (const status of statuses) {
-            if (status.status === "connected") yield* mcpSignInsNeeded.value.resolve(status.name);
+            if (status.status === "connected") {
+              yield* mcpSignInsNeeded.value.resolve(status.name, CLAUDE_PROVIDER);
+            }
             // Every claude.ai connector the user never connected reports this too.
             if (status.scope === "claudeai") continue;
             const needsSignIn =
@@ -13658,8 +13660,12 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
           }
 
           if (message.type === "result") {
-            if (context === (yield* Ref.get(activeTurn))) {
-              yield* reportMcpSignIns(liveQuery, context);
+            if (context === (yield* Ref.get(activeTurn)) && liveQuery.checkMcpSignIns) {
+              // Up to 2 seconds of status polling must not hold up the turn's completion.
+              yield* reportMcpSignIns(liveQuery, context).pipe(
+                Effect.ignoreCause({ log: true }),
+                Effect.forkIn(sessionScope),
+              );
             }
             const contextUsage = context.streamUsage?.usage ?? context.compactionTokens;
             if (resultsReportingNewContextWindow.has(message) && contextUsage !== undefined) {
@@ -15283,10 +15289,23 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
                     }
                   }
                   if (message.type === "system" && message.subtype === "init") {
-                    // Recorded frames from older CLIs can omit the list. Connected servers are
-                    // checked too, so one signed in outside Ghost leaves Settings' list.
+                    // Recorded frames from older CLIs can omit the list. A connected server is
+                    // checked only while Settings lists it, so one signed in outside Ghost
+                    // leaves that list; Ghost's own servers alone need no status call.
+                    const listed = Option.isSome(mcpSignInsNeeded)
+                      ? new Set(
+                          (yield* mcpSignInsNeeded.value.list)
+                            .filter((entry) => entry.driver === CLAUDE_PROVIDER)
+                            .map((entry) => entry.server),
+                        )
+                      : new Set<string>();
                     context.checkMcpSignIns = (message.mcp_servers ?? []).some(
-                      (server) => !server.name.startsWith("claude.ai "),
+                      (server) =>
+                        !server.name.startsWith("claude.ai ") &&
+                        (server.status === "pending" ||
+                          server.status === "needs-auth" ||
+                          server.status === "failed" ||
+                          listed.has(server.name)),
                     );
                   }
                   if (

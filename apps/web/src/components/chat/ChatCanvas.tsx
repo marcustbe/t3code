@@ -207,7 +207,7 @@ export function ChatCanvas({
         <div
           ref={widthProbeRef}
           aria-hidden
-          className="pointer-events-none invisible absolute h-0 w-(--chat-content-max-width) min-w-[40rem] box-content ps-3 sm:ps-4"
+          className="pointer-events-none invisible absolute h-0 w-(--chat-content-max-width) min-w-[min(40rem,var(--chat-content-max-width))] box-content ps-3 sm:ps-4"
         />
         <div
           ref={htmlPreviewWidthProbeRef}

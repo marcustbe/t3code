@@ -160,6 +160,61 @@ describe("OwnChangesJournal", () => {
     }).pipe(Effect.scoped, Effect.provide(layerTest)),
   );
 
+  it.live("skips edits outside the repository and copies the base when a run wrote nothing", () =>
+    Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const journal = yield* OwnChanges.OwnChangesJournal;
+      const root = yield* fileSystem.makeTempDirectoryScoped({ prefix: "own-changes-" });
+      const outside = yield* fileSystem.makeTempDirectoryScoped({ prefix: "own-outside-" });
+      yield* git(root, ["init", "-q"]);
+      yield* fileSystem.writeFileString(NodePath.join(root, "a.md"), "a\n");
+      yield* git(root, ["add", "-A"]);
+      yield* git(root, ["commit", "-qm", "init"]);
+      const baseRef = CheckpointRef.make("refs/t3/orchestration-v2/checkpoints/out/ordinal/0");
+      yield* git(root, ["update-ref", baseRef, "HEAD"]);
+      const threadId = ThreadId.make("thread-out");
+      const runId = RunId.make("run-out");
+      yield* journal.startRun({ threadId, runId });
+      const outsideFile = NodePath.join(outside, "notes.md");
+      yield* journal.beginCall({
+        threadId,
+        runId,
+        callId: "o1",
+        cwd: root,
+        toolName: "Write",
+        filePath: outsideFile,
+      });
+      yield* fileSystem.writeFileString(outsideFile, "outside\n");
+      yield* journal.endCall({ threadId, callId: "o1" });
+
+      const ownRef = CheckpointRef.make("refs/t3/orchestration-v2/own/out/ordinal/1");
+      expect(yield* journal.buildOwnTree({ threadId, runId, cwd: root, baseRef, ownRef })).toBe(
+        true,
+      );
+      expect((yield* git(root, ["rev-parse", ownRef])).trim()).toBe(
+        (yield* git(root, ["rev-parse", baseRef])).trim(),
+      );
+    }).pipe(Effect.scoped, Effect.provide(layerTest)),
+  );
+
+  it.live("forgets a run ended without an own-changes tree", () =>
+    Effect.gen(function* () {
+      const journal = yield* OwnChanges.OwnChangesJournal;
+      const threadId = ThreadId.make("thread-ended");
+      const runId = RunId.make("run-ended");
+      yield* journal.startRun({ threadId, runId });
+      yield* journal.endRun({ threadId, runId });
+      const built = yield* journal.buildOwnTree({
+        threadId,
+        runId,
+        cwd: process.cwd(),
+        baseRef: CheckpointRef.make("refs/heads/none"),
+        ownRef: CheckpointRef.make("refs/heads/none-own"),
+      });
+      expect(built).toBe(false);
+    }).pipe(Effect.provide(layerTest)),
+  );
+
   it.live("leaves runs it never started to the checkpoint diff", () =>
     Effect.gen(function* () {
       const journal = yield* OwnChanges.OwnChangesJournal;

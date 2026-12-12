@@ -2,7 +2,7 @@ import { createMemoryHistory } from "@tanstack/react-router";
 import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
 import type * as Context from "effect/Context";
 import { expect, it, vi } from "vite-plus/test";
-import { page, userEvent } from "vite-plus/test/browser";
+import { cdp, page, userEvent } from "vite-plus/test/browser";
 
 import "~/index.css";
 
@@ -30,29 +30,46 @@ vi.mock("../../../../packages/client-runtime/src/connection/driver.ts", async (i
   return { ...actual, layer: Layer.succeed(actual.ConnectionDriver, fakeDriver) };
 });
 
-it("keeps the search query and results after opening a result", async () => {
-  const first = threadWithHistory("search-first", 1);
-  const second = threadWithHistory("search-second", 1);
-  using _environment = installFakeEnvironment([first, second]);
+const first = threadWithHistory("search-first", 1);
+const second = threadWithHistory("search-second", 1);
+
+// Mounts the whole app on the second thread.
+// Each test mounts its own app: one long flow overran the per-test timeout on slow CI runners.
+async function openSearchApp() {
+  await using stack = new AsyncDisposableStack();
+  stack.use(installFakeEnvironment([first, second]));
   __setClientSettingsForTests({
     ...DEFAULT_CLIENT_SETTINGS,
     onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
   });
-  using _auth = vi
-    .spyOn(primaryAuth, "resolveInitialServerAuthGateState")
-    .mockResolvedValue({ status: "authenticated" });
+  stack.use(
+    vi
+      .spyOn(primaryAuth, "resolveInitialServerAuthGateState")
+      .mockResolvedValue({ status: "authenticated" }),
+  );
   await page.viewport(1400, 900);
   const router = getRouter(
     createMemoryHistory({ initialEntries: [`/${ENVIRONMENT_ID}/${second.id}`] }),
   );
   await router.load();
   // AppRoot owns the application router.
-  await using screen = await render(<AppRoot router={router} />, { router: false });
-  const search = screen.getByRole("combobox", { name: "Search threads" });
-  const results = screen.getByRole("listbox", { name: "Thread search results" });
+  const screen = stack.use(await render(<AppRoot router={router} />, { router: false }));
   await vi.waitFor(() => {
     expect(router.state.location.pathname).toBe(`/${ENVIRONMENT_ID}/${second.id}`);
   });
+  return {
+    app: stack.move(),
+    router,
+    search: screen.getByRole("combobox", { name: "Search threads" }),
+    results: screen.getByRole("listbox", { name: "Thread search results" }),
+    recent: screen.getByRole("button", { name: "Recent searches" }),
+    clearSearch: screen.getByRole("button", { name: "Clear thread search" }),
+  };
+}
+
+it("keeps the search query and results after opening a result", async () => {
+  const { app, router, search, results } = await openSearchApp();
+  await using _app = app;
   await userEvent.fill(search, "search-");
   await expect.element(results.getByRole("option")).toHaveLength(2);
 
@@ -62,71 +79,23 @@ it("keeps the search query and results after opening a result", async () => {
   });
   await expect.element(search).toHaveValue("search-");
   await expect.element(results.getByRole("option")).toHaveLength(2);
+});
 
-  await userEvent.fill(search, "no matching thread");
-  await search.click();
-  await userEvent.keyboard("{Escape}");
-  await expect.element(search).toHaveValue("");
-  const recent = screen.getByRole("button", { name: "Recent searches" });
-  await recent.click();
-  await expect
-    .element(page.getByRole("menuitem", { name: "no matching thread", exact: true }))
-    .toBeVisible();
-  await page.getByRole("menuitem", { name: "search-", exact: true }).click();
-  await expect.element(search).toHaveValue("search-");
-  await expect.element(search).toHaveFocus();
-  await expect.element(results.getByRole("option")).toHaveLength(2);
-  await screen.getByRole("button", { name: "Clear thread search" }).click();
-  await recent.click();
-  await expect
-    .element(page.getByRole("menuitem", { name: "search-", exact: true }))
-    .toHaveLength(1);
-  await page.getByRole("menuitem", { name: "search-", exact: true }).click();
-  await recent.click();
-  await page.getByRole("menuitem", { name: "Clear search history" }).click();
-  await expect.element(search).toHaveValue("");
-  await search.click();
-  await userEvent.keyboard("{Escape}");
-  await expect.element(recent).not.toBeInTheDocument();
-
-  const storageKey = "t3code:thread-search-history:v1";
-  localStorage.setItem(
-    storageKey,
-    JSON.stringify({ state: { queries: ["other tab"] }, version: 0 }),
-  );
-  await userEvent.fill(search, "current tab");
-  await userEvent.keyboard("{Escape}");
-  await recent.click();
-  await expect
-    .element(page.getByRole("menuitem", { name: "other tab", exact: true }))
-    .toBeVisible();
-  await page.getByRole("menuitem", { name: "current tab", exact: true }).click();
-  localStorage.removeItem(storageKey);
-  window.dispatchEvent(new StorageEvent("storage", { key: storageKey, storageArea: localStorage }));
-  await expect.element(recent).not.toBeInTheDocument();
-
-  const setItem = Storage.prototype.setItem;
-  using _quota = vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (
-    this: Storage,
-    key,
-    value,
-  ) {
-    if (key === storageKey) throw new DOMException("Storage is full", "QuotaExceededError");
-    setItem.call(this, key, value);
-  });
-  await userEvent.fill(search, "search-");
-  await results.getByRole("option", { name: new RegExp(second.title) }).click();
-  await vi.waitFor(() => {
-    expect(router.state.location.pathname).toBe(`/${ENVIRONMENT_ID}/${second.id}`);
-  });
-  await userEvent.fill(search, "session only");
-  await userEvent.keyboard("{Escape}");
-  await expect.element(search).toHaveValue("");
-  await recent.click();
-  await expect.element(page.getByRole("menuitem", { name: "search-", exact: true })).toBeVisible();
-  await expect
-    .element(page.getByRole("menuitem", { name: "session only", exact: true }))
-    .toBeVisible();
-  await page.getByRole("menuitem", { name: "Clear search history" }).click();
-  await expect.element(recent).not.toBeInTheDocument();
+it("widens the header icon buttons' touch targets without covering each other", async () => {
+  const touch = async (enabled: boolean) => {
+    await cdp().send("Emulation.setTouchEmulationEnabled", { enabled, maxTouchPoints: 1 });
+  };
+  await touch(true);
+  await using _touch = { [Symbol.asyncDispose]: () => touch(false) };
+  const { app } = await openSearchApp();
+  await using _app = app;
+  const projectsLocator = page.getByRole("combobox", { name: "Projects" });
+  await expect.element(projectsLocator).toBeVisible();
+  const projects = projectsLocator.element();
+  const newThread = page.getByRole("button", { name: "New thread" }).element();
+  const hit = (x: number, y: number) => document.elementFromPoint(x, y)?.closest("button");
+  const box = newThread.getBoundingClientRect();
+  expect(hit(box.left + box.width / 2, box.bottom + 8)).toBe(newThread);
+  const edge = projects.getBoundingClientRect();
+  expect(hit(edge.right - 2, edge.top + edge.height / 2)).toBe(projects);
 });

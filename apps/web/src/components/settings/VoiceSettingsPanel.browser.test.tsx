@@ -48,7 +48,7 @@ vi.mock("../../connection/runtime", async () => {
         readonly expectedEnvironmentId: AuthorizedHttp["environmentId"];
       }) => Effect.Effect<AuthorizedHttp>;
     }
-    // @effect-diagnostics-next-line deterministicKeys:off
+    // oxlint-disable-next-line effecttsgo/deterministic-keys -- the key must equal client-runtime's unexported service key so this fake resolves in its place
   >()("@t3tools/client-runtime/authorization/service/RemoteEnvironmentAuthorization") {}
   return {
     connectionAtomRuntime: Atom.runtime(
@@ -277,7 +277,7 @@ it("tests the selected model after download and preserves its transcript across 
               id: "both",
               name: "Bilingual",
               active: false,
-              languages: ["en", "fr"],
+              languages: ["en", "fr", "nb"],
               ...(url.searchParams.has("benchmarks")
                 ? {
                     benchmark: {
@@ -324,7 +324,9 @@ it("tests the selected model after download and preserves its transcript across 
           preview: null,
           level: 0,
           recordingStartedAt: null,
+          draftHadText: false,
           preparing: false,
+          busyElsewhere: false,
           blocksSubmission: false,
           freezesEditor: false,
           start: async () => {
@@ -332,6 +334,8 @@ it("tests the selected model after download and preserves its transcript across 
           },
           submitAfterDictation: () => {},
           stop: async () => {},
+          prewarm: () => {},
+          bindRecording: () => ({ stop: async () => {}, cancel: () => {} }),
           cancel: () => {},
           skipPostProcessing: () => {},
         }),
@@ -342,11 +346,13 @@ it("tests the selected model after download and preserves its transcript across 
             </SettingsScopeProvider>,
           );
           const testModel = screen.getByRole("button", { name: "Test model", exact: true });
+          // The model line downloads; the browser and its test show in place (no Advanced fold).
           const download = screen.getByRole("button", { name: "Download", exact: true });
           await expect.element(download).toBeVisible();
-          expect(testModel.query()).toBeNull();
+          await expect.element(screen.getByText("Not downloaded", { exact: true })).toBeVisible();
           expect(screen.getByRole("button", { name: "Set up voice input" }).query()).toBeNull();
           await userEvent.click(download);
+          await expect.element(screen.getByText("Ready", { exact: true })).toBeVisible();
           await expect.element(testModel).toBeVisible();
           expect(screen.getByRole("button", { name: "Set up voice input" }).query()).toBeNull();
           await userEvent.click(testModel);
@@ -360,6 +366,15 @@ it("tests the selected model after download and preserves its transcript across 
           const languages = screen.getByRole("button", { name: /^Filter by language/ });
           const languageSearch = screen.getByPlaceholder("Search languages");
           await userEvent.click(languages);
+          await userEvent.fill(languageSearch, "bokmal");
+          await expect
+            .element(
+              screen.getByRole("menuitemcheckbox", { name: "Norwegian Bokmål", exact: true }),
+            )
+            .toBeVisible();
+          expect(
+            screen.getByRole("menuitemcheckbox", { name: "French", exact: true }).query(),
+          ).toBeNull();
           await userEvent.fill(languageSearch, "fr");
           const french = screen.getByRole("menuitemcheckbox", { name: "French", exact: true });
           await userEvent.click(french);

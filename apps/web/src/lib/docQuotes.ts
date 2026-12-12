@@ -43,6 +43,9 @@ export function quoteIntoChat(
   const store = useComposerDraftStore.getState();
   const prompt = store.getComposerDraft(threadRef)?.prompt ?? "";
   const separator = prompt === "" || /\s$/.test(prompt) ? "" : " ";
-  store.setPrompt(threadRef, `${prompt}${separator}${formatAssistantCitationForComposer(citation)}`);
+  store.setPrompt(
+    threadRef,
+    `${prompt}${separator}${formatAssistantCitationForComposer(citation)}`,
+  );
   return true;
 }

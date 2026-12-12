@@ -1,5 +1,5 @@
-// @effect-diagnostics globalTimers:off -- Cursor polling and the drag follow run on Electron's main loop only while the pet window is open.
-// @effect-diagnostics globalDate:off -- the drag watchdog measures wall-clock time between timer ticks.
+// oxlint-disable effecttsgo/global-timers -- Cursor polling and the drag follow run on Electron's main loop only while the pet window is open.
+// oxlint-disable effecttsgo/global-date -- the drag watchdog measures wall-clock time between timer ticks.
 import * as Electron from "electron";
 import { msg } from "gt-i18n";
 

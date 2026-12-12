@@ -45,7 +45,7 @@ export function SidebarThreadHeader({
   // and the right panel), then the list toolbar
   // with the "Done" heading left and the project filter / add project right.
   return (
-    <div className="flex flex-col">
+    <div className="isolate flex flex-col">
       {/* 2px between rows, the chat list's spacing (gap-px + pb-px), so hover greys don't touch. */}
       <ul className="flex w-full min-w-0 flex-col gap-0.5">
         <SidebarMenuItem>
@@ -83,9 +83,7 @@ export function SidebarThreadHeader({
               variant="nav"
               onClick={onSearch}
               title={
-                searchShortcutLabel
-                  ? gt`Search (${{ shortcut: searchShortcutLabel }})`
-                  : gt`Search`
+                searchShortcutLabel ? gt`Search (${{ shortcut: searchShortcutLabel }})` : gt`Search`
               }
             >
               <SearchSymbol />
@@ -148,7 +146,7 @@ export function SidebarHeaderIconButton({
           aria-label={label}
           {...rest}
           className={cn(
-            "relative inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-(--sidebar-icon-color) outline-hidden ring-ring hover:bg-sidebar-row-selected hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-inset disabled:pointer-events-none disabled:opacity-64 [&>svg]:shrink-0",
+            "relative inline-flex size-6 shrink-0 cursor-pointer not-pointer-fine:overflow-visible items-center justify-center rounded-md text-(--sidebar-icon-color) outline-hidden ring-ring hover:bg-sidebar-row-selected hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-inset disabled:pointer-events-none disabled:opacity-64 [&>svg]:shrink-0",
             className,
           )}
         />
@@ -158,7 +156,7 @@ export function SidebarHeaderIconButton({
       {children}
       <span
         aria-hidden
-        className="pointer-events-none absolute left-1/2 top-1/2 size-[max(100%,3rem)] -translate-1/2 pointer-fine:hidden"
+        className="absolute left-1/2 top-1/2 -z-10 size-[max(100%,3rem)] -translate-1/2 pointer-fine:hidden"
       />
     </SharedTooltipTrigger>
   );

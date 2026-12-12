@@ -46,6 +46,7 @@ import {
   markThreadUnread,
   mergeThreadBack,
   promoteQueuedRun,
+  reorderQueuedRun,
   resumeThreadQueue,
   retryWorkspacePreparation,
   linkThreadPullRequest,
@@ -552,6 +553,12 @@ export function createThreadEnvironmentAtoms<R, E>(
     holdQueuedRunForEdit: createEnvironmentCommand(runtime, {
       label: "environment-data:commands:thread:hold-queued-run-for-edit",
       execute: holdQueuedRunForEdit,
+      scheduler,
+      concurrency,
+    }),
+    reorderQueuedRun: createEnvironmentCommand(runtime, {
+      label: "environment-data:commands:thread:reorder-queued-run",
+      execute: reorderQueuedRun,
       scheduler,
       concurrency,
     }),

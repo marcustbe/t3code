@@ -1,51 +1,31 @@
 {
   "deecfd85eb834629": "Ghost failed to start",
   "eb7a98801da6a8d7": "Den här T3-hemkatalogen är inte tillgänglig",
+  "07b915e18b552467": "Enter the root URL of a running Ghost development server on this device, your LAN or your tailnet.",
+  "be9c862bf6362cf6": "Ange hela sökvägen till en byggmapp med index.html.",
+  "2fcf62b16083c240": "Det gick inte att spara valet av gränssnitt",
+  "e65bbe9fcd576a10": "OK",
   "0d4569fb5cff90e0": "Söker efter en nyare version…",
   "be924a534cb8ecc5": [
     "Version ",
-    [
-      "version"
-    ],
+    ["version"],
     " är tillgänglig. Den kan innehålla en korrigering."
   ],
-  "72dea87608e4858d": [
-    "Uppdatera till ",
-    [
-      "version"
-    ]
-  ],
-  "d1dec378336727bd": [
-    "Downloading ",
-    [
-      "version"
-    ],
-    ". Ghost restarts when the download is done."
-  ],
+  "72dea87608e4858d": ["Uppdatera till ", ["version"]],
+  "d1dec378336727bd": ["Downloading ", ["version"], ". Ghost restarts when the download is done."],
   "68a6871a1a84ae94": [
     "Downloading ",
-    [
-      "version"
-    ],
+    ["version"],
     " (",
-    [
-      "percent"
-    ],
+    ["percent"],
     "%). Ghost restarts when the download is done."
   ],
   "bf2b26aeee1552f1": [
     "Version ",
-    [
-      "version"
-    ],
+    ["version"],
     " startade korrekt på den här datorn. Ladda ner och installera den för att gå tillbaka."
   ],
-  "518893f91e445430": [
-    "Ladda ner ",
-    [
-      "version"
-    ]
-  ],
+  "518893f91e445430": ["Ladda ner ", ["version"]],
   "60372d4553a730fd": "Hämta en annan version från versionssidan.",
   "c53bda742e62e95f": "Öppna versioner",
   "9ce38f36bd5aa7fe": "Your organization's managed policy stopped Ghost from starting. Send the details below to your IT administrator.",
@@ -55,13 +35,9 @@
   "8ac85f6f6b935f15": "Servern skrev ingen utdata.",
   "95e9b3809747e57d": [
     "Version ",
-    [
-      "version"
-    ],
+    ["version"],
     ". Ghost tries again in the background. Logs: ",
-    [
-      "logDir"
-    ]
+    ["logDir"]
   ],
   "4f12f349194f1c68": "WSL-backend är fortfarande inte tillgänglig",
   "915335876e269005": "Ghost will use the Windows backend for this launch and retry WSL the next time the app starts.",
@@ -70,54 +46,34 @@
   "85f362031815167a": "Another Ghost server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try `t3 update`. If the older launcher cannot update, run `t3 service uninstall` and optionally reinstall with `t3 service install` from a current CLI. Use `npx t3@latest` if `t3` is missing or outdated, and pass `--base-dir` with the service's T3 home to each command. Then reopen Ghost. You can also set a separate T3CODE_HOME and pair with the running server.",
   "2a8a56aac6a3c9a3": [
     "The Ghost background service is using this T3 home (PID ",
-    [
-      "pid"
-    ],
+    ["pid"],
     ", port ",
-    [
-      "port"
-    ],
+    ["port"],
     ", version ",
-    [
-      "version"
-    ],
+    ["version"],
     "). Stop it with `t3 service uninstall`, passing `--base-dir` with this T3 home, and reopen Ghost. You can also set a separate T3CODE_HOME and pair with the running server."
   ],
   "c70dcd7628ed7660": [
     "The Ghost background service is using this T3 home (PID ",
-    [
-      "pid"
-    ],
+    ["pid"],
     ", port ",
-    [
-      "port"
-    ],
+    ["port"],
     "). Stop it with `t3 service uninstall`, passing `--base-dir` with this T3 home, and reopen Ghost. You can also set a separate T3CODE_HOME and pair with the running server."
   ],
   "3ea18cda5899fbc3": [
     "Another Ghost server (for example `t3 serve`, or one started over SSH) is using this T3 home (PID ",
-    [
-      "pid"
-    ],
+    ["pid"],
     ", port ",
-    [
-      "port"
-    ],
+    ["port"],
     ", version ",
-    [
-      "version"
-    ],
+    ["version"],
     "). If a Ghost app on another machine started it over SSH, that app restarts it: remove or disconnect that SSH environment there, or quit that app. Then stop the server, and reopen Ghost. You can also set a separate T3CODE_HOME and pair with the running server."
   ],
   "ca1afd51fea73216": [
     "Another Ghost server (for example `t3 serve`, or one started over SSH) is using this T3 home (PID ",
-    [
-      "pid"
-    ],
+    ["pid"],
     ", port ",
-    [
-      "port"
-    ],
+    ["port"],
     "). If a Ghost app on another machine started it over SSH, that app restarts it: remove or disconnect that SSH environment there, or quit that app. Then stop the server, and reopen Ghost. You can also set a separate T3CODE_HOME and pair with the running server."
   ],
   "de7370b620fcaa31": "Open Ghost",
@@ -131,205 +87,80 @@
   "8930286b4c6e67d8": "Ingen betrodd utfärdare utfärdade det här certifikatet.",
   "fafa28a9a0c86ad8": "Det här certifikatet gäller inte den här adressen.",
   "534feb3050ddeb82": "Det här certifikatet har gått ut eller är inte giltigt än.",
-  "b5c3a0e2519a5be0": [
-    [
-      "origin"
-    ],
-    " vill använda din kamera och mikrofon"
-  ],
-  "b1ae3d5ae4066f18": [
-    [
-      "origin"
-    ],
-    " vill använda din mikrofon"
-  ],
-  "fae6dfa023d0a4a4": [
-    [
-      "origin"
-    ],
-    " vill använda din kamera"
-  ],
+  "b5c3a0e2519a5be0": [["origin"], " vill använda din kamera och mikrofon"],
+  "b1ae3d5ae4066f18": [["origin"], " vill använda din mikrofon"],
+  "fae6dfa023d0a4a4": [["origin"], " vill använda din kamera"],
   "959f078ed19dfa0e": "macOS blocked Ghost from using your camera and microphone",
   "dc086426bc9df271": "macOS blocked Ghost from using your microphone",
   "dce801097221308c": "macOS blocked Ghost from using your camera",
   "c345d00924a92be1": "Öppna",
   "744985ab3a0d1e4e": "Avbryt",
-  "7fbe6d61df6b59b8": [
-    "Öppna den här ",
-    [
-      "protocol"
-    ],
-    "-länken?"
-  ],
-  "e2bde7802b0fb8b2": [
-    "En sida i webbläsaren vill öppna ett annat program:\n\n",
-    [
-      "url"
-    ]
-  ],
+  "7fbe6d61df6b59b8": ["Öppna den här ", ["protocol"], "-länken?"],
+  "e2bde7802b0fb8b2": ["En sida i webbläsaren vill öppna ett annat program:\n\n", ["url"]],
   "c4e4ae0b8fe1b147": "Lita på och kom ihåg",
-  "1c99bdb4ea717497": [
-    [
-      "host"
-    ],
-    " har ett certifikat som inte är betrott"
-  ],
-  "cf80c5ce72c27154": [
-    "Utfärdat till: ",
-    [
-      "name"
-    ]
-  ],
-  "b6276c40af82225c": [
-    "Utfärdat av: ",
-    [
-      "name"
-    ]
-  ],
-  "d6aea91e5a2a33c0": [
-    "Giltigt: ",
-    [
-      "start"
-    ],
-    " – ",
-    [
-      "end"
-    ]
-  ],
-  "b6885e2f5a4dda1a": [
-    "Fingeravtryck: ",
-    [
-      "fingerprint"
-    ]
-  ],
+  "1c99bdb4ea717497": [["host"], " har ett certifikat som inte är betrott"],
+  "cf80c5ce72c27154": ["Utfärdat till: ", ["name"]],
+  "b6276c40af82225c": ["Utfärdat av: ", ["name"]],
+  "d6aea91e5a2a33c0": ["Giltigt: ", ["start"], " – ", ["end"]],
+  "b6885e2f5a4dda1a": ["Fingeravtryck: ", ["fingerprint"]],
   "adb80c5e0028772a": "Lita bara på det om du vet att certifikatet tillhör webbplatsen. Om du rensar cookies i den här webbläsarprofilen glöms det.",
-  "08b5d738539b7463": [
-    "Kunde inte lita på certifikatet för ",
-    [
-      "host"
-    ]
-  ],
+  "08b5d738539b7463": ["Kunde inte lita på certifikatet för ", ["host"]],
   "9d948d5c1b46e193": "Ghost could not save this approval, so the page stays blocked. Check that the disk is not full and its data folder is writable, then try again.",
   "68efd8afc5acda41": "Tillåt",
   "b99b41c2bbd45a69": "Blockera",
-  "50f30c68d9047924": [
-    [
-      "origin"
-    ],
-    " vill veta var du befinner dig"
-  ],
-  "d2531b5fc19c58b3": [
-    [
-      "origin"
-    ],
-    " vill se text och bilder som kopierats till urklipp"
-  ],
-  "e65bbe9fcd576a10": "OK",
+  "50f30c68d9047924": [["origin"], " vill veta var du befinner dig"],
+  "d2531b5fc19c58b3": [["origin"], " vill se text och bilder som kopierats till urklipp"],
   "6f236499a001c6d3": "Allow Ghost in System Settings › Privacy & Security, then restart Ghost.",
-  "2605288cfd106cc8": [
-    "Förhandsvisning · ",
-    [
-      "title"
-    ]
-  ],
+  "3dc72d36f773ee32": "Lämna",
+  "21da1557b49dac2b": "Stanna",
+  "91e43e48467582a4": "Vill du lämna den här sidan?",
+  "024cc23f99870bbd": "Ändringar du har gjort kanske inte sparas.",
+  "2605288cfd106cc8": ["Förhandsvisning · ", ["title"]],
   "5fc83e63e028cfed": "Förhandsvisning i webbläsaren",
   "9a977b37cce7d9ea": "Namnlös lösenordsnyckel",
   "8cfcc2b2943aae3e": "Välj en lösenordsnyckel",
   "936b24e87270b744": "Nightly",
   "e0b83984bb26f730": "Stable",
   "401d077e95c45668": "Du har den senaste versionen!",
-  "f82ae0bf1a378ef2": [
-    "Ghost ",
-    [
-      "version"
-    ],
-    " is currently the newest version available."
-  ],
+  "f82ae0bf1a378ef2": ["Ghost ", ["version"], " is currently the newest version available."],
   "bc180ba81f137d59": "Uppdatering tillgänglig",
   "f51d1175712e69d6": "A new version of Ghost is available.",
-  "a9a155b718030a9e": [
-    "Ghost ",
-    [
-      "version"
-    ],
-    " is available."
-  ],
-  "9425952aea1db594": [
-    "You're running Ghost ",
-    [
-      "version"
-    ],
-    "."
-  ],
+  "a9a155b718030a9e": ["Ghost ", ["version"], " is available."],
+  "9425952aea1db594": ["You're running Ghost ", ["version"], "."],
   "716c7a6c7bba40ad": "Ladda ned",
   "e821adbeb7085e2f": "Senare",
   "6b1b0f96f8c91702": "Uppdateringen laddas ner",
   "86e1171d5af69027": "A new version of Ghost is already downloading.",
-  "dbbbaae8c544f8e1": [
-    "Ghost ",
-    [
-      "version"
-    ],
-    " is already downloading."
-  ],
+  "dbbbaae8c544f8e1": ["Ghost ", ["version"], " is already downloading."],
   "e53efea34895f488": "Uppdatering klar",
   "fd8a977dbc1118b5": "A new version of Ghost is ready to install.",
-  "58764d360f0de375": [
-    "Ghost ",
-    [
-      "version"
-    ],
-    " is ready to install."
-  ],
+  "58764d360f0de375": ["Ghost ", ["version"], " is ready to install."],
   "2f7a8acb317c15da": "Ghost will restart to install it. Any running tasks will be interrupted.",
   "2a756fa33474e953": "Starta om",
   "ff98238d55935e08": "Sökningen efter uppdateringar misslyckades",
   "fd5639b545281ae6": "Kunde inte söka efter uppdateringar.",
   "e370358afa225f8f": [
     "Den här ",
-    [
-      "build"
-    ],
+    ["build"],
     "-versionen kan inte uppdatera sig själv från spåret ",
-    [
-      "saved"
-    ],
+    ["saved"],
     ". Byt tillbaka uppdateringsspåret till ",
-    [
-      "build"
-    ],
+    ["build"],
     ", eller använd Granska bredvid Uppdateringsspår för att försöka byta till ",
-    [
-      "saved"
-    ],
+    ["saved"],
     " igen."
   ],
   "1f5f812f6dfbddce": "Ett okänt fel inträffade. Försök igen senare.",
   "21f3082feec7a4a3": "Uppdateringar är inte tillgängliga",
   "f50c240922fc42a6": "Automatiska uppdateringar är inte tillgängliga just nu.",
-  "461d2709ee66419a": [
-    "Om ",
-    [
-      "appName"
-    ]
-  ],
+  "461d2709ee66419a": ["Om ", ["appName"]],
   "7899be6b2ab267c9": "Sök efter uppdateringar...",
   "87111169e6f002e4": "Inställningar...",
   "4a68edd86ac8138e": "Tjänster",
-  "ea5807311cde5ccb": [
-    "Dölj ",
-    [
-      "appName"
-    ]
-  ],
+  "ea5807311cde5ccb": ["Dölj ", ["appName"]],
   "ed6261c81e85b1be": "Göm andra",
   "683ee862a8f20cb3": "Visa alla",
-  "3b81d07d6c446645": [
-    "Avsluta ",
-    [
-      "appName"
-    ]
-  ],
+  "3b81d07d6c446645": ["Avsluta ", ["appName"]],
   "0d91c5bf1f88e860": "Arkiv",
   "3d4f5cfdfbc1ee83": "Stäng utvecklarverktyg",
   "2fc9e196cf9b50a6": "Stäng fönster",
@@ -351,6 +182,10 @@
   "cc423ba542c74378": "Läs in igen",
   "f3ff0e3448460f67": "Tvinga omladdning",
   "27887a295c8c4ffa": "Växla utvecklarverktyg",
+  "dd0d11e600a7b1c0": "Använd anpassat gränssnitt…",
+  "2460235e5d97a094": "Det sparade gränssnittet är inte tillgängligt",
+  "65b878f79a7dbd5a": "Återställ standardgränssnittet",
+  "0ab7f3c4b5dc0f32": "Återställ det inbyggda gränssnittet",
   "3f9808d216329e7f": "Verklig storlek",
   "02adc8412a6aa3bf": "Zooma in",
   "5cba23e34a00dd4f": "Zooma ut",
@@ -362,6 +197,25 @@
   "b6cdad5a66a21f36": "Hjälp",
   "809786a6aa31085b": "Save Diagnostics Report",
   "10a139e125b09766": "Save Memory Snapshot",
+  "cfbdf75fdb0c8102": "Anpassat gränssnitt",
+  "20591a2daa1478d6": "Ghost will load this frontend at startup. Switch back anytime from View.",
+  "8186594f19285dea": "Utvecklingsserverns URL eller byggmapp",
+  "d0e24bc088b596e9": "Bläddra…",
+  "823f1de841139edb": "Använd bara kod du litar på.",
+  "bcc8af7701664bbc": "Gränssnittet och framtida ändringar kan komma åt dina anslutna miljöer och köra kommandon med dina behörigheter.",
+  "913be9aaf7c9ef7c": "Använd på egen risk. T3 Tools har begränsat ansvar.",
+  "5b9857a9cd0e7a6f": "Användarvillkor",
+  "da5fddb339325f89": "Guide till anpassade gränssnitt",
+  "cb27bf7770f47446": "Lita på och använd",
+  "248cca9d2ff58753": "Eget gränssnitt är inte tillgängligt",
+  "8d0e24a49eef1cd1": "Kontrollera utvecklingsservern och försök igen.",
+  "84da4a267b180590": "Bygg webbappen till den här mappen. Fönstret laddas om när index.html dyker upp.",
+  "54aa046892677e0e": "Försök igen",
+  "986a47a9a75b3176": "Använd det medföljande gränssnittet",
+  "b98a6454af6f04d4": "Med okrypterad HTTP kan andra se din kod och trafiken vid direktuppdateringar. Använd HTTPS eller Tailscale i delade nätverk.",
+  "4a406815f8830c75": "Jämför fingeravtrycket med det som visas i serverns terminal. Fortsätt bara om de stämmer överens och du litar på nätverket.",
+  "0b5b18ce5695dd0c": "Gränssnittsserverns identitet har ändrats",
+  "15966797423d9820": "Litar du på den här gränssnittsservern?",
   "45e4a6de6b15817b": "Inga förslag",
   "65f3b974446a77d7": "Kopiera länk",
   "699e785bd8e7ccee": "Kopiera e-postadress",

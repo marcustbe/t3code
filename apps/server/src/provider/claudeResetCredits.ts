@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- Reads the Claude login from the macOS Keychain via execFile.
+// oxlint-disable effecttsgo/node-builtin-import -- Reads the Claude login from the macOS Keychain via execFile.
 import type {
   ProviderConsumeResetCreditOutcome,
   ServerProviderResetCreditOption,

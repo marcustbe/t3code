@@ -60,10 +60,13 @@ function createResizeDrag<T extends HTMLElement>() {
     const active = drag;
     if (!active) return;
     if (active.frame !== null) cancelAnimationFrame(active.frame);
-    window.removeEventListener("blur", active.onBlur);
-    window.removeEventListener("pointermove", active.onWindowPointer, true);
-    window.removeEventListener("pointerup", active.onWindowPointer, true);
-    window.removeEventListener("pointercancel", active.onWindowPointer, true);
+    // The handle's own window: a thread pop-out is another one.
+    const doc = active.target.ownerDocument;
+    const view = doc.defaultView;
+    view?.removeEventListener("blur", active.onBlur);
+    view?.removeEventListener("pointermove", active.onWindowPointer, true);
+    view?.removeEventListener("pointerup", active.onWindowPointer, true);
+    view?.removeEventListener("pointercancel", active.onWindowPointer, true);
     active.releaseShield();
     if (commit) flush();
     // Release can synchronously dispatch lostpointercapture.
@@ -73,8 +76,8 @@ function createResizeDrag<T extends HTMLElement>() {
         active.target.releasePointerCapture(active.pointerId);
       }
     } catch {}
-    document.body.style.removeProperty("cursor");
-    document.body.style.removeProperty("user-select");
+    doc.body.style.removeProperty("cursor");
+    doc.body.style.removeProperty("user-select");
     active.session.cleanup?.(commit);
     if (commit) active.session.finish(active.width, active.moved);
   };
@@ -119,10 +122,13 @@ function createResizeDrag<T extends HTMLElement>() {
         if (windowEvent.type !== "pointercancel" && drag) drag.pendingX = windowEvent.clientX;
         finish(windowEvent.type !== "pointercancel");
       };
-      window.addEventListener("blur", onBlur);
-      window.addEventListener("pointermove", onWindowPointer, true);
-      window.addEventListener("pointerup", onWindowPointer, true);
-      window.addEventListener("pointercancel", onWindowPointer, true);
+      // The handle's own window: a thread pop-out is another one.
+      const doc = event.currentTarget.ownerDocument;
+      const view = doc.defaultView;
+      view?.addEventListener("blur", onBlur);
+      view?.addEventListener("pointermove", onWindowPointer, true);
+      view?.addEventListener("pointerup", onWindowPointer, true);
+      view?.addEventListener("pointercancel", onWindowPointer, true);
       drag = {
         session,
         target: event.currentTarget,
@@ -136,8 +142,8 @@ function createResizeDrag<T extends HTMLElement>() {
         onWindowPointer,
         releaseShield: shieldEmbeddedContent(),
       };
-      document.body.style.cursor = "col-resize";
-      document.body.style.userSelect = "none";
+      doc.body.style.cursor = "col-resize";
+      doc.body.style.userSelect = "none";
     },
     onPointerMove(event: PointerEvent<T>) {
       const active = drag;

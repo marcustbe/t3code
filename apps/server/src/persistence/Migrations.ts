@@ -144,7 +144,9 @@ import Migration0130 from "./Migrations/130_CleanMessageSearchIndex.ts";
 import Migration0131 from "./Migrations/131_WorkflowRunResultPreviews.ts";
 import Migration0132 from "./Migrations/132_DropCommandReceiptSequenceIndex.ts";
 import Migration0133 from "./Migrations/133_StripStoredToolOutputImageBytes.ts";
-import Migration0134 from "./Migrations/134_ScheduledTaskSettleWhenDone.ts";
+import Migration0134 from "./Migrations/134_RefreshLinkLabelSearchText.ts";
+import Migration0135 from "./Migrations/135_ScheduledTaskGateScript.ts";
+import Migration0136 from "./Migrations/136_ScheduledTaskSettleWhenDone.ts";
 
 const migrationEntries = [
   [1, "OrchestrationEvents", Migration0001],
@@ -281,9 +283,11 @@ const migrationEntries = [
   [131, "WorkflowRunResultPreviews", Migration0131],
   [132, "DropCommandReceiptSequenceIndex", Migration0132],
   [133, "StripStoredToolOutputImageBytes", Migration0133],
-  // Ghost-only. Recorded as 99, then 120, before upstream claimed those ids; see
+  [134, "RefreshLinkLabelSearchText", Migration0134],
+  [135, "ScheduledTaskGateScript", Migration0135],
+  // Ghost-only. Recorded as 99, 120, then 134, before upstream claimed those ids; see
   // reconcileForkMigrationIds.
-  [134, "ScheduledTaskSettleWhenDone", Migration0134],
+  [136, "ScheduledTaskSettleWhenDone", Migration0136],
 ] as const;
 
 export const migrationManifest = migrationEntries.map(([id, name]) => [id, name] as const);
@@ -367,6 +371,7 @@ export const hasPendingMigrations = Effect.fn("hasPendingMigrations")(function* 
 const RENUMBERED_FORK_MIGRATIONS = [
   [99, "ScheduledTaskSettleWhenDone"],
   [120, "ScheduledTaskSettleWhenDone"],
+  [134, "ScheduledTaskSettleWhenDone"],
 ] as const;
 
 const reconcileForkMigrationIds = Effect.fn("reconcileForkMigrationIds")(function* () {

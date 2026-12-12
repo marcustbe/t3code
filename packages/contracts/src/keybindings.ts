@@ -58,6 +58,7 @@ const THREAD_KEYBINDING_COMMANDS = [
   "thread.copyReference",
   "thread.settle",
   "thread.pin",
+  "thread.popout",
   "thread.regenerateTitle",
   "thread.undo",
   // Un-settles the most recently settled chat and opens it, like reopening a closed tab.
@@ -129,6 +130,7 @@ export const STATIC_KEYBINDING_COMMANDS = [
   "chat.newWithoutProject",
   ...NEW_CHAT_IN_PROJECT_KEYBINDING_COMMANDS,
   "chat.find",
+  "chat.citeSelection",
   "editor.openFavorite",
   "usage.cost",
   "usage.tokens",

@@ -1,6 +1,6 @@
-// @effect-diagnostics nodeBuiltinImport:off -- runs from a menu click while the renderer may be hung; plain Node I/O, no runtime needed.
-// @effect-diagnostics globalTimers:off -- timeouts guard debugger calls a hung renderer may never answer.
-// @effect-diagnostics globalDate:off -- wall-clock stamps for the report and its file name.
+// oxlint-disable effecttsgo/node-builtin-import -- runs from a menu click while the renderer may be hung; plain Node I/O, no runtime needed.
+// oxlint-disable effecttsgo/global-timers -- timeouts guard debugger calls a hung renderer may never answer.
+// oxlint-disable effecttsgo/global-date -- wall-clock stamps for the report and its file name.
 import * as Electron from "electron";
 import * as NodeFSP from "node:fs/promises";
 import * as NodePath from "node:path";

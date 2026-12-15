@@ -3646,6 +3646,47 @@ const make = Effect.gen(function* () {
           input.threads,
           (request, index) =>
             Effect.gen(function* () {
+              const environmentId =
+                request.target === undefined
+                  ? undefined
+                  : PeerForwarding.remoteTarget(scope, request.target.environmentId);
+              if (request.target !== undefined && environmentId !== undefined) {
+                const title = threadTitle({
+                  parentTitle: parent.thread.title,
+                  prompt: request.prompt,
+                  title: request.title,
+                  index,
+                });
+                const launched = yield* remoteDelegation.launchThread(scope, {
+                  target: { ...request.target, environmentId },
+                  title,
+                  message: request.prompt,
+                  runtimeMode: request.runtimeMode,
+                  interactionMode: request.interactionMode,
+                  clientRequestId: `create:${scope.thread.threadId}:${key}:${index}`,
+                });
+                return {
+                  threadId: launched.threadId,
+                  ...(launched.link === undefined ? {} : { link: launched.link }),
+                  runId: launched.runId,
+                  status: launched.status ?? "idle",
+                  title,
+                  createdBy: "agent",
+                  creationSource: "mcp",
+                  providerInstanceId: launched.modelSelection.instanceId,
+                  model: launched.modelSelection.model,
+                } satisfies OrchestratorMcpCreatedThread;
+              }
+              // Another project starts in its own checkout, as t3_thread_launch does.
+              const project =
+                request.target?.projectId === undefined ||
+                request.target.projectId === parent.thread.projectId
+                  ? undefined
+                  : yield* requireProject(request.target.projectId);
+              const home =
+                project === undefined
+                  ? parent
+                  : { thread: { ...parent.thread, projectId: project.id } };
               const commandId = stableCommandId({
                 scope,
                 requestKey: key,
@@ -3664,7 +3705,7 @@ const make = Effect.gen(function* () {
                     .pipe(Effect.mapError(threadManagementFailure))
                 : null;
               const target = yield* resolveTargetRechecking({
-                parent,
+                parent: home,
                 target:
                   committedThread === null
                     ? request.target
@@ -3673,7 +3714,7 @@ const make = Effect.gen(function* () {
                         providerInstanceId: committedThread.modelSelection.instanceId,
                       },
                 providers,
-                cwd,
+                cwd: project?.workspaceRoot ?? cwd,
                 skipProjectEnablementFilter: isRetryOfAcceptedCreation,
                 skipAgentModeRefusal: isRetryOfAcceptedCreation,
               });
@@ -3686,7 +3727,7 @@ const make = Effect.gen(function* () {
                 parent.thread.interactionMode,
                 request.interactionMode,
               );
-              yield* assertTargetEnabledForProject(parent, commandId, target);
+              yield* assertTargetEnabledForProject(home, commandId, target);
               const title = threadTitle({
                 parentTitle: parent.thread.title,
                 prompt: request.prompt,
@@ -3706,46 +3747,88 @@ const make = Effect.gen(function* () {
                       text: request.prompt,
                       attachments: [],
                     };
-              const created = yield* threadManagement
-                .dispatch({
-                  type: "thread.create",
-                  createdBy: "agent",
-                  creationSource: "mcp",
-                  commandId,
-                  threadId,
-                  projectId: parent.thread.projectId,
-                  title,
-                  ...(request.title?.trim() ? { titleRenamed: true } : {}),
-                  modelSelection: target.modelSelection,
-                  runtimeMode,
-                  interactionMode,
-                  branch: parent.thread.branch,
-                  worktreePath: parent.thread.worktreePath,
-                  ...(parent.thread.toolOverrides === undefined
-                    ? {}
-                    : { toolOverrides: parent.thread.toolOverrides }),
-                  ...(parent.thread.linkOrigin === undefined
-                    ? {}
-                    : { linkOrigin: parent.thread.linkOrigin }),
-                  ...(initialMessage === undefined ? {} : { initialMessage }),
-                })
-                .pipe(
-                  Effect.mapError((error) =>
-                    failure(
-                      "orchestration_error",
-                      `Unable to create thread ${index + 1}: ${userFacingDispatchErrorMessage(error) ?? errorMessage(error)}`,
+              const createdHere = (): Effect.Effect<
+                { readonly replayed: boolean; readonly runCreated: boolean },
+                OrchestratorMcpFailure
+              > =>
+                threadManagement
+                  .dispatch({
+                    type: "thread.create",
+                    createdBy: "agent",
+                    creationSource: "mcp",
+                    commandId,
+                    threadId,
+                    projectId: parent.thread.projectId,
+                    title,
+                    ...(request.title?.trim() ? { titleRenamed: true } : {}),
+                    modelSelection: target.modelSelection,
+                    runtimeMode,
+                    interactionMode,
+                    branch: parent.thread.branch,
+                    worktreePath: parent.thread.worktreePath,
+                    ...(parent.thread.toolOverrides === undefined
+                      ? {}
+                      : { toolOverrides: parent.thread.toolOverrides }),
+                    ...(parent.thread.linkOrigin === undefined
+                      ? {}
+                      : { linkOrigin: parent.thread.linkOrigin }),
+                    ...(initialMessage === undefined ? {} : { initialMessage }),
+                  })
+                  .pipe(
+                    Effect.mapError((error) =>
+                      failure(
+                        "orchestration_error",
+                        `Unable to create thread ${index + 1}: ${userFacingDispatchErrorMessage(error) ?? errorMessage(error)}`,
+                      ),
                     ),
-                  ),
-                );
+                    Effect.map((created) => ({
+                      replayed: created.replayed === true,
+                      runCreated: created.storedEvents.some(
+                        ({ event }) => event.type === "run.created",
+                      ),
+                    })),
+                  );
+              const launchedThere = () =>
+                threadLaunch
+                  .launch({
+                    commandId,
+                    threadId,
+                    projectId: home.thread.projectId,
+                    title,
+                    ...(request.title?.trim() ? { titleRenamed: true } : {}),
+                    modelSelection: target.modelSelection,
+                    runtimeMode,
+                    interactionMode,
+                    ...(parent.thread.toolOverrides === undefined
+                      ? {}
+                      : { toolOverrides: parent.thread.toolOverrides }),
+                    ...(parent.thread.linkOrigin === undefined
+                      ? {}
+                      : { linkOrigin: parent.thread.linkOrigin }),
+                    workspaceStrategy: { type: "root" },
+                    ...(initialMessage === undefined ? {} : { initialMessage }),
+                    createdBy: "agent",
+                    creationSource: "mcp",
+                  })
+                  .pipe(
+                    Effect.mapError((error) =>
+                      error._tag === "ThreadManagementProviderInstanceDisabledError"
+                        ? threadManagementFailure(error)
+                        : failure(
+                            "orchestration_error",
+                            `Unable to create thread ${index + 1}: ${errorMessage(error)}`,
+                          ),
+                    ),
+                    // The launch replays its own accepted message, so it never needs one sent after.
+                    Effect.map((launched) => ({ replayed: launched.resumed, runCreated: true })),
+                  );
+              const created = yield* project === undefined ? createdHere() : launchedThere();
               // A receipt can appear after target resolution; use the committed thread's selection.
               const resolvedModelSelection = (yield* threadManagement
                 .getThreadRecords(threadId, [])
                 .pipe(Effect.mapError(threadManagementFailure))).thread.modelSelection;
               // A replayed creation that carried no prompt has no run yet.
-              if (
-                initialMessage !== undefined &&
-                !created.storedEvents.some(({ event }) => event.type === "run.created")
-              ) {
+              if (initialMessage !== undefined && !created.runCreated) {
                 const currentParent = (yield* loadThreadRecords(scope.thread.threadId, [])).thread;
                 const refused = yield* Ref.make<DispatchModeRefusal | undefined>(undefined);
                 yield* threadManagement
@@ -3796,29 +3879,31 @@ const make = Effect.gen(function* () {
               }
               const projection = yield* loadThreadRecords(threadId, ["runs"]);
               const run = projection.runs.at(-1);
-              yield* threadManagement
-                .dispatch({
-                  type: "thread.created.record",
-                  commandId: stableCommandId({
-                    scope,
-                    requestKey: key,
-                    operation: "record-created-thread",
-                    index,
-                  }),
-                  parentThreadId: scope.thread.threadId,
-                  parentRunId: parentRun.id,
-                  parentNodeId,
-                  targetThreadId: threadId,
-                  targetRunId: run?.id ?? null,
-                })
-                .pipe(
-                  Effect.mapError((error) =>
-                    failure(
-                      "orchestration_error",
-                      `Unable to record thread ${index + 1} in the parent timeline: ${userFacingDispatchErrorMessage(error) ?? errorMessage(error)}`,
+              // The parent's timeline records only threads in its own project.
+              if (project === undefined)
+                yield* threadManagement
+                  .dispatch({
+                    type: "thread.created.record",
+                    commandId: stableCommandId({
+                      scope,
+                      requestKey: key,
+                      operation: "record-created-thread",
+                      index,
+                    }),
+                    parentThreadId: scope.thread.threadId,
+                    parentRunId: parentRun.id,
+                    parentNodeId,
+                    targetThreadId: threadId,
+                    targetRunId: run?.id ?? null,
+                  })
+                  .pipe(
+                    Effect.mapError((error) =>
+                      failure(
+                        "orchestration_error",
+                        `Unable to record thread ${index + 1} in the parent timeline: ${userFacingDispatchErrorMessage(error) ?? errorMessage(error)}`,
+                      ),
                     ),
-                  ),
-                );
+                  );
               // A retry leaves the thread's group to the user. One that raced the first call
               // only shows as a replay.
               if (!isRetryOfAcceptedCreation && !created.replayed)

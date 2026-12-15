@@ -2968,6 +2968,170 @@ describe("OrchestratorMcpService provider resolution", () => {
       }).pipe(Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
   );
 
+  it.effect("creates each thread in the project its target names, and refuses an unknown one", () =>
+    Effect.gen(function* () {
+      const driver = ProviderDriverKind.make("codex");
+      const otherProjectId = ProjectId.make("project:mcp-create-other");
+      const cwd = yield* checkpointWorkspace("mcp-create-other-project");
+      const otherRoot = yield* checkpointWorkspace("mcp-create-other-project-root");
+      const launches = yield* Ref.make<ReadonlyArray<ThreadLaunchService.ThreadLaunchInput>>([]);
+      const layerRegistry = ProviderAdapterRegistry.layerFromAdapters([
+        {
+          instanceId: codexInstanceId,
+          driver,
+          getCapabilities: () => Effect.succeed(CodexProviderCapabilitiesV2),
+          planSelectionTransition: () => Effect.succeed({ type: "apply_on_next_turn" as const }),
+          openSession: () => Effect.die("The created threads never start: the worker is off."),
+        },
+      ]);
+      const layerDatabase = SqlitePersistence.layerMemory;
+      const layerOrchestrator = ProviderReplayHarness.layerWithRegistry(
+        { name: "mcp-create-other-project", runtimePolicyOverride: { cwd } },
+        layerRegistry,
+        { databaseLayer: layerDatabase, runEffectWorker: false },
+      );
+      const layerSettings = ServerSettings.layerTest({
+        providerInstances: { [codexInstanceId]: { driver: "codex", enabled: true } },
+      });
+      const layerThreads = ThreadManagementService.layer.pipe(
+        Layer.provideMerge(layerOrchestrator),
+        Layer.provide(
+          LegacyV1ThreadImporter.layer.pipe(
+            Layer.provide(layerOrchestrator),
+            Layer.provide(layerDatabase),
+          ),
+        ),
+        Layer.provide(CommandReceiptStore.layer.pipe(Layer.provide(layerDatabase))),
+        Layer.provideMerge(layerSettings),
+      );
+      // The real launch prepares the project's checkout; this one records where it was asked to start.
+      const layerLaunch = Layer.unwrap(
+        Effect.gen(function* () {
+          const orchestrator = yield* Orchestrator.OrchestratorV2;
+          return Layer.mock(ThreadLaunchService.ThreadLaunchService)({
+            launch: (input) =>
+              Effect.gen(function* () {
+                yield* Ref.update(launches, (all) => [...all, input]);
+                const threadId = input.threadId!;
+                yield* orchestrator
+                  .dispatch({
+                    type: "thread.create",
+                    createdBy: input.createdBy,
+                    creationSource: input.creationSource,
+                    commandId: input.commandId,
+                    threadId,
+                    projectId: input.projectId,
+                    title: input.title,
+                    modelSelection: input.modelSelection,
+                    runtimeMode: input.runtimeMode,
+                    interactionMode: input.interactionMode,
+                    branch: null,
+                    worktreePath: null,
+                  })
+                  .pipe(Effect.orDie);
+                return {
+                  threadId,
+                  projection: yield* orchestrator.getThreadProjection(threadId).pipe(Effect.orDie),
+                  resumed: false,
+                };
+              }),
+          });
+        }),
+      );
+      const layerTest = OrchestratorMcpService.layer.pipe(
+        Layer.provide(layerLaunch),
+        Layer.provide(Layer.mock(GitVcsDriver.GitVcsDriver)({})),
+        Layer.provideMerge(layerThreads),
+        Layer.provide(
+          Layer.mergeAll(
+            NodeServices.layer,
+            NodeCrypto.layer,
+            layerRegistry,
+            layerSettings,
+            providerRegistryLayer([
+              providerSnapshot({ instanceId: codexInstanceId, driver, model: "gpt-5.4" }),
+            ]),
+            Layer.mock(ProjectService.ProjectService)({
+              getById: (id) =>
+                id === otherProjectId
+                  ? Effect.succeedSome({
+                      id: otherProjectId,
+                      title: "Other",
+                      workspaceRoot: otherRoot,
+                    } as never)
+                  : Effect.succeedNone,
+            }),
+            Layer.mock(SecretRequests.SecretRequests)({}),
+            Layer.mock(RemoteDelegation.RemoteDelegation)({}),
+            Layer.mock(ScheduledTaskService.ScheduledTaskService)({}),
+          ),
+        ),
+      );
+      yield* Effect.gen(function* () {
+        const orchestrator = yield* Orchestrator.OrchestratorV2;
+        const service = yield* OrchestratorMcpService.OrchestratorMcpService;
+        yield* orchestrator.dispatch({
+          type: "thread.create",
+          createdBy: "user",
+          creationSource: "web",
+          commandId: CommandId.make("parent:create"),
+          threadId: parentThreadId,
+          projectId,
+          title: "MCP parent",
+          modelSelection: { instanceId: codexInstanceId, model: "gpt-5.4" },
+          runtimeMode: "approval-required",
+          interactionMode: "default",
+          branch: null,
+          worktreePath: cwd,
+        });
+        yield* orchestrator.dispatch({
+          type: "message.dispatch",
+          createdBy: "user",
+          creationSource: "web",
+          commandId: CommandId.make("parent:start"),
+          threadId: parentThreadId,
+          messageId: MessageId.make("parent:message"),
+          text: "Create threads.",
+          attachments: [],
+          dispatchMode: { type: "start_immediately" },
+        });
+
+        const created = yield* service.createThreads(scope, {
+          threads: [
+            { prompt: "Tidy the notes.", target: { projectId: otherProjectId } },
+            { title: "Stays here" },
+          ],
+          clientRequestId: "other-project",
+        });
+        const [elsewhere, here] = created.threads;
+        const launched = yield* Ref.get(launches);
+        assert.equal(launched.length, 1);
+        assert.deepInclude(launched[0], {
+          projectId: otherProjectId,
+          threadId: elsewhere!.threadId,
+          workspaceStrategy: { type: "root" },
+        });
+        assert.equal(launched[0]?.initialMessage?.text, "Tidy the notes.");
+        assert.equal(launched[0]?.initialMessage?.senderThreadId, parentThreadId);
+        const other = yield* orchestrator.getThreadProjection(elsewhere!.threadId);
+        assert.equal(other.thread.projectId, otherProjectId);
+        const inherited = yield* orchestrator.getThreadProjection(here!.threadId);
+        assert.equal(inherited.thread.projectId, projectId);
+        assert.equal(inherited.thread.worktreePath, cwd);
+
+        const missing = yield* service
+          .createThreads(scope, {
+            threads: [{ title: "Lost", target: { projectId: ProjectId.make("project:missing") } }],
+            clientRequestId: "missing-project",
+          })
+          .pipe(Effect.flip);
+        assert.equal(missing.code, "invalid_request");
+        assert.include(missing.message, "project:missing");
+        assert.equal((yield* Ref.get(launches)).length, 1);
+      }).pipe(Effect.provide(layerTest));
+    }).pipe(Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
+  );
+
   it.effect.each(["local", "remote"] as const)(
     "a blocking %s delegation cancelled mid-wait wakes its parent like an async task",
     (placement) =>

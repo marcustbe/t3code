@@ -1167,7 +1167,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
         // Two-line cards keep the time on the project line, so their title runs to the inset too.
         showTimestamps && (variant !== "card" || projectIconOnly) ? "-me-1" : "-me-2.5",
         shimmerTitle
-          ? "relative line-fade-end text-muted-foreground"
+          ? "relative line-fade-end text-sidebar-foreground/45"
           : "line-fade-end text-foreground",
       )}
       dir={textDirection(thread.title)}

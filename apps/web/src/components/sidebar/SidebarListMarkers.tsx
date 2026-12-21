@@ -185,7 +185,7 @@ export function SidebarSectionHeader(props: {
         }
       >
         {props.shimmer ? (
-          <span ref={observeVisibleAnimation} className="relative">
+          <span ref={observeVisibleAnimation} className="relative text-sidebar-foreground/45">
             {props.label}
             <ActivityShimmerOverlay>{props.label}</ActivityShimmerOverlay>
           </span>

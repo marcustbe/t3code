@@ -886,7 +886,7 @@ html[data-window-translucent]:has([data-slot="command-dialog-popup"]) body::befo
 }
 
 @utility live-activity-focus {
-  --live-activity-focus-width: 4.5rem;
+  --live-activity-focus-width: var(--live-activity-focus-band, 4.5rem);
 
   right: auto;
   left: calc(-1 * var(--live-activity-focus-width));
@@ -894,11 +894,11 @@ html[data-window-translucent]:has([data-slot="command-dialog-popup"]) body::befo
   -webkit-mask-image: linear-gradient(
     to right,
     transparent 0,
-    rgb(0 0 0 / 12%) 0.675rem,
-    rgb(0 0 0 / 55%) 1.575rem,
-    black 2.25rem,
-    rgb(0 0 0 / 55%) 2.925rem,
-    rgb(0 0 0 / 12%) 3.825rem,
+    rgb(0 0 0 / 12%) calc(var(--live-activity-focus-width) * 0.15),
+    rgb(0 0 0 / 55%) calc(var(--live-activity-focus-width) * 0.35),
+    black calc(var(--live-activity-focus-width) * 0.5),
+    rgb(0 0 0 / 55%) calc(var(--live-activity-focus-width) * 0.65),
+    rgb(0 0 0 / 12%) calc(var(--live-activity-focus-width) * 0.85),
     transparent var(--live-activity-focus-width),
     transparent 100%
   );
@@ -906,16 +906,16 @@ html[data-window-translucent]:has([data-slot="command-dialog-popup"]) body::befo
   mask-image: linear-gradient(
     to right,
     transparent 0,
-    rgb(0 0 0 / 12%) 0.675rem,
-    rgb(0 0 0 / 55%) 1.575rem,
-    black 2.25rem,
-    rgb(0 0 0 / 55%) 2.925rem,
-    rgb(0 0 0 / 12%) 3.825rem,
+    rgb(0 0 0 / 12%) calc(var(--live-activity-focus-width) * 0.15),
+    rgb(0 0 0 / 55%) calc(var(--live-activity-focus-width) * 0.35),
+    black calc(var(--live-activity-focus-width) * 0.5),
+    rgb(0 0 0 / 55%) calc(var(--live-activity-focus-width) * 0.65),
+    rgb(0 0 0 / 12%) calc(var(--live-activity-focus-width) * 0.85),
     transparent var(--live-activity-focus-width),
     transparent 100%
   );
   mask-repeat: no-repeat;
-  animation: live-activity-focus 2.2s steps(30) infinite;
+  animation: live-activity-focus 2.2s var(--live-activity-focus-timing, steps(30)) infinite;
   animation-play-state: var(--visible-animation-state, paused);
   will-change: var(--visible-animation-will-change, auto);
 
@@ -928,7 +928,7 @@ html[data-window-translucent]:has([data-slot="command-dialog-popup"]) body::befo
 
 @utility live-activity-focus-counter {
   width: 100%;
-  animation: live-activity-focus-counter 2.2s steps(30) infinite;
+  animation: live-activity-focus-counter 2.2s var(--live-activity-focus-timing, steps(30)) infinite;
   animation-play-state: var(--visible-animation-state, paused);
   will-change: var(--visible-animation-will-change, auto);
 
@@ -936,6 +936,13 @@ html[data-window-translucent]:has([data-slot="command-dialog-popup"]) body::befo
     animation: none;
     will-change: auto;
   }
+}
+
+/* Sidebar shimmer (Working label, its chats, a regenerating title): a wider band that glides
+   instead of stepping, over a darker base (text-sidebar-foreground/45) so it reads clearly. */
+[data-app-sidebar] {
+  --live-activity-focus-band: 7rem;
+  --live-activity-focus-timing: linear;
 }
 
 @utility live-activity-focus-aligned {

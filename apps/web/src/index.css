@@ -872,7 +872,7 @@ html[data-window-translucent]:has([data-slot="command-dialog-popup"]) body::befo
     transform: translateX(0);
   }
   to {
-    transform: translateX(100%);
+    transform: translateX(var(--live-activity-focus-travel, 100%));
   }
 }
 
@@ -881,7 +881,7 @@ html[data-window-translucent]:has([data-slot="command-dialog-popup"]) body::befo
     transform: translateX(0);
   }
   to {
-    transform: translateX(-100%);
+    transform: translateX(calc(-1 * var(--live-activity-focus-travel, 100%)));
   }
 }
 
@@ -938,11 +938,14 @@ html[data-window-translucent]:has([data-slot="command-dialog-popup"]) body::befo
   }
 }
 
-/* Sidebar shimmer (Working label, its chats, a regenerating title): a wider band that glides
+/* Sidebar shimmer (Working label and chevron, its chats, a regenerating title): a wider band that glides
    instead of stepping, over a darker base (text-sidebar-foreground/45) so it reads clearly. */
 [data-app-sidebar] {
   --live-activity-focus-band: 7rem;
   --live-activity-focus-timing: linear;
+  /* One fixed travel (px, read by visibleAnimation.ts) instead of each title's own width, so every
+     band moves at the same speed and, put on one clock, sweeps down the sidebar together. */
+  --live-activity-focus-travel: 400px;
 }
 
 @utility live-activity-focus-aligned {

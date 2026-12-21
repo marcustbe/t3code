@@ -15,6 +15,32 @@ function updateAnimation(animation: ObservedAnimation) {
     "--visible-animation-will-change",
     running ? "transform" : "auto",
   );
+  if (running) syncActivityShimmer(animation.element);
+}
+
+/**
+ * Puts every activity shimmer on one clock, so they sweep together however late each mounted or
+ * however long it sat paused off screen. With a fixed travel (`--live-activity-focus-travel`, px)
+ * each is also shifted by its own left edge, so the band sits at the same x in every row and
+ * floods down the sidebar as one line.
+ */
+function syncActivityShimmer(element: HTMLElement | SVGElement) {
+  const now = document.timeline?.currentTime;
+  if (typeof now !== "number" || typeof element.getAnimations !== "function") return;
+  for (const animation of element.getAnimations({ subtree: true })) {
+    if (!("animationName" in animation)) continue;
+    if (!String(animation.animationName).startsWith("live-activity-focus")) continue;
+    const target = (animation.effect as KeyframeEffect | null)?.target;
+    const duration = Number(animation.effect?.getComputedTiming().duration);
+    if (!target || !(duration > 0)) continue;
+    const overlay = target.closest(".live-activity-focus") ?? target;
+    const travel = Number.parseFloat(
+      getComputedStyle(overlay).getPropertyValue("--live-activity-focus-travel"),
+    );
+    const left = overlay.parentElement?.getBoundingClientRect().left ?? 0;
+    const offset = travel > 0 ? (left / travel) * duration : 0;
+    animation.currentTime = (((now - offset) % duration) + duration) % duration;
+  }
 }
 
 function updateAnimations() {

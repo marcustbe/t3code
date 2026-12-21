@@ -1,6 +1,8 @@
 import type { ComponentProps, ReactNode } from "react";
 import { SECTION_CHEVRON_IS_SF, SectionChevronSymbol } from "../sidebar/SidebarSymbols";
 import { cn } from "../../lib/utils";
+import { observeVisibleAnimation } from "../../lib/visibleAnimation";
+import { ActivityShimmerOverlay } from "../chat/TimelineRowParts";
 
 const tones = {
   muted: { label: "text-sidebar-muted-foreground", line: "bg-sidebar-border/50" },
@@ -15,6 +17,8 @@ export function CollapsibleSectionHeader({
   variant = "default",
   accessory,
   chevronAfterLabel = false,
+  hoverBackground = false,
+  shimmer = false,
   ...buttonProps
 }: Omit<ComponentProps<"button">, "className" | "style" | "aria-expanded"> & {
   expanded: boolean;
@@ -23,6 +27,10 @@ export function CollapsibleSectionHeader({
   accessory?: ReactNode;
   /** Sidebar shelves: the chevron sits right after the label instead of on the right edge. */
   chevronAfterLabel?: boolean;
+  /** Sidebar shelves: the row hover grey as well (Sidebar filter menu › Header hover). */
+  hoverBackground?: boolean;
+  /** Sidebar shelves (Working while something runs): label and chevron shimmer, on a darker base. */
+  shimmer?: boolean;
 }) {
   return (
     <button
@@ -31,15 +39,30 @@ export function CollapsibleSectionHeader({
       aria-expanded={expanded}
       className={cn(
         "flex w-full cursor-pointer items-center gap-2 rounded-lg text-left font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70",
-        // Sidebar shelves (Done, Working, Settled) have no hover grey: the label brightens instead.
+        // Sidebar shelves (Done, Working, Settled): the label brightens, plus the row grey when on.
         chevronAfterLabel ? tone === "muted" && SECTION_LABEL_HOVER : "hover:bg-sidebar-row-hover",
+        chevronAfterLabel && hoverBackground && "hover:bg-sidebar-row-hover",
         // The label starts 8px in so its first glyph lines up with the footer's gear below.
         // Sidebar shelves hover 26px tall, 4px under the 30px chat rows (his ask: 30px read too tall).
         variant === "panel" ? "h-8 ps-2 pe-2.5 text-xs" : "h-6.5 ps-2 pe-2.5 text-xs",
         tones[tone].label,
       )}
     >
-      {chevronAfterLabel ? (
+      {chevronAfterLabel && shimmer ? (
+        <span
+          ref={observeVisibleAnimation}
+          className="relative flex min-w-0 shrink-0 items-center gap-1 text-sidebar-foreground/45"
+        >
+          {children}
+          <SectionChevron expanded={expanded} />
+          <ActivityShimmerOverlay>
+            <span className="flex items-center gap-1">
+              {children}
+              <SectionChevron expanded={expanded} />
+            </span>
+          </ActivityShimmerOverlay>
+        </span>
+      ) : chevronAfterLabel ? (
         <span className="flex min-w-0 shrink-0 items-center gap-1">
           {children}
           <SectionChevron expanded={expanded} />

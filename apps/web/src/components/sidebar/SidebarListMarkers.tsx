@@ -3,8 +3,6 @@ import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { type CSSProperties, type ReactNode, useLayoutEffect } from "react";
 import { cn } from "~/lib/utils";
-import { observeVisibleAnimation } from "~/lib/visibleAnimation";
-import { ActivityShimmerOverlay } from "../chat/TimelineRowParts";
 import {
   animateSidebarLayoutChanges,
   sidebarMarkerId,
@@ -172,6 +170,7 @@ export function SidebarSectionHeader(props: {
         onClick={props.toggle.onToggle}
         expanded={props.toggle.expanded}
         chevronAfterLabel
+        shimmer={props.shimmer === true}
         tone={props.isDropTarget ? "accent" : props.dragging ? "emphasized" : "muted"}
         data-testid={`sidebar-${shelf}-shelf-toggle`}
         // The count sits 4px from the chevron (the row's 8px gap less 4px).
@@ -184,14 +183,7 @@ export function SidebarSectionHeader(props: {
           )
         }
       >
-        {props.shimmer ? (
-          <span ref={observeVisibleAnimation} className="relative text-sidebar-foreground/45">
-            {props.label}
-            <ActivityShimmerOverlay>{props.label}</ActivityShimmerOverlay>
-          </span>
-        ) : (
-          props.label
-        )}
+        {props.label}
       </CollapsibleSectionHeader>
     </SortableSidebarMarker>
   );

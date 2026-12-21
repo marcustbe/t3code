@@ -372,7 +372,9 @@ export function useTimelineFollow(input: TimelineFollowInput) {
   const onTimelineAnchorReady = (messageId: MessageId, anchorIndex: number, viewOffset: number) => {
     setLaidOutAnchor(messageId);
     const scroll = visitScroll();
-    if (scroll.positionedAnchor === messageId) {
+    // The list reports the anchor again whenever its rows lay out anew (a turn finishing); a
+    // reader who scrolled away stays where they are.
+    if (scroll.positionedAnchor === messageId || readFollow().mode !== "following") {
       return;
     }
     stopAnchorPositioning(scroll);

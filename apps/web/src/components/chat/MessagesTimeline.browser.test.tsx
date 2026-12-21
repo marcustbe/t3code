@@ -1246,6 +1246,136 @@ const CITATION_REQUEST = {
   },
 } satisfies NonNullable<TimelineProps["citationRequest"]>;
 
+describe("MessagesTimeline follow", () => {
+  function AnchoredTurnTimeline(props: {
+    readonly threadKey: string;
+    readonly entries: Entry[];
+    readonly isWorking: boolean;
+    readonly onFollow: (follow: ReturnType<typeof useTimelineFollow>) => void;
+    readonly onAnchorReady: (index: number) => void;
+    readonly onPositioningScroll: () => void;
+  }) {
+    const [staticProps] = useState(baseProps);
+    const listRef = useRef<LegendListRef | null>(null);
+    const [anchor, setTimelineAnchor] = useState<{
+      readonly threadKey: string | null;
+      readonly messageId: MessageId | null;
+    }>({ threadKey: props.threadKey, messageId: null });
+    const follow = useTimelineFollow({
+      legendListRef: listRef,
+      composerTimelineInset: 0,
+      routeThreadKey: props.threadKey,
+      activeThreadKey: props.threadKey,
+      isServerThread: false,
+      serverProjection: null,
+      threadStatus: "live",
+      activeActivityRun: null,
+      timelineAnchorMessageId: anchor.messageId,
+      setTimelineAnchor,
+    });
+    props.onFollow(follow);
+    return (
+      <div className="relative flex h-[600px] w-[800px] flex-col">
+        <MessagesTimeline
+          {...staticProps}
+          listRef={listRef}
+          routeThreadKey={props.threadKey}
+          timelineEntries={props.entries}
+          isWorking={props.isWorking}
+          anchorMessageId={anchor.messageId}
+          onAnchorReady={(messageId, index, offset) => {
+            follow.onTimelineAnchorReadyStable(messageId, index, offset);
+            props.onAnchorReady(index);
+          }}
+          onAnchorSizeChanged={follow.onTimelineAnchorSizeChangedStable}
+          liveFollowEnabled={follow.timelineLiveFollowEnabled}
+          opensAtReplyStart
+          onIsAtEndChange={follow.onIsAtEndChangeStable}
+          // Positioning the anchor holds the viewport's programmatic scroll before it moves.
+          onViewportAttach={(viewport) =>
+            follow.attachTimelineViewport({
+              ...viewport,
+              holdProgrammaticScroll: () => {
+                props.onPositioningScroll();
+                return viewport.holdProgrammaticScroll();
+              },
+            })
+          }
+        />
+      </div>
+    );
+  }
+
+  it("leaves a reader who scrolled up from a sent turn in place when the turn finishes", async () => {
+    setup();
+    const threadKey = `environment-local:thread-anchor-${Math.random().toString(36).slice(2)}`;
+    const runId = RunId.make("anchored-run");
+    const history = Array.from({ length: 12 }, (_, index) => [
+      message(`Question ${index}`, {}, `history-user-${index}`),
+      message(
+        `Answer ${index}. ${"Earlier reply. ".repeat(30)}`,
+        { role: "assistant" },
+        `history-reply-${index}`,
+      ),
+    ]).flat();
+    const turn = (chunks: number, working: boolean) => [
+      ...history,
+      message("Latest question", { runId }, "sent"),
+      ...Array.from({ length: 6 }, (_, index) =>
+        work(`sent-work-${index}`, { runId, label: `Ran step ${index}`, tone: "tool" }),
+      ),
+      message(
+        `${"Streamed paragraph. ".repeat(18)}\n\n`.repeat(chunks),
+        { role: "assistant", runId, streaming: working },
+        "sent-reply",
+      ),
+    ];
+    let follow: ReturnType<typeof useTimelineFollow> | null = null;
+    const readyIndices: number[] = [];
+    let positioningScrolls = 0;
+    const view = (entries: Entry[], isWorking: boolean) => (
+      <AnchoredTurnTimeline
+        threadKey={threadKey}
+        entries={entries}
+        isWorking={isWorking}
+        onFollow={(next) => (follow = next)}
+        onAnchorReady={(index) => readyIndices.push(index)}
+        onPositioningScroll={() => (positioningScrolls += 1)}
+      />
+    );
+    await using screen = await renderElement(view(history, false));
+    const viewport = screen.container.querySelector<HTMLElement>(".messages-timeline-scroll")!;
+    await vi.waitFor(() =>
+      expect(viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop).toBeLessThan(2),
+    );
+    await act(() => follow!.anchorNewTurn(threadKey, MessageId.make("sent")));
+    await screen.rerender(view(turn(6, true), true));
+    const rowTop = (id: string) =>
+      screen.container.querySelector(`[data-timeline-row-id="${id}"]`)?.getBoundingClientRect().top;
+    await vi.waitFor(() =>
+      expect(rowTop("entry-sent")).toBeLessThan(viewport.getBoundingClientRect().top + 400),
+    );
+    const box = viewport.getBoundingClientRect();
+    for (let step = 0; step < 9; step += 1) {
+      await cdp().send("Input.dispatchMouseEvent", {
+        type: "mouseWheel",
+        x: Math.round(box.left + box.width / 2),
+        y: Math.round(box.top + box.height / 2),
+        deltaX: 0,
+        deltaY: -100,
+      });
+    }
+    await expect.poll(() => follow!.timelineLiveFollowEnabled).toBe(false);
+    const scrollsWhenReleased = positioningScrolls;
+    const readiesWhenReleased = readyIndices.length;
+    await screen.rerender(view(turn(12, false), false));
+    // The finished rows lay out again, so the list reports the sent message's anchor again.
+    await vi.waitFor(() => expect(readyIndices.length).toBeGreaterThan(readiesWhenReleased));
+    expect(positioningScrolls).toBe(scrollsWhenReleased);
+    expect(follow!.timelineLiveFollowEnabled).toBe(false);
+  });
+});
+
 describe("MessagesTimeline citations", () => {
   it("moves focus to the cited response so screen readers follow it", async () => {
     await using _screen = await renderTimeline(

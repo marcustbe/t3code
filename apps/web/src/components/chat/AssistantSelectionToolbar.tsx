@@ -269,6 +269,7 @@ export function AssistantSelectionToolbar({
       ref={toolbarRef}
       role="toolbar"
       aria-label={gt`Selection actions`}
+      // Pill buttons in a 2px-padded rounded-2xl bar: the hover grey follows the bar's own curve.
       className="fixed z-50 flex flex-wrap gap-0.5 rounded-2xl p-0.5 text-foreground surface-glass shadow-(--hairline-edge-shadow)"
       onPointerDown={(event) => event.preventDefault()}
       onKeyDown={(event) => {
@@ -283,7 +284,7 @@ export function AssistantSelectionToolbar({
         <Button
           ref={citeButtonRef}
           type="button"
-          size="sm"
+          size="sm-pill"
           variant="ghost"
           disabled={tooLong}
           data-assistant-cite-action={hiddenThread ? undefined : tooLong ? "disabled" : "enabled"}
@@ -297,13 +298,19 @@ export function AssistantSelectionToolbar({
         </Button>
       ) : null}
       {onAskInSideChat ? (
-        <Button type="button" size="sm" variant="ghost" disabled={tooLong} onClick={askInSideChat}>
+        <Button
+          type="button"
+          size="sm-pill"
+          variant="ghost"
+          disabled={tooLong}
+          onClick={askInSideChat}
+        >
           <MessagesSquareIcon aria-hidden="true" />
           {gt`Ask in side chat`}
         </Button>
       ) : null}
       {readable ? (
-        <Button type="button" size="sm" variant="ghost" onClick={read}>
+        <Button type="button" size="sm-pill" variant="ghost" onClick={read}>
           <Volume2Icon aria-hidden="true" />
           {gt`Read from here`}
         </Button>

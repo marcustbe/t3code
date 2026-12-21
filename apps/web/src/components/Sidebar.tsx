@@ -3741,6 +3741,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                                 marker="working-header"
                                 label={gt({ context: "sidebar section" })`Working`}
                                 count={null}
+                                shimmer={workingThreads.length > 0}
                                 toggle={{
                                   expanded: workingShelfExpanded,
                                   onToggle: toggleWorkingShelf,

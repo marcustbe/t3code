@@ -3,6 +3,8 @@ import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { type CSSProperties, type ReactNode, useLayoutEffect } from "react";
 import { cn } from "~/lib/utils";
+import { observeVisibleAnimation } from "~/lib/visibleAnimation";
+import { ActivityShimmerOverlay } from "../chat/TimelineRowParts";
 import {
   animateSidebarLayoutChanges,
   sidebarMarkerId,
@@ -145,6 +147,8 @@ export function SidebarSectionHeader(props: {
   dragging?: boolean;
   isDropTarget?: boolean;
   toggle: { expanded: boolean; onToggle: () => void };
+  /** Working, while something runs: the label shimmers like a regenerating title. */
+  shimmer?: boolean;
 }) {
   const shelf =
     props.marker === "waiting-header"
@@ -180,7 +184,14 @@ export function SidebarSectionHeader(props: {
           )
         }
       >
-        {props.label}
+        {props.shimmer ? (
+          <span ref={observeVisibleAnimation} className="relative">
+            {props.label}
+            <ActivityShimmerOverlay>{props.label}</ActivityShimmerOverlay>
+          </span>
+        ) : (
+          props.label
+        )}
       </CollapsibleSectionHeader>
     </SortableSidebarMarker>
   );

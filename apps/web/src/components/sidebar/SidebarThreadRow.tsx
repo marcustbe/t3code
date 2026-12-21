@@ -750,6 +750,8 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
     };
   };
   const isRegeneratingTitle = thread.titleRegeneration != null;
+  // Titles in the Working shelf shimmer while their run goes, like the Working label above them.
+  const shimmerTitle = isRegeneratingTitle || props.section === "working";
   const localLastVisitedAt = useUiStateStore((state) => state.threadLastVisitedAtById[threadKey]);
   const lastVisitedAt = resolveThreadLastVisitedAt(thread.lastVisitedAt, localLastVisitedAt);
   const isSelected = useThreadSelectionStore((state) => state.selectedThreadKeys.has(threadKey));
@@ -1156,7 +1158,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
     />
   ) : (
     <span
-      ref={isRegeneratingTitle ? observeVisibleAnimation : undefined}
+      ref={shimmerTitle ? observeVisibleAnimation : undefined}
       className={cn(
         "min-w-0 flex-1 text-start text-sm font-medium transition-opacity motion-reduce:transition-none",
         // Long titles fade out before the time instead of ending in an ellipsis; -me-1
@@ -1164,7 +1166,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
         // hidden the fade runs to the row's right inset, where the time would end.
         // Two-line cards keep the time on the project line, so their title runs to the inset too.
         showTimestamps && (variant !== "card" || projectIconOnly) ? "-me-1" : "-me-2.5",
-        isRegeneratingTitle
+        shimmerTitle
           ? "relative line-fade-end text-muted-foreground"
           : "line-fade-end text-foreground",
       )}
@@ -1173,7 +1175,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
       onPointerLeave={resetTitleScroll}
     >
       {thread.title}
-      {isRegeneratingTitle ? (
+      {shimmerTitle ? (
         <ActivityShimmerOverlay className="truncate">{thread.title}</ActivityShimmerOverlay>
       ) : null}
     </span>

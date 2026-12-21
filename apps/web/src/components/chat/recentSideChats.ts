@@ -1,81 +1,55 @@
 import { useAtomValue } from "@effect/atom-react";
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
-import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import type { OrchestrationV2ThreadShell, ScopedThreadRef, ThreadId } from "@t3tools/contracts";
 import * as DateTime from "effect/DateTime";
 import { Atom } from "effect/reactivity";
 
-import { type ClosedViewEntry, useClosedViewStore } from "~/closedViewStore";
+import { useClosedViewStore } from "~/closedViewStore";
 import { environmentThreadShells } from "~/state/threads";
 
-const RECENT_SIDE_CHAT_LIMIT = 6;
-const NO_SIDE_CHATS = Atom.make<ReadonlyArray<EnvironmentThreadShell>>([]);
-const NO_THREAD_INDEX = Atom.make<ReadonlyMap<ThreadId, OrchestrationV2ThreadShell>>(new Map());
+const RECENT_SIDE_CHAT_LIMIT = 12;
+const NO_THREADS = Atom.make<ReadonlyArray<OrchestrationV2ThreadShell>>([]);
 
-/** Thread tabs closed from `hostRef`'s panel, newest close first. */
-const closedThreadTabIds = (
-  entries: ReadonlyArray<ClosedViewEntry>,
-  hostRef: ScopedThreadRef,
-): ThreadId[] => {
-  const hostKey = scopedThreadKey(hostRef);
-  const ids: ThreadId[] = [];
-  for (const entry of entries) {
-    if (entry.kind !== "panel-tab" || entry.surface.kind !== "thread") continue;
-    if (scopedThreadKey(entry.threadRef) !== hostKey) continue;
-    ids.push(entry.surface.threadId);
-  }
-  return ids;
-};
-
-/**
- * Whether the side chats menu has anything to list. Cheap enough to run while the menu is closed:
- * it reads neither the environment's thread index nor any thread shell.
- */
-export function useHasRecentSideChats(hostRef: ScopedThreadRef | null): boolean {
-  const sideChats = useAtomValue(
-    hostRef === null ? NO_SIDE_CHATS : environmentThreadShells.sideChatsAtom(hostRef),
-  );
-  const hostKey = hostRef === null ? null : scopedThreadKey(hostRef);
-  const closedThreadTab = useClosedViewStore(
-    (state) =>
-      hostKey !== null &&
-      state.entries.some(
-        (entry) =>
-          entry.kind === "panel-tab" &&
-          entry.surface.kind === "thread" &&
-          scopedThreadKey(entry.threadRef) === hostKey,
-      ),
-  );
-  return sideChats.length > 0 || closedThreadTab;
+export interface RecentSideChat {
+  readonly thread: OrchestrationV2ThreadShell;
+  /** The thread it was started from, shown under its title. */
+  readonly parentTitle: string | null;
 }
 
 /**
- * The thread's side chats and the chats closed from its panel (an agent's thread opened beside it),
- * most recently active first. Mount only while a menu shows it: it follows every thread's shell.
+ * Side chats from every thread of `hostRef`'s environment, plus threads closed from its panel (an
+ * agent's thread opened beside it), most recently active first. Mount only while a menu shows it:
+ * it follows every thread's shell.
  */
-export function useRecentSideChats(
-  hostRef: ScopedThreadRef | null,
-): ReadonlyArray<OrchestrationV2ThreadShell> {
-  const sideChats = useAtomValue(
-    hostRef === null ? NO_SIDE_CHATS : environmentThreadShells.sideChatsAtom(hostRef),
-  );
-  const index = useAtomValue(
+export function useRecentSideChats(hostRef: ScopedThreadRef | null): ReadonlyArray<RecentSideChat> {
+  const threads = useAtomValue(
     hostRef === null
-      ? NO_THREAD_INDEX
-      : environmentThreadShells.environmentThreadIndexAtom(hostRef.environmentId),
+      ? NO_THREADS
+      : environmentThreadShells.environmentThreadsAtom(hostRef.environmentId),
   );
   const closedEntries = useClosedViewStore((state) => state.entries);
   if (hostRef === null) return [];
-  const byId = new Map<ThreadId, OrchestrationV2ThreadShell>();
-  for (const id of [
-    ...sideChats.map((sideChat) => sideChat.id),
-    ...closedThreadTabIds(closedEntries, hostRef),
-  ]) {
-    const shell = index.get(id);
-    if (shell === undefined || shell.archivedAt !== null || shell.id === hostRef.threadId) continue;
-    byId.set(id, shell);
+  const hostKey = scopedThreadKey(hostRef);
+  const closedIds = new Set<ThreadId>();
+  for (const entry of closedEntries) {
+    if (entry.kind !== "panel-tab" || entry.surface.kind !== "thread") continue;
+    if (scopedThreadKey(entry.threadRef) === hostKey) closedIds.add(entry.surface.threadId);
   }
-  return [...byId.values()]
+  const byId = new Map(threads.map((thread) => [thread.id, thread] as const));
+  return threads
+    .filter(
+      (thread) =>
+        thread.archivedAt === null &&
+        thread.id !== hostRef.threadId &&
+        (thread.lineage.sideChat === true || closedIds.has(thread.id)),
+    )
     .toSorted((a, b) => DateTime.toEpochMillis(b.updatedAt) - DateTime.toEpochMillis(a.updatedAt))
-    .slice(0, RECENT_SIDE_CHAT_LIMIT);
+    .slice(0, RECENT_SIDE_CHAT_LIMIT)
+    .map((thread) => {
+      const parentId = thread.lineage.sideChat === true ? thread.lineage.parentThreadId : null;
+      return {
+        thread,
+        parentTitle: parentId === null ? null : (byId.get(parentId)?.title ?? null),
+      };
+    });
 }

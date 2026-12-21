@@ -26,7 +26,6 @@ import type {
   ContextMenuItem,
   EnvironmentId,
   IssueTrackerKind,
-  OrchestrationV2ThreadShell,
   PreviewSessionSnapshot,
   ProjectId,
   PullRequestState,
@@ -105,8 +104,6 @@ import {
   MenuGroup,
   MenuGroupLabel,
   MenuItem,
-  MenuItemDetail,
-  MenuItemLabel,
   MenuPopup,
   MenuSeparator,
   MenuShortcut,
@@ -115,7 +112,7 @@ import {
   MenuSubTrigger,
   MenuTrigger,
 } from "~/components/ui/menu";
-import { useHasRecentSideChats, useRecentSideChats } from "./chat/recentSideChats";
+import { type RecentSideChat, useRecentSideChats } from "./chat/recentSideChats";
 import { formatRelativeTimeLabel } from "~/timestampFormat";
 import { useBrowserDefaults } from "~/browser/browserDefaults";
 import { PanelTabCloseButton } from "~/components/ui/panel-tab-close-button";
@@ -415,32 +412,47 @@ function SurfaceMenuItem(props: {
 
 function RecentSideChatMenuItem(props: {
   environmentId: EnvironmentId;
-  thread: OrchestrationV2ThreadShell;
+  entry: RecentSideChat;
   onOpen: (threadId: ThreadId) => void;
 }) {
   const messages = useMessages();
-  const shell = useQuietThreadShell(scopeThreadRef(props.environmentId, props.thread.id));
+  const { thread, parentTitle } = props.entry;
+  const shell = useQuietThreadShell(scopeThreadRef(props.environmentId, thread.id));
   const state = sideChatTabState(shell);
   const title =
-    props.thread.lineage.sideChat === true
-      ? props.thread.title
-      : formatSubagentDisplayTitle(props.thread.title);
+    thread.lineage.sideChat === true ? thread.title : formatSubagentDisplayTitle(thread.title);
   return (
-    <MenuItem onClick={() => props.onOpen(props.thread.id)}>
-      <span className="relative inline-flex shrink-0">
-        <SideChatTabIcon environmentId={props.environmentId} threadId={props.thread.id} />
+    <MenuItem className="items-start" onClick={() => props.onOpen(thread.id)}>
+      <span className="relative mt-1.5 inline-flex shrink-0 text-muted-foreground">
+        <SideChatTabIcon environmentId={props.environmentId} threadId={thread.id} />
       </span>
-      <MenuItemLabel dir={textDirection(title)}>{title}</MenuItemLabel>
-      <MenuItemDetail>
-        {state === null
-          ? formatRelativeTimeLabel(DateTime.formatIso(props.thread.updatedAt), undefined, messages)
-          : messages(SIDE_CHAT_STATE_LABELS[state])}
-      </MenuItemDetail>
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5 py-1">
+        <span className="flex min-w-0 items-center gap-2">
+          <span className="min-w-0 flex-1 truncate" dir={textDirection(title)}>
+            {title}
+          </span>
+          <span
+            className={cn(
+              "shrink-0 text-xs font-medium tabular-nums",
+              state === null ? "text-muted-foreground/70" : "text-info-foreground",
+            )}
+          >
+            {state === null
+              ? formatRelativeTimeLabel(DateTime.formatIso(thread.updatedAt), undefined, messages)
+              : messages(SIDE_CHAT_STATE_LABELS[state])}
+          </span>
+        </span>
+        {parentTitle === null ? null : (
+          <span className="truncate text-muted-foreground text-xs" dir={textDirection(parentTitle)}>
+            {parentTitle}
+          </span>
+        )}
+      </span>
     </MenuItem>
   );
 }
 
-/** The + menu's Side chats row: a submenu once there are side chats to list, else it starts one. */
+/** The + menu's Side chats row: a submenu listing recent side chats. */
 function SideChatsSurfaceMenuEntry(props: {
   hostRef: ScopedThreadRef;
   available: boolean;
@@ -450,26 +462,13 @@ function SideChatsSurfaceMenuEntry(props: {
   onOpen: (threadId: ThreadId) => void;
   children: ReactNode;
 }) {
-  const hasRecent = useHasRecentSideChats(props.hostRef);
-  if (!hasRecent) {
-    return (
-      <SurfaceMenuItem
-        available={props.available}
-        disabledReason={props.disabledReason}
-        shortcut={props.shortcut}
-        onClick={props.onNew}
-      >
-        {props.children}
-      </SurfaceMenuItem>
-    );
-  }
   return (
     <MenuSub>
       <MenuSubTrigger className="[&>svg:last-child]:ms-0" aria-keyshortcuts={props.shortcut}>
         {props.children}
         <MenuShortcut>{props.shortcut}</MenuShortcut>
       </MenuSubTrigger>
-      <MenuSubPopup className="w-64">
+      <MenuSubPopup className="w-80">
         <SideChatsMenuItems
           hostRef={props.hostRef}
           newAvailable={props.available}
@@ -482,7 +481,7 @@ function SideChatsSurfaceMenuEntry(props: {
   );
 }
 
-/** "New side chat" over the thread's recent side chats; mounted only while its menu is open. */
+/** Recent side chats from every thread, then "New side chat"; mounted only while open. */
 function SideChatsMenuItems(props: {
   hostRef: ScopedThreadRef;
   newAvailable: boolean;
@@ -503,28 +502,32 @@ function SideChatsMenuItems(props: {
   );
   return (
     <>
+      <MenuGroup>
+        <MenuGroupLabel>
+          <T>Side chats</T>
+        </MenuGroupLabel>
+        {recent.length === 0 ? (
+          <p className="px-2 pt-0.5 pb-2 text-muted-foreground text-sm">
+            <T>No side chats yet.</T>
+          </p>
+        ) : (
+          <div className="max-h-96 overflow-y-auto">
+            {recent.map((entry) => (
+              <RecentSideChatMenuItem
+                key={entry.thread.id}
+                environmentId={props.hostRef.environmentId}
+                entry={entry}
+                onOpen={props.onOpen}
+              />
+            ))}
+          </div>
+        )}
+      </MenuGroup>
+      <MenuSeparator />
       {props.newAvailable || !props.newDisabledReason ? (
         newItem
       ) : (
         <DisabledReasonTooltip reason={props.newDisabledReason} trigger={newItem} />
-      )}
-      {recent.length === 0 ? null : (
-        <>
-          <MenuSeparator />
-          <MenuGroup>
-            <MenuGroupLabel>
-              <T>Recent</T>
-            </MenuGroupLabel>
-            {recent.map((thread) => (
-              <RecentSideChatMenuItem
-                key={thread.id}
-                environmentId={props.hostRef.environmentId}
-                thread={thread}
-                onOpen={props.onOpen}
-              />
-            ))}
-          </MenuGroup>
-        </>
       )}
     </>
   );
@@ -566,9 +569,7 @@ function RightPanelEmptyState(props: {
   const gt = useGT();
   const messages = useMessages();
   const [highlight, setHighlight] = useState(-1);
-  const hasRecentSideChats = useHasRecentSideChats(props.sideChatHostRef ?? null);
-  const sideChatsMenuHost =
-    hasRecentSideChats && props.onOpenSideChat ? (props.sideChatHostRef ?? null) : null;
+  const sideChatsMenuHost = props.onOpenSideChat ? (props.sideChatHostRef ?? null) : null;
 
   const allActions = [
     {
@@ -759,7 +760,7 @@ function RightPanelEmptyState(props: {
         </h3>
         <div className="flex flex-col gap-0.5">
           {actions.map((action) =>
-            action.available ? (
+            action.available || (action.label === "Side chats" && sideChatsMenuHost !== null) ? (
               <div
                 key={action.label}
                 className="group relative"
@@ -789,11 +790,11 @@ function RightPanelEmptyState(props: {
                       <ChevronDown className="size-3.5 text-muted-foreground" />
                       <Kbd>{action.shortcut}</Kbd>
                     </MenuTrigger>
-                    <MenuPopup align="start" side="bottom" sideOffset={4} className="w-64">
+                    <MenuPopup align="start" side="bottom" sideOffset={4} className="w-80">
                       <SideChatsMenuItems
                         hostRef={sideChatsMenuHost}
-                        newAvailable
-                        newDisabledReason=""
+                        newAvailable={action.available}
+                        newDisabledReason={action.disabledReason}
                         onNew={action.onClick}
                         onOpen={props.onOpenSideChat!}
                       />

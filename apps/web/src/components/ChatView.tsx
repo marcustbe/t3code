@@ -4907,7 +4907,7 @@ export default function ChatView(props: ChatViewProps) {
           onAddDevice={addDeviceSurfaceStable}
           onAddSubagents={isServerThread ? addSubagentsSurfaceStable : undefined}
           onAddSideChat={sideChatsOffered ? openSideChatStable : undefined}
-          sideChatHostRef={sideChatsOffered && isServerThread ? activeThreadRef : null}
+          sideChatHostRef={sideChatsOffered ? activeThreadRef : null}
           onOpenSideChat={openRecentSideChatStable}
           onAddDocs={addDocsSurfaceStable}
           browserAvailable={canOperatePreview && browserAvailable}

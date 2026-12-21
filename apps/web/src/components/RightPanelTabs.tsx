@@ -1,4 +1,5 @@
 import { msg, T, useGT, useMessages } from "gt-react";
+import * as DateTime from "effect/DateTime";
 import { contextMenuSourceOf } from "../contextMenuSource";
 import {
   preloadPullRequestDetailPanel,
@@ -25,10 +26,12 @@ import type {
   ContextMenuItem,
   EnvironmentId,
   IssueTrackerKind,
+  OrchestrationV2ThreadShell,
   PreviewSessionSnapshot,
   ProjectId,
   PullRequestState,
   ResolvedKeybindingsConfig,
+  ScopedThreadRef,
   ThreadId,
 } from "@t3tools/contracts";
 import { getTerminalLabel } from "@t3tools/shared/terminalLabelsCopy";
@@ -99,14 +102,21 @@ import { AndroidIcon, AppleIcon } from "~/components/Icons";
 import { Kbd } from "~/components/ui/kbd";
 import {
   Menu,
+  MenuGroup,
+  MenuGroupLabel,
   MenuItem,
+  MenuItemDetail,
+  MenuItemLabel,
   MenuPopup,
+  MenuSeparator,
   MenuShortcut,
   MenuSub,
   MenuSubPopup,
   MenuSubTrigger,
   MenuTrigger,
 } from "~/components/ui/menu";
+import { useHasRecentSideChats, useRecentSideChats } from "./chat/recentSideChats";
+import { formatRelativeTimeLabel } from "~/timestampFormat";
 import { useBrowserDefaults } from "~/browser/browserDefaults";
 import { PanelTabCloseButton } from "~/components/ui/panel-tab-close-button";
 import { faviconUrlForOrigin } from "@t3tools/shared/favicon";
@@ -189,6 +199,10 @@ export interface RightPanelTabsProps {
   onAddSubagents?: (() => void) | undefined;
   /** Absent where side chats are not offered. */
   onAddSideChat?: (() => void) | undefined;
+  /** The thread whose side chats the Side chats menu lists; absent lists none. */
+  sideChatHostRef?: ScopedThreadRef | null | undefined;
+  /** Opens a recent side chat (or a thread closed from this panel) as a tab. */
+  onOpenSideChat?: ((threadId: ThreadId) => void) | undefined;
   /** Absent where Ghost docs are not offered. */
   onAddDocs?: (() => void) | undefined;
   browserAvailable: boolean;
@@ -399,6 +413,123 @@ function SurfaceMenuItem(props: {
   return <DisabledReasonTooltip reason={props.disabledReason} trigger={item} />;
 }
 
+function RecentSideChatMenuItem(props: {
+  environmentId: EnvironmentId;
+  thread: OrchestrationV2ThreadShell;
+  onOpen: (threadId: ThreadId) => void;
+}) {
+  const messages = useMessages();
+  const shell = useQuietThreadShell(scopeThreadRef(props.environmentId, props.thread.id));
+  const state = sideChatTabState(shell);
+  const title =
+    props.thread.lineage.sideChat === true
+      ? props.thread.title
+      : formatSubagentDisplayTitle(props.thread.title);
+  return (
+    <MenuItem onClick={() => props.onOpen(props.thread.id)}>
+      <span className="relative inline-flex shrink-0">
+        <SideChatTabIcon environmentId={props.environmentId} threadId={props.thread.id} />
+      </span>
+      <MenuItemLabel dir={textDirection(title)}>{title}</MenuItemLabel>
+      <MenuItemDetail>
+        {state === null
+          ? formatRelativeTimeLabel(DateTime.formatIso(props.thread.updatedAt), undefined, messages)
+          : messages(SIDE_CHAT_STATE_LABELS[state])}
+      </MenuItemDetail>
+    </MenuItem>
+  );
+}
+
+/** The + menu's Side chats row: a submenu once there are side chats to list, else it starts one. */
+function SideChatsSurfaceMenuEntry(props: {
+  hostRef: ScopedThreadRef;
+  available: boolean;
+  disabledReason: string;
+  shortcut: string;
+  onNew: () => void;
+  onOpen: (threadId: ThreadId) => void;
+  children: ReactNode;
+}) {
+  const hasRecent = useHasRecentSideChats(props.hostRef);
+  if (!hasRecent) {
+    return (
+      <SurfaceMenuItem
+        available={props.available}
+        disabledReason={props.disabledReason}
+        shortcut={props.shortcut}
+        onClick={props.onNew}
+      >
+        {props.children}
+      </SurfaceMenuItem>
+    );
+  }
+  return (
+    <MenuSub>
+      <MenuSubTrigger className="[&>svg:last-child]:ms-0" aria-keyshortcuts={props.shortcut}>
+        {props.children}
+        <MenuShortcut>{props.shortcut}</MenuShortcut>
+      </MenuSubTrigger>
+      <MenuSubPopup className="w-64">
+        <SideChatsMenuItems
+          hostRef={props.hostRef}
+          newAvailable={props.available}
+          newDisabledReason={props.disabledReason}
+          onNew={props.onNew}
+          onOpen={props.onOpen}
+        />
+      </MenuSubPopup>
+    </MenuSub>
+  );
+}
+
+/** "New side chat" over the thread's recent side chats; mounted only while its menu is open. */
+function SideChatsMenuItems(props: {
+  hostRef: ScopedThreadRef;
+  newAvailable: boolean;
+  newDisabledReason: string;
+  onNew: () => void;
+  onOpen: (threadId: ThreadId) => void;
+}) {
+  const recent = useRecentSideChats(props.hostRef);
+  const newItem = (
+    <MenuItem
+      className={!props.newAvailable ? "data-disabled:pointer-events-auto" : undefined}
+      disabled={!props.newAvailable}
+      onClick={props.onNew}
+    >
+      <Plus />
+      <T>New side chat</T>
+    </MenuItem>
+  );
+  return (
+    <>
+      {props.newAvailable || !props.newDisabledReason ? (
+        newItem
+      ) : (
+        <DisabledReasonTooltip reason={props.newDisabledReason} trigger={newItem} />
+      )}
+      {recent.length === 0 ? null : (
+        <>
+          <MenuSeparator />
+          <MenuGroup>
+            <MenuGroupLabel>
+              <T>Recent</T>
+            </MenuGroupLabel>
+            {recent.map((thread) => (
+              <RecentSideChatMenuItem
+                key={thread.id}
+                environmentId={props.hostRef.environmentId}
+                thread={thread}
+                onOpen={props.onOpen}
+              />
+            ))}
+          </MenuGroup>
+        </>
+      )}
+    </>
+  );
+}
+
 function RightPanelEmptyState(props: {
   open: boolean;
   onAddBrowser: () => void;
@@ -414,6 +545,10 @@ function RightPanelEmptyState(props: {
   onAddSubagents?: (() => void) | undefined;
   /** Absent where side chats are not offered. */
   onAddSideChat?: (() => void) | undefined;
+  /** The thread whose side chats the Side chats menu lists; absent lists none. */
+  sideChatHostRef?: ScopedThreadRef | null | undefined;
+  /** Opens a recent side chat (or a thread closed from this panel) as a tab. */
+  onOpenSideChat?: ((threadId: ThreadId) => void) | undefined;
   /** Absent where Ghost docs are not offered. */
   onAddDocs?: (() => void) | undefined;
   browserAvailable: boolean;
@@ -431,6 +566,9 @@ function RightPanelEmptyState(props: {
   const gt = useGT();
   const messages = useMessages();
   const [highlight, setHighlight] = useState(-1);
+  const hasRecentSideChats = useHasRecentSideChats(props.sideChatHostRef ?? null);
+  const sideChatsMenuHost =
+    hasRecentSideChats && props.onOpenSideChat ? (props.sideChatHostRef ?? null) : null;
 
   const allActions = [
     {
@@ -508,7 +646,7 @@ function RightPanelEmptyState(props: {
     ...(props.onAddSideChat
       ? [
           {
-            label: msg("Side chat"),
+            label: msg("Side chats"),
             description: msg("Ask a side question while this thread keeps working."),
             icon: MessagesSquare,
             shortcut: "S",
@@ -632,29 +770,60 @@ function RightPanelEmptyState(props: {
                   )
                 }
               >
-                <button
-                  type="button"
-                  onPointerEnter={"onPreload" in action ? action.onPreload : undefined}
-                  onFocus={"onPreload" in action ? action.onPreload : undefined}
-                  onClick={action.onClick}
-                  className={cn(
-                    // The left sidebar's row grey: a faint darkening, never the pale accent.
-                    "flex h-8 w-full cursor-pointer items-center gap-2.5 rounded-(--control-radius) px-2.5 text-left text-sm group-hover:bg-sidebar-row-hover",
-                    isHighlighted(action) &&
-                      "bg-sidebar-row-hover forced-colors:outline-2 forced-colors:outline-solid forced-colors:-outline-offset-2",
-                  )}
-                >
-                  {actionIcon(action, "size-4")}
-                  <span
+                {action.label === "Side chats" && sideChatsMenuHost !== null ? (
+                  <Menu>
+                    <MenuTrigger
+                      render={
+                        <button
+                          type="button"
+                          className={cn(
+                            "flex h-8 w-full cursor-pointer items-center gap-2.5 rounded-(--control-radius) px-2.5 text-left text-sm group-hover:bg-sidebar-row-hover",
+                            isHighlighted(action) &&
+                              "bg-sidebar-row-hover forced-colors:outline-2 forced-colors:outline-solid forced-colors:-outline-offset-2",
+                          )}
+                        />
+                      }
+                    >
+                      {actionIcon(action, "size-4")}
+                      <span className="min-w-0 flex-1 truncate">{messages(action.label)}</span>
+                      <ChevronDown className="size-3.5 text-muted-foreground" />
+                      <Kbd>{action.shortcut}</Kbd>
+                    </MenuTrigger>
+                    <MenuPopup align="start" side="bottom" sideOffset={4} className="w-64">
+                      <SideChatsMenuItems
+                        hostRef={sideChatsMenuHost}
+                        newAvailable
+                        newDisabledReason=""
+                        onNew={action.onClick}
+                        onOpen={props.onOpenSideChat!}
+                      />
+                    </MenuPopup>
+                  </Menu>
+                ) : (
+                  <button
+                    type="button"
+                    onPointerEnter={"onPreload" in action ? action.onPreload : undefined}
+                    onFocus={"onPreload" in action ? action.onPreload : undefined}
+                    onClick={action.onClick}
                     className={cn(
-                      "min-w-0 flex-1 truncate",
-                      action.label === "Browser" && props.browserProfiles.length > 1 && "pr-7",
+                      // The left sidebar's row grey: a faint darkening, never the pale accent.
+                      "flex h-8 w-full cursor-pointer items-center gap-2.5 rounded-(--control-radius) px-2.5 text-left text-sm group-hover:bg-sidebar-row-hover",
+                      isHighlighted(action) &&
+                        "bg-sidebar-row-hover forced-colors:outline-2 forced-colors:outline-solid forced-colors:-outline-offset-2",
                     )}
                   >
-                    {messages(action.label)}
-                  </span>
-                  <Kbd>{action.shortcut}</Kbd>
-                </button>
+                    {actionIcon(action, "size-4")}
+                    <span
+                      className={cn(
+                        "min-w-0 flex-1 truncate",
+                        action.label === "Browser" && props.browserProfiles.length > 1 && "pr-7",
+                      )}
+                    >
+                      {messages(action.label)}
+                    </span>
+                    <Kbd>{action.shortcut}</Kbd>
+                  </button>
+                )}
                 {action.label === "Browser" && props.browserProfiles.length > 1 ? (
                   <Menu>
                     <MenuTrigger
@@ -1482,7 +1651,7 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
     ...(props.onAddSideChat
       ? [
           {
-            label: msg("Side chat"),
+            label: msg("Side chats"),
             icon: MessagesSquare,
             shortcut: "S",
             available: props.sideChatAvailable === true && !props.sideChatDisabledReason,
@@ -1953,6 +2122,29 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
                       </MenuSub>
                     );
                   }
+                  if (
+                    action.label === "Side chats" &&
+                    props.sideChatHostRef &&
+                    props.onOpenSideChat
+                  ) {
+                    return (
+                      <SideChatsSurfaceMenuEntry
+                        key={action.label}
+                        hostRef={props.sideChatHostRef}
+                        available={action.available}
+                        disabledReason={action.disabledReason}
+                        shortcut={action.shortcut}
+                        onNew={action.onClick}
+                        onOpen={(threadId) => {
+                          setAddSurfaceMenuOpen(false);
+                          props.onOpenSideChat?.(threadId);
+                        }}
+                      >
+                        <Icon />
+                        {messages(action.label)}
+                      </SideChatsSurfaceMenuEntry>
+                    );
+                  }
                   return (
                     <SurfaceMenuItem
                       key={action.label}
@@ -1997,6 +2189,8 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
             onAddDevice={props.onAddDevice}
             onAddSubagents={props.onAddSubagents}
             onAddSideChat={props.onAddSideChat}
+            sideChatHostRef={props.sideChatHostRef}
+            onOpenSideChat={props.onOpenSideChat}
             onAddDocs={props.onAddDocs}
             browserAvailable={props.browserAvailable}
             terminalAvailable={props.terminalAvailable}

@@ -3532,6 +3532,9 @@ export default function ChatView(props: ChatViewProps) {
     },
   });
   const openSideChatStable = useStableCallback(() => void sideChat.open());
+  const openRecentSideChatStable = useStableCallback((threadId: ThreadId) => {
+    if (activeThreadRef) useRightPanelStore.getState().openThread(activeThreadRef, threadId);
+  });
   // The citation goes to the side chat's own draft, unsent; this thread's draft stays as it is.
   const askInSideChatStable = useStableCallback((citation: AssistantCitation) =>
     sideChat.openDraft(formatAssistantCitationForComposer(citation)),
@@ -4904,6 +4907,8 @@ export default function ChatView(props: ChatViewProps) {
           onAddDevice={addDeviceSurfaceStable}
           onAddSubagents={isServerThread ? addSubagentsSurfaceStable : undefined}
           onAddSideChat={sideChatsOffered ? openSideChatStable : undefined}
+          sideChatHostRef={sideChatsOffered && isServerThread ? activeThreadRef : null}
+          onOpenSideChat={openRecentSideChatStable}
           onAddDocs={addDocsSurfaceStable}
           browserAvailable={canOperatePreview && browserAvailable}
           terminalAvailable={activeProject !== null && canOperateTerminal}

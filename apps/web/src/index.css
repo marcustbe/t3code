@@ -915,7 +915,8 @@ html[data-window-translucent]:has([data-slot="command-dialog-popup"]) body::befo
     transparent 100%
   );
   mask-repeat: no-repeat;
-  animation: live-activity-focus 2.2s var(--live-activity-focus-timing, steps(30)) infinite;
+  animation: live-activity-focus var(--live-activity-focus-duration, 2.2s)
+    var(--live-activity-focus-timing, steps(30)) infinite;
   animation-play-state: var(--visible-animation-state, paused);
   will-change: var(--visible-animation-will-change, auto);
 
@@ -928,7 +929,8 @@ html[data-window-translucent]:has([data-slot="command-dialog-popup"]) body::befo
 
 @utility live-activity-focus-counter {
   width: 100%;
-  animation: live-activity-focus-counter 2.2s var(--live-activity-focus-timing, steps(30)) infinite;
+  animation: live-activity-focus-counter var(--live-activity-focus-duration, 2.2s)
+    var(--live-activity-focus-timing, steps(30)) infinite;
   animation-play-state: var(--visible-animation-state, paused);
   will-change: var(--visible-animation-will-change, auto);
 
@@ -945,7 +947,10 @@ html[data-window-translucent]:has([data-slot="command-dialog-popup"]) body::befo
   --live-activity-focus-timing: linear;
   /* One fixed travel (px, read by visibleAnimation.ts) instead of each title's own width, so every
      band moves at the same speed and, put on one clock, sweeps down the sidebar together. */
-  --live-activity-focus-travel: 400px;
+  --live-activity-focus-travel: 300px;
+  /* 100px/s: slow enough to read as a glow; the travel is about a sidebar title's width plus half a band,
+     so the next sweep starts about as soon as one leaves the longest titles. */
+  --live-activity-focus-duration: 3s;
 }
 
 @utility live-activity-focus-aligned {

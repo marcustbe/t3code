@@ -2318,7 +2318,10 @@ it.layer(layerTest)("OrchestrationV2LayerLive", (it) => {
                 id: "sizes",
                 header: "Sizes",
                 question: "Which sizes?",
-                options: [],
+                options: [
+                  { label: "Small", description: "Small" },
+                  { label: "Large", description: "Large" },
+                ],
                 multiSelect: true,
               },
               {
@@ -2562,12 +2565,15 @@ it.layer(layerTest)("OrchestrationV2LayerLive", (it) => {
         commandId: CommandId.make("runtime-async-question-files-answer"),
         threadId,
         requestId,
-        answers: { color: "", sizes: ["Small"], note: "" },
+        answers: { color: "", sizes: ["Small", "Large", "Check stock first"], note: "" },
         attachmentsByQuestionId: { color: [screenshot] },
       });
       const answered = yield* orchestrator.getThreadProjection(threadId);
       assert.equal(answered.messages.length, 1);
-      assert.equal(answered.messages[0]?.text, "Which color?\n\nWhich sizes?\nSmall");
+      assert.equal(
+        answered.messages[0]?.text,
+        "Which color?\n\nWhich sizes?\nSmall, Large\nCheck stock first",
+      );
       assert.deepEqual(answered.messages[0]?.attachments, [screenshot]);
     }),
   );

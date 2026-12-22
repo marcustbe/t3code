@@ -36,7 +36,7 @@ interface PendingUserInputPanelProps {
   answers: Record<string, PendingUserInputDraftAnswer>;
   questionIndex: number;
   /** False when the option could not be taken; the panel then neither selects nor advances. */
-  onToggleOption: (questionId: string, optionValue: string) => boolean;
+  onToggleOption: (questionId: string, optionValue: string) => void;
   onAdvance: () => void;
   onDismiss: (requestId: RuntimeRequestId) => void;
 }
@@ -93,7 +93,7 @@ const ComposerPendingUserInputCard = memo(function ComposerPendingUserInputCard(
   isResponding: boolean;
   answers: Record<string, PendingUserInputDraftAnswer>;
   questionIndex: number;
-  onToggleOption: (questionId: string, optionValue: string) => boolean;
+  onToggleOption: (questionId: string, optionValue: string) => void;
   onAdvance: () => void;
   onDismiss: (requestId: RuntimeRequestId) => void;
 }) {
@@ -113,9 +113,8 @@ const ComposerPendingUserInputCard = memo(function ComposerPendingUserInputCard(
   const activeQuestion = progress.activeQuestion;
   const customAnswerActive = progress.customAnswer.trim().length > 0;
   // Read before later hooks to preserve the question's compiler cache.
-  const draftSelectedOptions = activeQuestion?.options.map(
-    (option) =>
-      !customAnswerActive && progress.selectedOptionValues.includes(option.value ?? option.label),
+  const draftSelectedOptions = activeQuestion?.options.map((option) =>
+    progress.selectedOptionValues.includes(option.value ?? option.label),
   );
   const isCollapsed = collapsedQuestionId !== null && collapsedQuestionId === activeQuestion?.id;
 
@@ -124,8 +123,7 @@ const ComposerPendingUserInputCard = memo(function ComposerPendingUserInputCard(
     activeQuestion &&
     !activeQuestion.multiSelect &&
     (optimisticSingleSelect.questionId !== activeQuestion.id ||
-      (!customAnswerActive &&
-        progress.selectedOptionValues.includes(optimisticSingleSelect.optionValue)))
+      progress.selectedOptionValues.includes(optimisticSingleSelect.optionValue))
   ) {
     setOptimisticSingleSelect(null);
   }
@@ -148,7 +146,12 @@ const ComposerPendingUserInputCard = memo(function ComposerPendingUserInputCard(
       onToggleOption(questionId, optionValue);
       return;
     }
-    if (!onToggleOption(questionId, optionValue)) return;
+    // Next to typed text a picked option toggles off, so only a new pick may advance.
+    if (customAnswerActive && progress.selectedOptionValues.includes(optionValue)) {
+      if (autoAdvanceTimerRef.current === null) onToggleOption(questionId, optionValue);
+      return;
+    }
+    onToggleOption(questionId, optionValue);
     setOptimisticSingleSelect({ questionId, optionValue });
     if (autoAdvanceTimerRef.current !== null) {
       window.clearTimeout(autoAdvanceTimerRef.current);

@@ -6,6 +6,7 @@ import {
   resolvePendingUserInputAnswer,
   setPendingUserInputCustomAnswer,
   togglePendingUserInputOptionSelection,
+  type PendingUserInputDraftAnswer,
 } from "./pendingUserInput.ts";
 
 const singleSelectQuestion = {
@@ -32,13 +33,20 @@ const nativeChoiceQuestion = {
 } as const;
 
 describe("resolvePendingUserInputAnswer", () => {
-  it("prefers a custom answer over selected options", () => {
-    expect(
-      resolvePendingUserInputAnswer(singleSelectQuestion, {
-        selectedOptionValues: ["Orchestration-first"],
-        customAnswer: "Keep the existing envelope for one release",
-      }),
-    ).toBe("Keep the existing envelope for one release");
+  it("answers with the selected options and the typed text together, in either order", () => {
+    const text = "Keep the existing envelope for one release";
+    for (const multiSelect of [true, false]) {
+      const question = { ...singleSelectQuestion, multiSelect };
+      const pick = (draft?: PendingUserInputDraftAnswer) =>
+        togglePendingUserInputOptionSelection(question, draft, "Node.js");
+      const type = (draft?: PendingUserInputDraftAnswer) =>
+        setPendingUserInputCustomAnswer(question, draft, text);
+      const expected = multiSelect ? ["Node.js", text] : `Node.js\n${text}`;
+      expect(resolvePendingUserInputAnswer(question, type(pick()))).toEqual(expected);
+      expect(resolvePendingUserInputAnswer(question, pick(type()))).toEqual(expected);
+      // Picking the option again takes it back out and leaves the text.
+      expect(resolvePendingUserInputAnswer(question, pick(pick(type())))).toBe(text);
+    }
   });
 
   it("lets an optional text question stay blank", () => {

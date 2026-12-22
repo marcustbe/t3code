@@ -602,7 +602,7 @@ export interface ChatComposerProps {
   ) => void;
   onResume: () => void;
   onInterrupt: () => void;
-  onSelectActivePendingUserInputOption: (questionId: string, optionValue: string) => boolean;
+  onSelectActivePendingUserInputOption: (questionId: string, optionValue: string) => void;
   onAdvanceActivePendingUserInput: () => void;
   onDismissActivePendingUserInput: (requestId: RuntimeRequestId) => void;
   onPreviousActivePendingUserInputQuestion: () => void;
@@ -3539,10 +3539,9 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       runtimeMode: compatibleRuntimeMode,
       runtimeModeCeilingDenial,
       runtimeModeLimits,
-      // Writing to customAnswer clears selected options and is ignored when selections are required.
+      // Text cannot stand in for selections the question requires.
       canInsertComposerText:
         canInsertComposerText &&
-        (activePendingProgress?.selectedOptionValues.length ?? 0) === 0 &&
         !(
           activePendingProgress?.activeQuestion?.multiSelect === true &&
           activePendingProgress.activeQuestion.required === true &&

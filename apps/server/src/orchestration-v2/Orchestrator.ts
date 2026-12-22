@@ -38,6 +38,7 @@ import {
   NodeId,
   type ModelSelection,
   OrchestrationV2Command,
+  type OrchestrationV2UserInputQuestion,
   type OrchestrationV2InternalCommand,
   type OrchestrationV2LimitRecoveryUpdate,
   type OrchestrationV2Notification,
@@ -250,9 +251,23 @@ import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAda
 import * as ServerSettings from "../serverSettings.ts";
 import { limitRecoveryCommand } from "./usageLimitRecovery.ts";
 
-const isMessageQuestionAnswer = Schema.is(
-  Schema.Union([TrimmedNonEmptyString, Schema.NonEmptyArray(TrimmedNonEmptyString)]),
-);
+const MessageQuestionAnswer = Schema.Union([
+  TrimmedNonEmptyString,
+  Schema.NonEmptyArray(TrimmedNonEmptyString),
+]);
+const isMessageQuestionAnswer = Schema.is(MessageQuestionAnswer);
+
+/** The selected options on one line, and text typed next to them on its own line below. */
+function messageAnswerText(
+  question: OrchestrationV2UserInputQuestion,
+  answer: typeof MessageQuestionAnswer.Type,
+): string {
+  if (typeof answer === "string") return answer.trim();
+  const options = new Set(question.options.map((option) => option.value ?? option.label));
+  const selected = answer.filter((entry) => options.has(entry));
+  const typed = answer.filter((entry) => !options.has(entry));
+  return [selected.join(", "), ...typed].filter(Boolean).join("\n").trim();
+}
 
 export class OrchestratorDispatchError extends Schema.TaggedError<OrchestratorDispatchError>()(
   "OrchestratorDispatchError",
@@ -13068,8 +13083,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
             replies.push(question.question);
             continue;
           }
-          const text = typeof answer === "string" ? answer : answer.join(", ");
-          replies.push(`${question.question}\n${text.trim()}`);
+          replies.push(`${question.question}\n${messageAnswerText(question, answer)}`);
         }
         if (replies.length === 0) {
           return yield* new OrchestratorDispatchError({
@@ -13088,8 +13102,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         for (const question of approvalTurnItem.questions) {
           const answer = answers?.[question.id];
           if (!isMessageQuestionAnswer(answer)) continue;
-          const text = typeof answer === "string" ? answer : answer.join(", ");
-          replies.push(`${question.question}\n${text.trim()}`);
+          replies.push(`${question.question}\n${messageAnswerText(question, answer)}`);
         }
       }
 

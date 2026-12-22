@@ -54,7 +54,16 @@ export function projectPendingUserInputAnswer(
   answer: unknown,
   records: ReadonlyArray<AnswerContextRecord>,
 ) {
-  if (typeof answer !== "string" || records.length === 0) return answer;
+  if (records.length === 0) return answer;
+  // Text typed next to checked options is the last entry of their list.
+  if (Array.isArray(answer)) {
+    return answer.map((entry: unknown) => projectAnswerText(entry, records));
+  }
+  return projectAnswerText(answer, records);
+}
+
+function projectAnswerText(answer: unknown, records: ReadonlyArray<AnswerContextRecord>) {
+  if (typeof answer !== "string") return answer;
   const recordsById = new Map(records.map((record) => [record.contextId, record]));
   return replaceComposerContextReferences(answer, (reference) => {
     const record = recordsById.get(reference.contextId);
@@ -102,28 +111,6 @@ export function carryDisplacedCustomAnswerIntoPrompt(
     return displaced;
   }
   return `${prompt.trimEnd()}${DISPLACED_ANSWER_SEPARATOR}${displaced}`;
-}
-
-/**
- * Takes set-aside answer text back out of the thread draft once it is the answer again.
- * `laterDisplaced` is what was set aside after it, in order: together they locate this copy,
- * so equal text inside another answer or the user's own draft is never the one removed.
- */
-export function withdrawDisplacedCustomAnswerFromPrompt(
-  prompt: string,
-  displaced: string,
-  laterDisplaced: ReadonlyArray<string> = [],
-): string {
-  const text = displaced.trim();
-  if (text.length === 0) return prompt;
-  const later = laterDisplaced.map((entry) => entry.trim()).filter((entry) => entry.length > 0);
-  const suffix = [text, ...later].join(DISPLACED_ANSWER_SEPARATOR);
-  if (!prompt.endsWith(suffix)) return prompt;
-  const before = prompt.slice(0, prompt.length - suffix.length);
-  const after = later.join(DISPLACED_ANSWER_SEPARATOR);
-  if (before.length === 0) return after;
-  if (!before.endsWith(DISPLACED_ANSWER_SEPARATOR)) return prompt;
-  return after.length === 0 ? before.slice(0, -DISPLACED_ANSWER_SEPARATOR.length) : before + after;
 }
 
 function countAnsweredPendingUserInputQuestions(

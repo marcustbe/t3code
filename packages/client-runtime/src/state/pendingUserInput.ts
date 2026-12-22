@@ -58,7 +58,11 @@ export function normalizeSelectedOptionValues(
   );
 }
 
-/** The answer to submit for one question, or null while it is unanswered. */
+/**
+ * The answer to submit for one question, or null while it is unanswered. Typed text goes along
+ * with the selection: as the last entry of a multi-select's list, and under the option's label for
+ * a single choice, where providers take one string and read any that is not an option as custom.
+ */
 export function resolvePendingUserInputAnswer(
   question: PendingUserInputQuestion,
   draft: PendingUserInputDraftAnswer | undefined,
@@ -75,14 +79,12 @@ export function resolvePendingUserInputAnswer(
       : question.initialAnswer !== undefined
         ? (draft?.customAnswer ?? null)
         : normalizeDraftAnswer(draft?.customAnswer);
-  if (customAnswer !== null && customAnswer.length > 0 && !selectionsRequired) {
-    return customAnswer;
-  }
   if (question.required === false && question.options.length === 0) {
     return "";
   }
 
   const selectedOptionValues = normalizeSelectedOptionValues(question, draft?.selectedOptionValues);
+  const typedText = customAnswer !== null && customAnswer.length > 0 ? customAnswer : null;
   const fallback =
     customAnswer ??
     (question.allowCustomAnswer !== false && (draft?.attachmentCount ?? 0) > 0 ? "" : null);
@@ -91,11 +93,15 @@ export function resolvePendingUserInputAnswer(
     if (selectedOptionValues.length === 0) {
       return selectionsRequired ? null : (fallback ?? (question.required ? null : []));
     }
-    return selectedOptionValues.length >= (question.minSelections ?? 1)
-      ? selectedOptionValues
-      : null;
+    if (selectedOptionValues.length < (question.minSelections ?? 1)) return null;
+    return typedText === null ? selectedOptionValues : [...selectedOptionValues, typedText];
   }
-  return selectedOptionValues[0] ?? fallback;
+  const selected = selectedOptionValues[0];
+  if (selected === undefined || typedText === null) return selected ?? fallback;
+  const label = question.options.find(
+    (option) => (option.value ?? option.label) === selected,
+  )?.label;
+  return `${label ?? selected}\n${typedText}`;
 }
 
 export function setPendingUserInputCustomAnswer(
@@ -107,8 +113,9 @@ export function setPendingUserInputCustomAnswer(
     return draft ?? {};
   }
 
+  // A suggested answer is edited as a whole, so it replaces the options instead of joining them.
   const selectedOptionValues =
-    question.initialAnswer !== undefined || customAnswer.trim().length > 0
+    question.initialAnswer !== undefined
       ? undefined
       : normalizeSelectedOptionValues(question, draft?.selectedOptionValues);
   return {
@@ -122,10 +129,6 @@ export function isPendingUserInputOptionSelected(
   draft: PendingUserInputDraftAnswer | undefined,
   optionValue: string,
 ): boolean {
-  if (question.allowCustomAnswer !== false && normalizeDraftAnswer(draft?.customAnswer)) {
-    return false;
-  }
-
   const resolvedOptionValue = resolvePendingUserInputOptionValue(question, optionValue);
   return (
     resolvedOptionValue !== null &&
@@ -135,7 +138,10 @@ export function isPendingUserInputOptionSelected(
   );
 }
 
-/** Toggles an offered option. An unknown option returns the same draft. */
+/**
+ * Toggles an offered option and keeps the typed text. A single choice can only be cleared while
+ * there is text to answer with instead. An unknown option returns the same draft.
+ */
 export function togglePendingUserInputOptionSelection(
   question: PendingUserInputQuestion,
   draft: PendingUserInputDraftAnswer | undefined,
@@ -146,27 +152,25 @@ export function togglePendingUserInputOptionSelection(
     return draft ?? {};
   }
 
+  const customAnswer = question.initialAnswer === undefined ? (draft?.customAnswer ?? "") : "";
+  const selectedOptionValues = normalizeSelectedOptionValues(question, draft?.selectedOptionValues);
   if (question.multiSelect) {
-    const selectedOptionValues = normalizeSelectedOptionValues(
-      question,
-      draft?.selectedOptionValues,
-    );
     const nextSelectedOptionValues = selectedOptionValues.includes(resolvedOptionValue)
       ? selectedOptionValues.filter((value) => value !== resolvedOptionValue)
       : [...selectedOptionValues, resolvedOptionValue];
 
     return {
-      customAnswer: "",
+      customAnswer,
       ...(nextSelectedOptionValues.length > 0
         ? { selectedOptionValues: nextSelectedOptionValues }
         : {}),
     };
   }
 
-  return {
-    customAnswer: "",
-    selectedOptionValues: [resolvedOptionValue],
-  };
+  if (selectedOptionValues.includes(resolvedOptionValue) && customAnswer.trim().length > 0) {
+    return { customAnswer };
+  }
+  return { customAnswer, selectedOptionValues: [resolvedOptionValue] };
 }
 
 /**

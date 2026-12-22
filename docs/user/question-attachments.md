@@ -1,6 +1,6 @@
 # Answering agent questions
 
-When an agent needs a decision or input from you, a tinted **Needs your decision** (or **Needs your input**) card sits above the composer and the thread shows the same question icon in the sidebar. Pick an option, or type your own answer and send it.
+When an agent needs a decision or input from you, the question sits in a grey glass card above the composer and the thread shows a question icon in the sidebar. Pick an option, or type your own answer and send it.
 
 Agents ask with Ghost's `ask_user` tool or their provider's own question tool. An `ask_user` question stays open after the agent's turn ends; your answer starts the next turn, or steers the one still running. Dismiss it with **×** to leave it unanswered. Stopping the agent also closes its open questions.
 

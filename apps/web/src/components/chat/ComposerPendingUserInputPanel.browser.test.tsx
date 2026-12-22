@@ -73,24 +73,15 @@ it.each<{ focus: string; control: ReactNode; toggles: boolean }>([
   },
 );
 
-it.each([
-  { options: prompt.questions[0]!.options, title: "Needs your decision" },
-  { options: [], title: "Needs your input" },
-])("titles a question with $options.length options '$title'", async ({ options, title }) => {
-  await using screen = await render(
-    <ComposerPendingUserInputPanel
-      pendingUserInputs={[{ ...prompt, questions: [{ ...prompt.questions[0]!, options }] }]}
-      cwd={undefined}
-      threadRef={threadRef}
-      respondingRequestIds={[]}
-      answers={{}}
-      questionIndex={0}
-      onToggleOption={vi.fn(() => true)}
-      onAdvance={vi.fn()}
-      onDismiss={vi.fn()}
-    />,
-  );
-  await expect.element(screen.getByText(title)).toBeVisible();
+it("keeps the question in view while its options are folded away", async () => {
+  await using screen = await render(panel(vi.fn(() => true)));
+  const question = screen.getByText("How should this ship?");
+  const toggle = screen.getByRole("button", { name: "Hide the question and its options" });
+  await expect.element(question).toBeVisible();
+
+  await toggle.click();
+  await expect.element(screen.getByText("Incremental")).not.toBeInTheDocument();
+  await expect.element(question).toBeVisible();
 });
 
 it("picks an option with Alt+1 from the answer box while keeping bare digits typing", async () => {

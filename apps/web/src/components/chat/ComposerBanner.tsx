@@ -33,8 +33,9 @@ const errorColors =
   "[--chat-composer-attached-outline:color-mix(in_srgb,var(--error)_32%,transparent)] [--chat-composer-attached-tint:color-mix(in_srgb,var(--error)_8%,transparent)]";
 
 const variantColors: Record<ComposerBannerVariant, string> = {
+  // Grey glass: more of the conversation shows through than on the other banners.
   decision:
-    "[--chat-composer-attached-outline:color-mix(in_srgb,var(--decision)_45%,var(--card))] [--chat-composer-attached-tint:color-mix(in_srgb,var(--decision)_10%,transparent)]",
+    "[--glass-blur:20px] [--glass-opacity:55%] [--chat-composer-attached-outline:color-mix(in_srgb,var(--foreground)_12%,var(--card))] [--chat-composer-attached-tint:color-mix(in_srgb,var(--foreground)_7%,transparent)]",
   default: neutralOutline,
   error: errorColors,
   info: neutralOutline,

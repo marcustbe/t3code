@@ -870,7 +870,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
               ? {
                   label: gt({ context: "thread status: needs user input" })`Input`,
                   icon: "input" as const,
-                  className: "text-decision-foreground",
+                  className: "text-sidebar-foreground",
                 }
               : status === "request"
                 ? {

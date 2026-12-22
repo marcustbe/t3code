@@ -4,6 +4,7 @@ import {
   findTerminalTurnFoldAssistantIndex,
   selectRetainedTurnFoldAssistantIds,
   selectTurnFoldSteerAnswerIds,
+  turnItemFoldReplyEntry,
   type TurnFoldReplyEntry,
 } from "./turnFoldReplies.ts";
 
@@ -43,6 +44,14 @@ describe("turnFoldReplies", () => {
     it("keeps the answer when only housekeeping separates them", () => {
       expect(retained(answer, watch)).toEqual(["answer"]);
       expect(retained(answer, { kind: "reasoning" })).toEqual(["answer"]);
+      // `ask_user` leaves its call and its question card behind, and the turn goes on past both.
+      expect(
+        retained(
+          answer,
+          { kind: "work", toolName: "mcp__t3-code__ask_user" },
+          turnItemFoldReplyEntry({ type: "user_input_request", responseMode: "message" }),
+        ),
+      ).toEqual(["answer"]);
       expect(
         retained(answer, watch, { kind: "assistant", id: "note", text: "The watch is on." }),
       ).toEqual(["answer"]);

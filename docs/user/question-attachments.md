@@ -1,11 +1,17 @@
-# Files in question answers
+# Answering agent questions
+
+When an agent needs a decision or input from you, a tinted **Needs your decision** (or **Needs your input**) card sits above the composer and the thread shows the same question icon in the sidebar. Pick an option, or type your own answer and send it.
+
+Agents ask with Ghost's `ask_user` tool or their provider's own question tool. An `ask_user` question stays open after the agent's turn ends; your answer starts the next turn, or steers the one still running. Dismiss it with **×** to leave it unanswered. Stopping the agent also closes its open questions.
+
+## Files in question answers
 
 When an agent asks a question that accepts a custom answer, you can attach files or paste images alongside (or instead of) a typed response.
 
 - **Web and desktop**: Click **Attach files** or paste an image into the answer field.
 - **Mobile**: Tap the attachment button to choose photos or files.
 
-## Behavior and limits
+### Behavior and limits
 
 - **Limits**: Up to 100 files across one set of answers, with the same per-file and image size limits as the [composer](./composer.md#attach-files).
 - **Per-question drafts**: Each question keeps its own attachments while you move between questions, separate from your main composer draft. Wait for uploads to finish before submitting.

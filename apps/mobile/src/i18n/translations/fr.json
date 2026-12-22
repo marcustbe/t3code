@@ -5640,6 +5640,26 @@
       }
     ]
   ],
+  "cf368c0caf45d790": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "Vous a posé une question",
+        "other": ["Vous a interrogé ", ["count"], " fois"]
+      }
+    ]
+  ],
+  "af6352d2899a3e52": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "A tenté de vous poser une question",
+        "other": ["A tenté de vous interroger ", ["count"], " fois"]
+      }
+    ]
+  ],
   "f3b26c9b5a357a8a": [
     [
       "count",

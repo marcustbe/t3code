@@ -160,6 +160,7 @@ it.effect(
         .map(({ tool }) => [tool.name, tool._meta]);
       expect(alwaysLoad).toEqual([
         ["t3_background_wait", { "anthropic/alwaysLoad": true }],
+        ["ask_user", { "anthropic/alwaysLoad": true }],
         ["request_secret", { "anthropic/alwaysLoad": true }],
         ["send_to_user", { "anthropic/alwaysLoad": true }],
       ]);

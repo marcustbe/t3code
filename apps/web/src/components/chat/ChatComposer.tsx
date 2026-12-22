@@ -4627,7 +4627,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
           <ReadAloudBar />
           {showComposerTopDrawer ? (
             <ComposerBanner.Attachment>
-              <ComposerBanner.Root data-chat-composer-top-drawer="true" variant="info">
+              <ComposerBanner.Root data-chat-composer-top-drawer="true" variant="decision">
                 {pendingUserInputs.length > 0 ? (
                   <ComposerPendingUserInputPanel
                     pendingUserInputs={pendingUserInputs}

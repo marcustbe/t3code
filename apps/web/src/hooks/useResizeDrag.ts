@@ -1,7 +1,12 @@
 import { type PointerEvent, useState } from "react";
 
 import { shieldEmbeddedContent } from "../browser/guestPointerShield";
-import { snapWidth } from "../lib/resizeSnap";
+import { SNAP_DISTANCE, snapWidth } from "../lib/resizeSnap";
+
+/** How far back (ms) the release speed looks; a pointer that rested longer than this has none. */
+const RELEASE_SPEED_WINDOW = 80;
+/** Release speed (CSS px/ms) from which letting go counts as a flick; a zoomed-in app covers fewer. */
+export const FLICK_SPEED = 0.35;
 
 export interface ResizeBounds {
   readonly min: number;
@@ -17,7 +22,8 @@ interface ResizeSession {
   snapPoints?: readonly number[];
   resize: (width: number, rawWidth: number) => number;
   cancelOnInterrupt?: boolean;
-  finish: (width: number, moved: boolean) => void;
+  /** `speed` is px/ms at release, positive while the width was growing. */
+  finish: (width: number, moved: boolean, speed: number) => void;
   cleanup?: (committed: boolean) => void;
 }
 
@@ -33,6 +39,9 @@ interface ActiveDrag<T extends HTMLElement> {
   pendingX: number;
   width: number;
   moved: boolean;
+  /** Snap points the drag has been clear of, so one it starts on can't pull a short drag back. */
+  armedSnapPoints: Set<number>;
+  trail: { x: number; time: number }[];
   frame: number | null;
   onBlur: () => void;
   onWindowPointer: (event: globalThis.PointerEvent) => void;
@@ -48,11 +57,33 @@ function createResizeDrag<T extends HTMLElement>() {
     const delta = (active.pendingX - active.startX) * (active.session.edge === "left" ? -1 : 1);
     if (Math.abs(delta) > 2) active.moved = true;
     const { bounds, snapPoints = [] } = active.session;
-    const inBounds = snapPoints.filter((point) => point >= bounds.min && point <= bounds.max);
     const rawWidth = active.session.width + delta;
-    active.width = active.session.resize(
-      snapWidth(clampToBounds(rawWidth, bounds), inBounds),
-      rawWidth,
+    const width = clampToBounds(rawWidth, bounds);
+    for (const point of snapPoints) {
+      if (Math.abs(width - point) > SNAP_DISTANCE) active.armedSnapPoints.add(point);
+    }
+    const reachable = snapPoints.filter(
+      (point) => active.armedSnapPoints.has(point) && point >= bounds.min && point <= bounds.max,
+    );
+    active.width = active.session.resize(snapWidth(width, reachable), rawWidth);
+  };
+
+  const track = (active: ActiveDrag<T>, event: { clientX: number; timeStamp: number }) => {
+    active.pendingX = event.clientX;
+    active.trail.push({ x: event.clientX, time: event.timeStamp });
+    // The last point before the window stays: sparse moves would otherwise leave no distance to measure.
+    const recent = active.trail.findIndex(
+      (point) => event.timeStamp - point.time <= RELEASE_SPEED_WINDOW,
+    );
+    active.trail.splice(0, Math.max(0, recent - 1));
+  };
+
+  const releaseSpeed = (active: ActiveDrag<T>) => {
+    const first = active.trail[0];
+    const last = active.trail.at(-1);
+    if (!first || !last || last.time <= first.time) return 0;
+    return (
+      ((last.x - first.x) / (last.time - first.time)) * (active.session.edge === "left" ? -1 : 1)
     );
   };
 
@@ -79,14 +110,14 @@ function createResizeDrag<T extends HTMLElement>() {
     doc.body.style.removeProperty("cursor");
     doc.body.style.removeProperty("user-select");
     active.session.cleanup?.(commit);
-    if (commit) active.session.finish(active.width, active.moved);
+    if (commit) active.session.finish(active.width, active.moved, releaseSpeed(active));
   };
 
   const end = (event: PointerEvent<T>, usePosition: boolean) => {
     const active = drag;
     if (!active || active.pointerId !== event.pointerId) return;
     event.preventDefault();
-    if (usePosition) active.pendingX = event.clientX;
+    if (usePosition) track(active, event);
     finish(usePosition || !active.session.cancelOnInterrupt);
   };
 
@@ -119,7 +150,7 @@ function createResizeDrag<T extends HTMLElement>() {
       const onWindowPointer = (windowEvent: globalThis.PointerEvent) => {
         if (windowEvent.pointerId !== pointerId) return;
         if (windowEvent.type === "pointermove" && (windowEvent.buttons & 1) !== 0) return;
-        if (windowEvent.type !== "pointercancel" && drag) drag.pendingX = windowEvent.clientX;
+        if (windowEvent.type !== "pointercancel" && drag) track(drag, windowEvent);
         finish(windowEvent.type !== "pointercancel");
       };
       // The handle's own window: a thread pop-out is another one.
@@ -137,6 +168,8 @@ function createResizeDrag<T extends HTMLElement>() {
         pendingX: event.clientX,
         width: session.width,
         moved: false,
+        armedSnapPoints: new Set(),
+        trail: [{ x: event.clientX, time: event.timeStamp }],
         frame: null,
         onBlur,
         onWindowPointer,
@@ -149,7 +182,7 @@ function createResizeDrag<T extends HTMLElement>() {
       const active = drag;
       if (!active || active.pointerId !== event.pointerId) return;
       event.preventDefault();
-      active.pendingX = event.clientX;
+      track(active, event);
       if (Math.abs(event.clientX - active.startX) > 2) active.moved = true;
       if (active.frame !== null) return;
       active.frame = requestAnimationFrame(() => {

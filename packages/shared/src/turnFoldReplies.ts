@@ -31,11 +31,12 @@ type AssistantReply = Extract<TurnFoldReplyEntry, { readonly kind: "assistant" }
 const RICH_STRUCTURE_RE = /(?:^#{1,6}\s+\S|^```|^\|.+\|\s*$)/m;
 const LIST_ITEM_RE = /^\s*(?:[-*+]|\d+\.)\s+\S/gm;
 
-const QUESTION_TOOL_RE = /(?:^|[._:/-])(?:askuserquestion|ask_question)$/i;
-const INTERACTIVE_PAUSE_TOOL_RE = /(?:^|[._:/-])(?:askuserquestion|ask_question|request_secret)$/i;
+const QUESTION_TOOL_RE = /(?:^|[._:/-])(?:askuserquestion|ask_question|ask_user)$/i;
+const INTERACTIVE_PAUSE_TOOL_RE =
+  /(?:^|[._:/-])(?:askuserquestion|ask_question|ask_user|request_secret)$/i;
 // Tools an agent calls to wait or tidy up after it has already answered.
 const HOUSEKEEPING_TOOL_RE =
-  /(?:^|[._:/-])(?:watch_pull_request|unwatch_pull_request|link_pull_requests?|link_issue|t3_background_wait|taskstop|manage_task|t3_preview_close|preview_close|device_close|t3_thread_organize)$/i;
+  /(?:^|[._:/-])(?:watch_pull_request|unwatch_pull_request|link_pull_requests?|link_issue|t3_background_wait|ask_user|taskstop|manage_task|t3_preview_close|preview_close|device_close|t3_thread_organize)$/i;
 const MAX_HOUSEKEEPING_TOOLS = 4;
 const MIN_ANSWER_LENGTH = 180;
 // Trimmed replies longer than this fail isThinReply (<=260) and isShortInterimNarration (<320)
@@ -73,10 +74,17 @@ const INTERACTIVE_REQUEST_TYPES: ReadonlySet<OrchestrationV2TurnItem["type"]> = 
 /** How a non-reply turn item counts between two replies. Anything unlisted is work. */
 export function turnItemFoldReplyEntry(
   item:
-    | (Pick<OrchestrationV2TurnItem, "type"> & { readonly toolName?: string | null | undefined })
+    | (Pick<OrchestrationV2TurnItem, "type"> & {
+        readonly toolName?: string | null | undefined;
+        readonly responseMode?: string | undefined;
+      })
     | undefined,
 ): TurnFoldReplyEntry {
   if (item?.type === "reasoning") return { kind: "reasoning" };
+  // The turn goes on past such a question, so a short sign-off after it must not hide the answer.
+  if (item?.type === "user_input_request" && item.responseMode === "message") {
+    return { kind: "work", toolName: "ask_user" };
+  }
   if (item !== undefined && INTERACTIVE_REQUEST_TYPES.has(item.type)) {
     return { kind: "interactive-pause" };
   }

@@ -4506,6 +4506,17 @@ const OrchestrationV2InternalCommand = Schema.Union([
     fields: Schema.optional(Schema.Array(OrchestrationV2SecretRequestField)),
     secretStatus: OrchestrationV2SecretRequestStatus,
   }),
+  /** Internal: only an agent asks this way. The question waits past its run, and the answer is a message. */
+  Schema.Struct({
+    type: Schema.Literal("user_input.ask"),
+    commandId: CommandId,
+    threadId: ThreadId,
+    runId: RunId,
+    nodeId: NodeId,
+    requestId: RuntimeRequestId,
+    turnItemId: TurnItemId,
+    questions: Schema.Array(OrchestrationV2UserInputQuestion),
+  }),
   /** Internal so no client can mark a report sent without it being stored and sent. */
   Schema.Struct({
     type: Schema.Literal("feedback_request.record"),

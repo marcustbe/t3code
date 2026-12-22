@@ -859,6 +859,26 @@
       }
     ]
   ],
+  "cf368c0caf45d790": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "Fez uma pergunta a você",
+        "other": ["Perguntou a você ", ["count"], " vezes"]
+      }
+    ]
+  ],
+  "af6352d2899a3e52": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "Tentou fazer uma pergunta a você",
+        "other": ["Tentou perguntar a você ", ["count"], " vezes"]
+      }
+    ]
+  ],
   "f3b26c9b5a357a8a": [
     [
       "count",
@@ -9972,6 +9992,8 @@
   "6c11f1262e9345cf": "Mostrar a pergunta e as opções",
   "8d81f55316b149aa": "Ocultar a pergunta e as opções",
   "2b5e43938bc6c7cf": "Dispensar a pergunta sem responder",
+  "f15ca1e0edf624e9": "Precisa da sua decisão",
+  "a84908e05f1d1e9a": "Precisa da sua resposta",
   "22fd06b218d9da8a": "Enviando...",
   "90fb00d7799dd2a1": "Enviar",
   "41f80cd5e5ee9ff2": "Próxima",

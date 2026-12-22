@@ -31,8 +31,40 @@ function movedWithinDropTarget(event: WorkspaceFileDragEvent): boolean {
   return event.relatedTarget !== null && event.currentTarget.contains(event.relatedTarget as Node);
 }
 
+/** Vorssaint's captures carry their file name here, beside the picture data. */
+const IMAGE_FILE_NAME_TYPE = "application/x-image-filename";
+const IMAGE_FILE_NAME = /[^/\\]+\.(?:avif|gif|heic|jpe?g|png|svg|tiff?|webp)$/i;
+
+/** The name in a Copy Image's `<img src>`; null for inline data and addresses that name no file. */
+function imageFileNameFromHtml(html: string): string | null {
+  if (!html) return null;
+  const images = new DOMParser().parseFromString(html, "text/html").querySelectorAll("img");
+  const source = images.length === 1 ? images[0]?.getAttribute("src") : null;
+  if (!source || !/^(?:https?|file):/i.test(source)) return null;
+  try {
+    return decodeURIComponent(new URL(source).pathname.split("/").at(-1) ?? "");
+  } catch {
+    return null;
+  }
+}
+
+/** Chromium calls every image copied as picture data `image.png`; this gives it its real name back. */
+function nameTransferredImage(files: File[], getData: ((type: string) => string) | undefined) {
+  const file = files[0];
+  if (!getData || files.length !== 1 || file?.name !== "image.png") return files;
+  const name = [getData(IMAGE_FILE_NAME_TYPE), imageFileNameFromHtml(getData("text/html"))].flatMap(
+    (candidate) => candidate?.trim().match(IMAGE_FILE_NAME)?.[0] ?? [],
+  )[0];
+  if (name === undefined) return files;
+  // The clipboard holds a PNG whatever the original was.
+  const stem = name.slice(0, name.lastIndexOf(".")).slice(0, 200);
+  return [new File([file], `${stem}.png`, { type: file.type, lastModified: file.lastModified })];
+}
+
 export function splitTransferredFiles(
-  dataTransfer: Pick<WorkspaceFileDragEvent["dataTransfer"], "files" | "items">,
+  dataTransfer: Pick<WorkspaceFileDragEvent["dataTransfer"], "files" | "items"> & {
+    getData?(type: string): string;
+  },
 ): {
   files: File[];
   folders: File[];
@@ -58,7 +90,11 @@ export function splitTransferredFiles(
       files.push(file);
     }
   }
-  return { files, folders, unreadyImages };
+  return {
+    files: nameTransferredImage(files, dataTransfer.getData?.bind(dataTransfer)),
+    folders,
+    unreadyImages,
+  };
 }
 
 export function makeWorkspaceFileDropHandlers(host: WorkspaceFileDropHost) {

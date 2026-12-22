@@ -44,6 +44,7 @@ import {
   ClockIcon,
   FolderGit2Icon,
   GitBranchIcon,
+  MessageCircleQuestionIcon,
   PinIcon,
   PinOffIcon,
   SquareIcon,
@@ -567,7 +568,13 @@ function syncPulseToDocumentClock(element: SVGSVGElement | null) {
   for (const animation of element.getAnimations()) animation.startTime = 0;
 }
 
-function StatusDot(props: { label: string; className: string; pulse: boolean }) {
+function StatusDot(props: {
+  label: string;
+  className: string;
+  pulse: boolean;
+  /** The agent waits on the user's answer: the question card's icon, since a dot reads as Done. */
+  asks: boolean;
+}) {
   return (
     <SharedTooltipTrigger
       render={
@@ -584,17 +591,21 @@ function StatusDot(props: { label: string; className: string; pulse: boolean }) 
     >
       {/* An SVG circle stays round at any zoom; a rounded 6px box landed on fractional device
           pixels at his 144% and rasterised lopsided. */}
-      <svg
-        aria-hidden
-        viewBox="0 0 6 6"
-        ref={props.pulse ? syncPulseToDocumentClock : undefined}
-        className={cn(
-          "size-status-dot translate-x-[1.5px]",
-          props.pulse && "motion-safe:animate-pulse",
-        )}
-      >
-        <circle cx="3" cy="3" r="3" fill="currentColor" />
-      </svg>
+      {props.asks ? (
+        <MessageCircleQuestionIcon aria-hidden className="size-4 shrink-0" />
+      ) : (
+        <svg
+          aria-hidden
+          viewBox="0 0 6 6"
+          ref={props.pulse ? syncPulseToDocumentClock : undefined}
+          className={cn(
+            "size-status-dot translate-x-[1.5px]",
+            props.pulse && "motion-safe:animate-pulse",
+          )}
+        >
+          <circle cx="3" cy="3" r="3" fill="currentColor" />
+        </svg>
+      )}
       <span className="sr-only">{props.label}</span>
     </SharedTooltipTrigger>
   );
@@ -859,7 +870,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
               ? {
                   label: gt({ context: "thread status: needs user input" })`Input`,
                   icon: "input" as const,
-                  className: "text-indigo-600 dark:text-indigo-300",
+                  className: "text-decision-foreground",
                 }
               : status === "request"
                 ? {
@@ -1454,6 +1465,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
                       label={topStatus.label}
                       className={topStatus.className}
                       pulse={topStatus.icon === "working" || topStatus.icon === "waiting"}
+                      asks={topStatus.icon === "input"}
                     />
                   ) : !showTimestamps ? null : (
                     <span className="text-xs">
@@ -1658,6 +1670,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
                         label={topStatus.label}
                         className={topStatus.className}
                         pulse={topStatus.icon === "working" || topStatus.icon === "waiting"}
+                        asks={topStatus.icon === "input"}
                       />
                     )
                   ) : showTimestamps && projectIconOnly ? (

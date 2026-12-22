@@ -5555,6 +5555,26 @@
       }
     ]
   ],
+  "cf368c0caf45d790": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "Ställde en fråga till dig",
+        "other": ["Frågade dig ", ["count"], " gånger"]
+      }
+    ]
+  ],
+  "af6352d2899a3e52": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "Försökte ställa en fråga till dig",
+        "other": ["Försökte fråga dig ", ["count"], " gånger"]
+      }
+    ]
+  ],
   "f3b26c9b5a357a8a": [
     [
       "count",

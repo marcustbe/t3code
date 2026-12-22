@@ -12,12 +12,14 @@ import {
   ProviderTurnId,
   RunAttemptId,
   RunId,
+  RuntimeRequestId,
   ScheduledTaskId,
   ThreadId,
   TurnItemId,
 } from "@t3tools/contracts";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
+import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as Layer from "effect/Layer";
@@ -499,4 +501,57 @@ it.effect(
       );
       yield* orchestrator.awaitActiveSteerDelivery(interrupted.threadId);
     }).pipe(Effect.provide(layerTest)),
+);
+
+it.effect("an agent's question stays answerable by message, and is asked once", () =>
+  Effect.gen(function* () {
+    const orchestrator = yield* Orchestrator.OrchestratorV2;
+    const projections = yield* ProjectionStore.ProjectionStoreV2;
+    const seeded = yield* seedRunningTurn("ask-user");
+    const requestId = RuntimeRequestId.make("runtime-request:ask-user");
+    const ask = (commandId: string, nodeId: NodeId) =>
+      orchestrator.dispatch({
+        type: "user_input.ask",
+        commandId: CommandId.make(commandId),
+        threadId: seeded.threadId,
+        runId: seeded.runId,
+        nodeId,
+        requestId,
+        turnItemId: TurnItemId.make("turn-item:ask-user"),
+        questions: [
+          {
+            id: "question-1",
+            header: "Export",
+            question: "Which format?",
+            options: [{ label: "MP4", description: "Plays everywhere" }],
+          },
+        ],
+      });
+
+    assert.isTrue(Exit.isFailure(yield* Effect.exit(ask("ask-user:stale", steeredRoot))));
+    yield* ask("ask-user:open", seeded.rootNodeId);
+    // A retried tool call repeats its command id and must not show the question twice.
+    yield* ask("ask-user:open", seeded.rootNodeId);
+
+    const projection = yield* projections.getThreadProjection(seeded.threadId);
+    assert.deepEqual(
+      projection.runtimeRequests.map(({ id, kind, status, responseCapability }) => ({
+        id,
+        kind,
+        status,
+        responseCapability,
+      })),
+      [
+        {
+          id: requestId,
+          kind: "user_input",
+          status: "pending",
+          responseCapability: { type: "message" },
+        },
+      ],
+    );
+    const items = projection.turnItems.filter((item) => item.type === "user_input_request");
+    assert.lengthOf(items, 1);
+    assert.include(items[0], { status: "waiting", requestId, responseMode: "message" });
+  }).pipe(Effect.provide(layerTest)),
 );

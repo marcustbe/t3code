@@ -1746,6 +1746,8 @@ export const t3Default = (
         ),
       };
     }
+    case "ask_user":
+      return { status: "asked", note: Contracts.ASK_USER_NOTE };
     case "request_secret": {
       // T3 names a ref and a file with 32 hex characters, new for each request, in its secrets dir.
       const id = NodeCrypto.createHash("sha256")

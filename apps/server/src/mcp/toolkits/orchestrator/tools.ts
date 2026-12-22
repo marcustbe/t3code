@@ -16,6 +16,8 @@ import {
   OrchestratorMcpDeleteScheduledTaskInput,
   OrchestratorMcpDeleteScheduledTaskResult,
   OrchestratorMcpEnvironmentTarget,
+  OrchestratorMcpAskUserInput,
+  OrchestratorMcpAskUserResult,
   OrchestratorMcpRequestSecretInput,
   OrchestratorMcpRequestSecretResult,
   OrchestratorMcpFailure,
@@ -229,6 +231,25 @@ const RequestSecretTool = Tool.make("request_secret", {
   .annotate(Tool.Meta, { "anthropic/alwaysLoad": true })
   .annotate(McpSchema.EnabledWhen, McpInvocationContext.hiddenFromOutsideClients);
 
+const AskUserTool = Tool.make("ask_user", {
+  description:
+    "Ask the user for a decision or input you need, in a card above their message box; the thread is marked as waiting for them. Use it instead of ending a reply on a question. Returns at once: end your turn with a reply holding what they need to judge it, and the answer arrives as their next message. Not for offers, optional next steps or anything you can decide yourself.",
+  parameters: OrchestratorMcpAskUserInput,
+  success: OrchestratorMcpAskUserResult,
+  failure: OrchestratorMcpFailure,
+  failureMode: "return",
+  dependencies,
+})
+  .annotate(Tool.Title, "Ask the user")
+  // It affects only the caller's thread, so read-only sandboxes and plan mode may use it.
+  .annotate(Tool.Readonly, true)
+  .annotate(Tool.Destructive, false)
+  .annotate(Tool.Idempotent, false)
+  .annotate(Tool.OpenWorld, false)
+  // Behind ToolSearch, agents would keep asking in prose.
+  .annotate(Tool.Meta, { "anthropic/alwaysLoad": true })
+  .annotate(McpSchema.EnabledWhen, McpInvocationContext.hiddenFromOutsideClients);
+
 const CreateThreadsTool = Tool.make("create_threads", {
   description:
     "Create new top-level threads. Not delegation. Each inherits your project, branch and worktree; `target.projectId` starts it in that project's checkout, `target.environmentId` in a linked environment. One thread or its own worktree: `t3_thread_launch`.",
@@ -407,6 +428,7 @@ export const OrchestratorToolkit = Toolkit.make(
   ScheduleTaskTool,
   ListScheduledTasksTool,
   DeleteScheduledTaskTool,
+  AskUserTool,
   RequestSecretTool,
   CreateThreadsTool,
   ThreadListTool,

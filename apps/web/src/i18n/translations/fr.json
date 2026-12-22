@@ -864,6 +864,26 @@
       }
     ]
   ],
+  "cf368c0caf45d790": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "Vous a posé une question",
+        "other": ["Vous a interrogé ", ["count"], " fois"]
+      }
+    ]
+  ],
+  "af6352d2899a3e52": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "A tenté de vous poser une question",
+        "other": ["A tenté de vous interroger ", ["count"], " fois"]
+      }
+    ]
+  ],
   "f3b26c9b5a357a8a": [
     [
       "count",
@@ -9994,6 +10014,8 @@
   "6c11f1262e9345cf": "Afficher la question et ses options",
   "8d81f55316b149aa": "Masquer la question et ses options",
   "2b5e43938bc6c7cf": "Ignorer la question sans répondre",
+  "f15ca1e0edf624e9": "Votre décision est requise",
+  "a84908e05f1d1e9a": "Votre réponse est requise",
   "22fd06b218d9da8a": "Envoi...",
   "90fb00d7799dd2a1": "Envoyer",
   "41f80cd5e5ee9ff2": "Suivante",

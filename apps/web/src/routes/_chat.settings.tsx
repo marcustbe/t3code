@@ -204,7 +204,7 @@ function SettingsContentLayout() {
       <SettingsFloatingPanel>
         {/* As wide as the longest section name (the nav sizes itself to its labels). */}
         <div className="flex w-max max-w-72 shrink-0 flex-col border-e border-border bg-sidebar">
-          <SettingsSidebarNav pathname={navPathname} />
+          <SettingsSidebarNav pathname={navPathname} besideHeader />
         </div>
         <div {...contentArea} className="flex min-h-0 min-w-0 flex-1 flex-col bg-background">
           <header className="flex h-10 shrink-0 items-center gap-3 border-b border-border ps-4 pe-1.5">

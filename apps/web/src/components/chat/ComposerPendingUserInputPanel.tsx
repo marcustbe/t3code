@@ -1,6 +1,7 @@
 import { type RuntimeRequestId, type ScopedThreadRef } from "@t3tools/contracts";
 import { markdownProseDirection, textDirection } from "~/textDirection";
-import { useGT } from "gt-react";
+import { T, useGT } from "gt-react";
+import { MessageCircleQuestionIcon } from "lucide-react";
 import {
   memo,
   use,
@@ -248,10 +249,19 @@ const ComposerPendingUserInputCard = memo(function ComposerPendingUserInputCard(
         className="px-4 py-1.5"
       >
         <ComposerBanner.Content>
+          <span className="flex shrink-0 items-center gap-1.5 font-semibold text-decision-foreground">
+            <MessageCircleQuestionIcon aria-hidden className="size-4 shrink-0" />
+            {activeQuestion.options.length > 0 ? (
+              <T>Needs your decision</T>
+            ) : (
+              <T>Needs your input</T>
+            )}
+          </span>
+          <ComposerBanner.Separator />
           <span
             className={cn(
               "min-w-0 text-muted-foreground",
-              isCollapsed ? "max-w-1/2 truncate" : "wrap-anywhere",
+              isCollapsed ? "max-w-1/3 truncate" : "wrap-anywhere",
             )}
             dir={textDirection(activeQuestion.header)}
           >
@@ -306,7 +316,7 @@ const ComposerPendingUserInputCard = memo(function ComposerPendingUserInputCard(
               cwd={cwd}
               threadRef={threadRef}
               lineBreaks
-              className={cn("pt-0.5 text-foreground/85", questionTextAlign)}
+              className={cn("pt-0.5 text-sm font-medium text-foreground", questionTextAlign)}
             />
             {/* Rows span the header row's width so the radios align with the question text and the shortcut column sits under the dismiss button. */}
             <div className="-ms-2 mt-1.5 sm:-ms-1.5">

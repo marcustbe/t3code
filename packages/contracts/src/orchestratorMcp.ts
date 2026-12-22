@@ -1085,6 +1085,46 @@ export const OrchestratorMcpRequestSecretResult = Schema.Union([
 ]);
 export type OrchestratorMcpRequestSecretResult = typeof OrchestratorMcpRequestSecretResult.Type;
 
+const AskUserQuestion = Schema.Struct({
+  question: TrimmedNonEmptyString.annotate({
+    description: "The question, with what they need to judge it. Markdown.",
+  }),
+  header: Schema.optional(TrimmedNonEmptyString.check(Schema.isMaxLength(40))).annotate({
+    description: "Topic in a few words, such as 'Export format'.",
+  }),
+  options: Schema.optional(
+    Schema.Array(
+      Schema.Struct({
+        label: TrimmedNonEmptyString,
+        description: Schema.optional(TrimmedNonEmptyString).annotate({
+          description: "What choosing it means.",
+        }),
+      }),
+    ).check(Schema.isMaxLength(9)),
+  ).annotate({
+    description:
+      "Choices, your recommendation first with '(Recommended)' in its label. The user can always type their own answer. Omit for open input.",
+  }),
+  multiSelect: Schema.optional(Schema.Boolean),
+});
+
+export const OrchestratorMcpAskUserInput = Schema.Struct({
+  questions: Schema.Array(AskUserQuestion).check(Schema.isMinLength(1), Schema.isMaxLength(4)),
+  clientRequestId: Schema.optional(OrchestratorMcpClientRequestId).annotate({
+    description: "Retry key.",
+  }),
+});
+export type OrchestratorMcpAskUserInput = typeof OrchestratorMcpAskUserInput.Type;
+
+export const ASK_USER_NOTE =
+  "The question is on the user's screen and the thread is marked as waiting for them. Finish anything that doesn't depend on it, then end your turn with a reply holding what they need to judge it, without repeating the question. The answer arrives as their next message.";
+
+export const OrchestratorMcpAskUserResult = Schema.Struct({
+  status: Schema.Literal("asked"),
+  note: Schema.String,
+});
+export type OrchestratorMcpAskUserResult = typeof OrchestratorMcpAskUserResult.Type;
+
 export const OrchestratorMcpEnvironmentLinkInput = Schema.Struct({
   environmentId: Schema.optional(EnvironmentId).annotate({
     description:

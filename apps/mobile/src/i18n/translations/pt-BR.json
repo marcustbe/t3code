@@ -5607,6 +5607,26 @@
       }
     ]
   ],
+  "cf368c0caf45d790": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "Fez uma pergunta a você",
+        "other": ["Perguntou a você ", ["count"], " vezes"]
+      }
+    ]
+  ],
+  "af6352d2899a3e52": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "Tentou fazer uma pergunta a você",
+        "other": ["Tentou perguntar a você ", ["count"], " vezes"]
+      }
+    ]
+  ],
   "f3b26c9b5a357a8a": [
     [
       "count",

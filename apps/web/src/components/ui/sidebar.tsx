@@ -17,7 +17,7 @@ import {
 } from "~/components/ui/sheet";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
-import { useResizeDrag } from "~/hooks/useResizeDrag";
+import { FLICK_SPEED, useResizeDrag } from "~/hooks/useResizeDrag";
 import { readWidthHistory, rememberWidth, usualWidth } from "~/lib/resizeSnap";
 import { useMediaQuery } from "~/hooks/useMediaQuery";
 import { useClientSettings } from "~/hooks/useSettings";
@@ -37,6 +37,8 @@ const SIDEBAR_RESIZE_DEFAULT_MIN_WIDTH = 16 * 16;
 /** Remembered widths closer than this to the minimum don't snap (px). */
 const SIDEBAR_SNAP_MIN_CLEARANCE = 32;
 const SIDEBAR_COLLAPSE_DRAG_RATIO = 0.75;
+/** A drag this recent (ms) made the double-click's presses, so it isn't a request to reset the width. */
+const SIDEBAR_DRAG_DOUBLE_CLICK_MS = 600;
 
 type SidebarContextProps = {
   state: ResponsiveSidebarState;
@@ -525,6 +527,7 @@ function SidebarRestoreHandle({ options }: { options: SidebarResolvedResizableOp
     const gap = sidebar?.querySelector<HTMLElement>('[data-slot="sidebar-gap"]');
     if (!wrapper || !container || !gap) return null;
     let restorePending = false;
+    let pointerWidth = 0;
     wrapper.dataset.sidebarDragState = "collapsed";
     return {
       width: 0,
@@ -532,6 +535,7 @@ function SidebarRestoreHandle({ options }: { options: SidebarResolvedResizableOp
       bounds: { min: 0, max: options.maxWidth },
       cancelOnInterrupt: true,
       resize(nextWidth) {
+        pointerWidth = nextWidth;
         const shouldRestore = nextWidth >= 48;
         if (shouldRestore !== restorePending) {
           restorePending = shouldRestore;
@@ -545,12 +549,13 @@ function SidebarRestoreHandle({ options }: { options: SidebarResolvedResizableOp
         }
         return width;
       },
-      finish(width, moved) {
+      finish(width, moved, speed) {
         suppressClick.current = moved;
-        if (moved && restorePending) {
-          commitSidebarWidth(wrapper, options, width);
-          setOpen(true);
-        }
+        if (!moved) return;
+        const flickedOpen = speed >= FLICK_SPEED && pointerWidth < options.minWidth;
+        // A flick picks no width, so it opens at the one it had.
+        if (restorePending && !flickedOpen) commitSidebarWidth(wrapper, options, width);
+        if (restorePending || flickedOpen) setOpen(true);
       },
       cleanup() {
         delete wrapper.dataset.sidebarDragState;
@@ -603,6 +608,7 @@ function SidebarRestoreHandle({ options }: { options: SidebarResolvedResizableOp
 function SidebarRail({
   className,
   onClick,
+  onDoubleClick,
   onPointerCancel,
   onLostPointerCapture,
   onPointerDown,
@@ -614,6 +620,7 @@ function SidebarRail({
   const gt = useGT();
   const sidebarInstance = React.use(SidebarInstanceContext);
   const suppressClickRef = React.useRef(false);
+  const lastDragAtRef = React.useRef(Number.NEGATIVE_INFINITY);
   const resolvedResizable = sidebarInstance?.resizable ?? null;
   const canResize = resolvedResizable !== null && open;
   const railLabel = canResize ? gt`Resize Sidebar` : gt`Toggle Sidebar`;
@@ -632,6 +639,7 @@ function SidebarRail({
     const side = sidebarInstance?.side ?? "left";
     const canCollapse = open && side === "left" && options.collapseOnResize;
     let collapsePending = false;
+    let pointerWidth = Number.POSITIVE_INFINITY;
     if (canCollapse) wrapper.dataset.sidebarDragState = "expanded";
     let width = clampSidebarWidth(sidebarContainer.getBoundingClientRect().width, options);
     // Write width only to gap/container during drag; inherited --sidebar-width restyles the whole app, so
@@ -667,6 +675,7 @@ function SidebarRail({
       ),
       cancelOnInterrupt: canCollapse,
       resize(nextWidth, rawWidth) {
+        pointerWidth = rawWidth;
         const shouldCollapse =
           canCollapse && rawWidth < options.minWidth * (1 - SIDEBAR_COLLAPSE_DRAG_RATIO);
         if (shouldCollapse !== collapsePending) {
@@ -688,17 +697,24 @@ function SidebarRail({
         setTargetWidth(width);
         return width;
       },
-      finish(finalWidth, moved) {
+      finish(finalWidth, moved, speed) {
         suppressClickRef.current = moved;
+        if (moved) lastDragAtRef.current = performance.now();
+        // Flicked on past the narrowest width: closing is the only way left to go.
+        const flickedShut = canCollapse && pointerWidth < options.minWidth && speed <= -FLICK_SPEED;
+        if (moved && (collapsePending || flickedShut)) {
+          // The width from before the drag stays saved, so it reopens at that size.
+          setOpen(false);
+          return;
+        }
         commitSidebarWidth(wrapper, options, finalWidth);
-        if (moved && !collapsePending && options.storageKey) {
+        if (moved && options.storageKey) {
           try {
             rememberWidth(options.storageKey, finalWidth);
           } catch (error) {
             console.error("Could not persist sidebar width.", error);
           }
         }
-        if (moved && collapsePending) setOpen(false);
       },
       cleanup() {
         if (canCollapse) {
@@ -761,6 +777,11 @@ function SidebarRail({
       data-sidebar="rail"
       data-slot="sidebar-rail"
       onClick={handleClick}
+      onDoubleClick={(event) => {
+        if (performance.now() - lastDragAtRef.current > SIDEBAR_DRAG_DOUBLE_CLICK_MS) {
+          onDoubleClick?.(event);
+        }
+      }}
       onLostPointerCapture={(event) => {
         onLostPointerCapture?.(event);
         if (!event.defaultPrevented) resize.onLostPointerCapture(event);

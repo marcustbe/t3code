@@ -26,6 +26,9 @@ import {
   type OrchestratorMcpDelegateTaskInput,
   type OrchestratorMcpDelegateTaskResult,
   type OrchestratorMcpDeleteScheduledTaskInput,
+  ASK_USER_NOTE,
+  type OrchestratorMcpAskUserInput,
+  type OrchestratorMcpAskUserResult,
   type OrchestratorMcpRequestSecretInput,
   type OrchestratorMcpRequestSecretResult,
   type OrchestratorMcpDeleteScheduledTaskResult,
@@ -71,6 +74,7 @@ import {
   resolveProjectProviderInstanceEnabled,
   liveQuestionRequestIds,
   SECRET_REQUEST_UNSAVED_NOTE,
+  RuntimeRequestId,
 } from "@t3tools/contracts";
 import { getProviderOptionCurrentValue, withLegacyUltracodeEffort } from "@t3tools/shared/model";
 import { backgroundWorkHoldsCompletion } from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
@@ -251,6 +255,11 @@ export interface OrchestratorMcpServiceShape {
     scope: McpInvocationScope,
     input: OrchestratorMcpRequestSecretInput,
   ) => Effect.Effect<OrchestratorMcpRequestSecretResult, OrchestratorMcpFailure>;
+  /** Returns once the question shows; the answer arrives as a message in the thread. */
+  readonly askUser: (
+    scope: McpInvocationScope,
+    input: OrchestratorMcpAskUserInput,
+  ) => Effect.Effect<OrchestratorMcpAskUserResult, OrchestratorMcpFailure>;
   readonly listThreads: (
     scope: McpInvocationScope,
     input: OrchestratorMcpThreadListInput,
@@ -2877,6 +2886,53 @@ const make = Effect.gen(function* () {
         return { scheduledTaskId: existing.id, deleted: true };
       },
     ),
+    askUser: Effect.fn("OrchestratorMcpService.askUser")(function* (scope, input) {
+      const { scope: threadScope, parent } = yield* loadThreadCaller(scope, "ask_user");
+      const threadId = threadScope.thread.threadId;
+      const run = ThreadManagementService.latestActiveRun(parent);
+      if (
+        run === undefined ||
+        run.rootNodeId === null ||
+        run.providerInstanceId !== threadScope.thread.providerInstanceId
+      ) {
+        return yield* failure(
+          "parent_not_active",
+          "Asking the user requires an active run owned by this MCP provider session.",
+        );
+      }
+      const key = `${run.id}:${yield* requestKey(input.clientRequestId)}`;
+      const id = `ask-user:${stablePart(threadId)}:${stablePart(key)}`;
+      yield* threadManagement
+        .dispatch({
+          type: "user_input.ask",
+          commandId: stableCommandId({ scope, requestKey: key, operation: "ask-user" }),
+          threadId,
+          runId: run.id,
+          nodeId: run.rootNodeId,
+          requestId: RuntimeRequestId.make(`runtime-request:${id}`),
+          turnItemId: TurnItemId.make(`turn-item:${id}`),
+          questions: input.questions.map((question, index) => ({
+            id: `question-${index + 1}`,
+            header: question.header ?? "Question",
+            question: question.question,
+            options: (question.options ?? []).map((option) => ({
+              label: option.label,
+              // Clients hide a description that repeats its label.
+              description: option.description ?? option.label,
+            })),
+            ...(question.multiSelect === undefined ? {} : { multiSelect: question.multiSelect }),
+          })),
+        })
+        .pipe(
+          Effect.mapError((error) =>
+            failure("orchestration_error", `Could not ask the user: ${errorMessage(error)}`),
+          ),
+        );
+      return {
+        status: "asked" as const,
+        note: ASK_USER_NOTE,
+      };
+    }),
     requestSecret: Effect.fn("OrchestratorMcpService.requestSecret")(function* (scope, input) {
       const { scope: threadScope, parent } = yield* loadThreadCaller(scope, "request_secret");
       const threadId = threadScope.thread.threadId;

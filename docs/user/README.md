@@ -58,7 +58,7 @@ T3 Code is an open-source control plane for coding agents. It gives the coding a
 - [Activity log](./activity-log.md) — Inspecting tool calls, hiding work logs / Zen mode, and screen reader announcements.
 - [Subagents and delegation](./subagents.md) — Parallel T3-delegated and provider-native subagents.
 - [Context in portable handoffs](./portable-handoffs.md) — How conversation context transfers across provider switches and forks.
-- [Files in question answers](./question-attachments.md) — Attaching files and images when answering agent questions.
+- [Answering agent questions](./question-attachments.md) — The decision card, and attaching files and images to an answer.
 - [Terminal](./terminal.md) — Integrated host terminals, scrollback limits, custom shells, and fish config.
 
 ### Workspace tools & media

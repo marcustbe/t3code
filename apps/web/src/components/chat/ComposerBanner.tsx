@@ -7,7 +7,13 @@ import { cn } from "~/lib/utils";
 import { Button } from "../ui/button";
 import { ScrollArea } from "../ui/scroll-area";
 
-export type ComposerBannerVariant = "default" | "error" | "info" | "success" | "warning";
+export type ComposerBannerVariant =
+  | "decision"
+  | "default"
+  | "error"
+  | "info"
+  | "success"
+  | "warning";
 
 const surfaceColors = cn(
   "[--chat-composer-attached-surface:var(--chat-composer-glass-surface,var(--card))]",
@@ -27,6 +33,8 @@ const errorColors =
   "[--chat-composer-attached-outline:color-mix(in_srgb,var(--error)_32%,transparent)] [--chat-composer-attached-tint:color-mix(in_srgb,var(--error)_8%,transparent)]";
 
 const variantColors: Record<ComposerBannerVariant, string> = {
+  decision:
+    "[--chat-composer-attached-outline:color-mix(in_srgb,var(--decision)_45%,var(--card))] [--chat-composer-attached-tint:color-mix(in_srgb,var(--decision)_10%,transparent)]",
   default: neutralOutline,
   error: errorColors,
   info: neutralOutline,

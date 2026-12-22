@@ -864,6 +864,26 @@
       }
     ]
   ],
+  "cf368c0caf45d790": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "Hat dir eine Frage gestellt",
+        "other": ["Hat dir ", ["count"], "-mal Fragen gestellt"]
+      }
+    ]
+  ],
+  "af6352d2899a3e52": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "Wollte dir eine Frage stellen",
+        "other": ["Wollte dir ", ["count"], "-mal Fragen stellen"]
+      }
+    ]
+  ],
   "f3b26c9b5a357a8a": [
     [
       "count",
@@ -10009,6 +10029,8 @@
   "6c11f1262e9345cf": "Frage und Optionen anzeigen",
   "8d81f55316b149aa": "Frage und Optionen ausblenden",
   "2b5e43938bc6c7cf": "Frage ohne Antwort schließen",
+  "f15ca1e0edf624e9": "Deine Entscheidung ist gefragt",
+  "a84908e05f1d1e9a": "Deine Eingabe ist gefragt",
   "22fd06b218d9da8a": "Wird gesendet...",
   "90fb00d7799dd2a1": "Senden",
   "41f80cd5e5ee9ff2": "Weiter",

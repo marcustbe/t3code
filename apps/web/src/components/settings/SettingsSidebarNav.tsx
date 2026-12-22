@@ -191,7 +191,14 @@ function SettingsSectionIcon({ to }: { to: SettingsPath }) {
   return <SettingsTile hue={SETTINGS_SECTION_TILES[to]} icon={SETTINGS_SECTION_ICONS[to]} />;
 }
 
-export function SettingsSidebarNav({ pathname }: { pathname: string }) {
+export function SettingsSidebarNav({
+  pathname,
+  besideHeader = false,
+}: {
+  pathname: string;
+  /** The column's top is a 2.5rem header's too: the search field sits centred in that band. */
+  besideHeader?: boolean;
+}) {
   const gt = useGT();
   const m = useMessages();
   const navArea = workspaceAreaProps("settings-nav", 0, gt`Settings sections`);
@@ -348,7 +355,12 @@ export function SettingsSidebarNav({ pathname }: { pathname: string }) {
         scrollUnderHeader="calc(2rem - var(--control-radius))"
         // The search field stays put while the sections scroll under it.
         fixedHeader={
-          <div className="px-(--sidebar-side-inset) pt-(--sidebar-content-inset) [contain:inline-size]">
+          <div
+            className={cn(
+              "px-(--sidebar-side-inset) [contain:inline-size]",
+              besideHeader ? "pt-1" : "pt-(--sidebar-content-inset)",
+            )}
+          >
             {/* A glass field (index.css): the sections blur under it; it keeps the row grey at rest and a faint stroke. */}
             <div
               data-settings-search-field=""

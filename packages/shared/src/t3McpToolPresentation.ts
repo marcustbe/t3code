@@ -41,6 +41,7 @@ export type T3McpToolSummaryAction =
   | "question-read"
   | "question-respond"
   | "secret-request"
+  | "ask-user"
   | "worktree-handoff"
   | "worktree-list"
   | "worktree-status"
@@ -242,6 +243,7 @@ const T3_MCP_TOOLS: Readonly<Record<string, T3McpToolDefinition>> = {
     ["Delete", "Deleting", "Requested deletion of", "a scheduled task"],
     "schedule-delete",
   ),
+  ask_user: tool(["Ask", "Asking", "Asked", "you a question"], "ask-user"),
   request_secret: tool(["Ask for", "Asking for", "Asked for", "a secret"], "secret-request"),
   create_threads: tool(["Create", "Creating", "Created", "Ghost threads"], "thread-create"),
   t3_thread_start: tool(["Start", "Starting", "Started", "a Ghost thread"], "thread-create"),

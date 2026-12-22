@@ -854,6 +854,26 @@
       }
     ]
   ],
+  "cf368c0caf45d790": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "Ställde en fråga till dig",
+        "other": ["Frågade dig ", ["count"], " gånger"]
+      }
+    ]
+  ],
+  "af6352d2899a3e52": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "Försökte ställa en fråga till dig",
+        "other": ["Försökte fråga dig ", ["count"], " gånger"]
+      }
+    ]
+  ],
   "f3b26c9b5a357a8a": [
     [
       "count",
@@ -9888,6 +9908,8 @@
   "6c11f1262e9345cf": "Visa frågan och dess alternativ",
   "8d81f55316b149aa": "Dölj frågan och dess alternativ",
   "2b5e43938bc6c7cf": "Stäng frågan utan att svara",
+  "f15ca1e0edf624e9": "Behöver ditt beslut",
+  "a84908e05f1d1e9a": "Behöver ditt svar",
   "22fd06b218d9da8a": "Skickar...",
   "90fb00d7799dd2a1": "Skicka",
   "41f80cd5e5ee9ff2": "Nästa",

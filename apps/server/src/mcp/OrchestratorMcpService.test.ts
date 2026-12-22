@@ -1667,6 +1667,60 @@ describe("OrchestratorMcpService provider resolution", () => {
   );
 
   // Command receipts dedupe by commandId, so a later run reusing the identity gets no card.
+  it.effect("asks the user without waiting for the answer, once per clientRequestId", () =>
+    Effect.gen(function* () {
+      const asked = yield* Ref.make<ReadonlyArray<OrchestrationV2ServerCommand>>([]);
+      const dependencies = Layer.mergeAll(
+        NodeServices.layer,
+        NodeCrypto.layer,
+        Layer.mock(ThreadManagementService.ThreadManagementService)({
+          getThreadRecords: () => Effect.succeed({ ...parentProjection([]), turnItems: [] }),
+          dispatch: (command) =>
+            Ref.update(asked, (commands) => [...commands, command]).pipe(Effect.as({} as never)),
+        }),
+        ServerSettings.layerTest(),
+        providerRegistryLayer([]),
+        adapterRegistryLayer([]),
+        Layer.mock(ProjectService.ProjectService)({}),
+        Layer.mock(SecretRequests.SecretRequests)({}),
+        Layer.mock(RemoteDelegation.RemoteDelegation)({}),
+        Layer.mock(ScheduledTaskService.ScheduledTaskService)({}),
+      );
+      yield* Effect.gen(function* () {
+        const service = yield* OrchestratorMcpService.OrchestratorMcpService;
+        const ask = service.askUser(scope, {
+          clientRequestId: "format",
+          questions: [
+            {
+              question: "Which format should be the default?",
+              options: [
+                { label: "MP4 (Recommended)", description: "Plays everywhere." },
+                { label: "ProRes" },
+              ],
+            },
+          ],
+        });
+        assert.equal((yield* ask).status, "asked");
+        yield* ask;
+        const [first, retry] = yield* Ref.get(asked);
+        assert.deepEqual(retry, first);
+        assert.equal(first?.type, "user_input.ask");
+        if (first?.type !== "user_input.ask") return;
+        assert.deepEqual(first.questions, [
+          {
+            id: "question-1",
+            header: "Question",
+            question: "Which format should be the default?",
+            options: [
+              { label: "MP4 (Recommended)", description: "Plays everywhere." },
+              { label: "ProRes", description: "ProRes" },
+            ],
+          },
+        ]);
+      }).pipe(Effect.provide(layerOrchestratorService.pipe(Layer.provide(dependencies))));
+    }),
+  );
+
   it.effect("opens a new secret card when a later run reuses a clientRequestId", () =>
     Effect.gen(function* () {
       const runId = yield* Ref.make(parentRunId);

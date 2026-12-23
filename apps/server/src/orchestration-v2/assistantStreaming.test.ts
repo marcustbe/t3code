@@ -200,3 +200,12 @@ it.each(paragraphCases)("paragraph streaming holds and idle-delivers $name", ({ 
       );
   }
 });
+
+it("encloses absolute paths with spaces in a final message's embeds, outside code", () => {
+  const filter = makeAssistantStreamingFilter("paragraph", 800);
+  const text = "![Take 2](/Voice notes/take 2.mp4)\n\n```\n![raw](/a b/c.mp4)\n```\n";
+  assert.equal(
+    shown(filter.filter(snapshot("m", text, false), 0)),
+    "![Take 2](</Voice notes/take 2.mp4>)\n\n```\n![raw](/a b/c.mp4)\n```\n",
+  );
+});

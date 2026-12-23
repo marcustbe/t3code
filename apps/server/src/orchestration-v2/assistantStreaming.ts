@@ -1,5 +1,6 @@
 import type { ResponseStreamingMode } from "@t3tools/contracts";
 import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
+import { encloseSpacedPathDestinations } from "@t3tools/shared/markdownSpacedPathDestinations";
 
 // List fences can open at any indentation; closers may be at most three spaces deeper.
 // A backtick fence's info string cannot contain a backtick, so "```npm test``` runs" is inline code.
@@ -213,6 +214,16 @@ function withText(
   return event;
 }
 
+// Strict CommonMark renderers, such as the mobile app's, show `![a](/Voice notes/a.mp4)` as text.
+function withEnclosedPathDestinations(
+  event: ProviderAdapter.ProviderAdapterV2Event,
+  message: StreamedMessage,
+): ProviderAdapter.ProviderAdapterV2Event {
+  if (event.type === "turn_item.updated" && event.turnItem.type === "reasoning") return event;
+  const text = encloseSpacedPathDestinations(message.text);
+  return text === message.text ? event : withText(event, text);
+}
+
 /**
  * Paragraph mode delivers streamed text at Markdown boundaries, at most every 400ms. A snapshot
  * held back that way is delivered whole once its message has been idle for `idleFlushMs`, so a
@@ -250,7 +261,8 @@ export function makeAssistantStreamingFilter(
     const message = streamedMessage(event);
     if (!message) return { delivered: event };
     const key = `${event.type}:${message.id}`;
-    if (!message.streaming) return { delivered: event, key, track: null };
+    if (!message.streaming)
+      return { delivered: withEnclosedPathDestinations(event, message), key, track: null };
     if (mode === "turn") return { delivered: null };
     const previous = tracks.get(key);
     const delivered = previous?.text ?? "";

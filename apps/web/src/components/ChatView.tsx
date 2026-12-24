@@ -1747,6 +1747,7 @@ export default function ChatView(props: ChatViewProps) {
     promptRef,
     setThreadError,
   });
+  const [questionHost, setQuestionHost] = useState<HTMLElement | null>(null);
   const [heldApprovalRequestIds, setHeldApprovalRequestIds] = useState<ReadonlySet<string>>(
     () => new Set(),
   );
@@ -4448,7 +4449,7 @@ export default function ChatView(props: ChatViewProps) {
                       key={routeThreadKey}
                       environmentId={environmentId}
                       runId={activeActivityRun?.runId ?? null}
-                      // A question or approval is shown as its own card; nothing is working then.
+                      // Nothing is working while a question or an approval waits.
                       working={
                         isWorking && pendingApprovals.length === 0 && pendingUserInputs.length === 0
                       }
@@ -4464,6 +4465,13 @@ export default function ChatView(props: ChatViewProps) {
                       checkpoints={turnDiffSummaries}
                       workspaceRoot={activeWorkspaceRoot}
                       work={workNow}
+                      // One held back while you type has not opened yet.
+                      onQuestionHost={
+                        pendingUserInputs[0] &&
+                        !heldApprovalRequestIds.has(pendingUserInputs[0].requestId)
+                          ? setQuestionHost
+                          : null
+                      }
                       onOpenSubagents={
                         subagentsSurfaceAvailable ? addSubagentsSurfaceStable : undefined
                       }
@@ -4654,6 +4662,7 @@ export default function ChatView(props: ChatViewProps) {
                                 pendingApprovals={pendingApprovals}
                                 onHeldRequestIdsChange={onHeldRequestIdsChange}
                                 pendingUserInputs={pendingUserInputs}
+                                questionHost={questionHost}
                                 activePendingIsResponding={activePendingIsResponding}
                                 respondingRequestIds={respondingRequestIds}
                                 runtimeMode={runtimeMode}

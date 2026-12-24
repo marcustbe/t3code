@@ -1,6 +1,6 @@
 # Answering agent questions
 
-When an agent needs a decision or input from you, the question sits in a grey glass card above the composer and the thread shows a question icon in the sidebar. Pick an option, type your own answer, or do both: what you type is sent along with the options you picked.
+When an agent needs a decision or input from you, the pill above the composer turns into the question and the thread shows a question icon in the sidebar. Pick an option, type your own answer, or do both: what you type is sent along with the options you picked. The chevron folds the question back into a small pill; click it to open it again.
 
 Agents ask with Ghost's `ask_user` tool or their provider's own question tool. An `ask_user` question stays open after the agent's turn ends; your answer starts the next turn, or steers the one still running. Dismiss it with **×** to leave it unanswered. Stopping the agent also closes its open questions.
 

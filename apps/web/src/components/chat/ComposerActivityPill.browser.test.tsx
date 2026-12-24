@@ -41,6 +41,7 @@ function Pill(props: Partial<ComposerActivityPillProps>) {
         checkpoints={[]}
         workspaceRoot="/work"
         work={null}
+        onQuestionHost={null}
         onOpenSubagents={undefined}
         onOpenChanges={undefined}
         scroll={null}
@@ -75,6 +76,25 @@ it("offers the way back to the end of the chat, working or not", async () => {
   await screen.rerender(<Pill scroll={{ ...scroll, summary: "Approval waiting" }} />);
   await page.getByRole("button", { name: "Scroll to end · Approval waiting" }).click();
   expect(onClick).toHaveBeenCalledTimes(2);
+});
+
+it("gives the whole pill to a question and goes back to work after it", async () => {
+  const onQuestionHost = vi.fn<(host: HTMLElement | null) => void>();
+  await using screen = await render(<Pill working items={[command]} />);
+  const working = page.getByRole("button", { name: /^Working/ });
+  await working.click();
+  await expect.element(page.getByText("pnpm test")).toBeVisible();
+
+  await screen.rerender(<Pill onQuestionHost={onQuestionHost} />);
+  await expect.element(working).not.toBeInTheDocument();
+  await expect.element(page.getByText("pnpm test")).not.toBeInTheDocument();
+  expect(onQuestionHost.mock.lastCall?.[0]).toBeInstanceOf(HTMLElement);
+
+  await screen.rerender(<Pill working items={[command]} />);
+  expect(onQuestionHost.mock.lastCall?.[0]).toBeNull();
+  await expect.element(working).toBeVisible();
+  // The panel that was open before the question stays closed.
+  await expect.element(page.getByText("pnpm test")).not.toBeInTheDocument();
 });
 
 it("announces changed files only for a turn seen live, and only while scrolled up", async () => {

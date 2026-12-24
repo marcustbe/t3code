@@ -37,7 +37,7 @@ See [images and videos](#images-and-videos-in-messages) for previewing and savin
 
 ## See what the agent is doing
 
-On web and desktop, a pill above the composer shows **Working** and the elapsed time while the agent runs, and names a step that lasts. Click it for the current command, tasks, background work, changed files, and subagents. Scrolled up, its arrow takes you back to the end of the chat.
+On web and desktop, a pill above the composer shows **Working** and the elapsed time while the agent runs, and names a step that lasts. Click it for the current command, tasks, background work, changed files, and subagents. Scrolled up, its arrow takes you back to the end of the chat. When the agent asks something, the pill turns into the [question](./question-attachments.md).
 
 ## Send while the agent is working
 

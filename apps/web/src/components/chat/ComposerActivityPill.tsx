@@ -62,9 +62,12 @@ function ActivitySpinner() {
 function measurePill(content: HTMLDivElement | null) {
   const frame = content?.parentElement;
   if (!content || !frame) return;
+  const stack = frame.closest<HTMLElement>("[data-chat-composer-stack]");
   const measure = () => {
     frame.style.width = `${content.offsetWidth}px`;
     frame.style.height = `${content.offsetHeight}px`;
+    // The chat ends above an open question.
+    stack?.style.setProperty("--activity-height", `${content.offsetHeight}px`);
   };
   measure();
   return observeResize(content, measure);
@@ -108,6 +111,8 @@ export interface ComposerActivityPillProps {
   readonly workspaceRoot: string | undefined;
   /** Work that outlives the turn, or a Stop still going through. */
   readonly work: ThreadNowItem | null;
+  /** Set while the agent waits for an answer: gets the element the composer renders the question in. */
+  readonly onQuestionHost: ((host: HTMLElement | null) => void) | null;
   readonly onOpenSubagents: (() => void) | undefined;
   readonly onOpenChanges: ((runId: RunId) => void) | undefined;
   /** Set while the end of the chat is out of view. */
@@ -117,10 +122,12 @@ export interface ComposerActivityPillProps {
 /**
  * The pill floating above the composer: what the agent is doing, for how long, and the way back
  * to the end of the chat. A click opens the current step, background work, changes and subagents.
+ * An open question takes over the whole pill.
  * Key it by thread.
  */
 export function ComposerActivityPill(props: ComposerActivityPillProps) {
-  const { runId, working, compacting, work, scroll, onOpenChanges } = props;
+  const { runId, working, compacting, work, scroll, onOpenChanges, onQuestionHost } = props;
+  const asking = onQuestionHost !== null;
   const gt = useGT();
   const m = useMessages();
   const foreground = working || compacting;
@@ -172,7 +179,7 @@ export function ComposerActivityPill(props: ComposerActivityPillProps) {
   if (foreground && runId !== null && liveRunId !== runId) setLiveRunId(runId);
   // At the end of the chat the changes card already says it.
   const finished =
-    !busy && scroll !== null && totals !== null && runId !== null && liveRunId === runId;
+    !busy && !asking && scroll !== null && totals !== null && runId !== null && liveRunId === runId;
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- the timer retires a finished turn
   useEffect(() => {
     if (foreground || opened || liveRunId === null) return;
@@ -180,13 +187,13 @@ export function ComposerActivityPill(props: ComposerActivityPillProps) {
     return () => window.clearTimeout(timer);
   }, [foreground, opened, liveRunId]);
 
-  const shown = busy || finished;
+  const shown = busy || finished || asking;
   const visible = shown || scroll !== null;
   // Once the pill has shown, its room stays, so the chat doesn't drop when the turn ends.
   const [reserved, setReserved] = useState(false);
-  if (busy && !reserved) setReserved(true);
-  if (!shown && opened) setOpened(false);
-  const open = opened && shown;
+  if ((busy || asking) && !reserved) setReserved(true);
+  if ((!shown || asking) && opened) setOpened(false);
+  const open = opened && shown && !asking;
 
   const frameRef = useRef<HTMLDivElement>(null);
   const closeOnOutsidePress = useEffectEvent((event: PointerEvent) => {
@@ -228,14 +235,18 @@ export function ComposerActivityPill(props: ComposerActivityPillProps) {
     agents.length > 0;
 
   return (
-    <div data-activity="anchor" data-reserve-space={reserved || undefined}>
+    <div
+      data-activity="anchor"
+      data-reserve-space={reserved || undefined}
+      data-asking={asking || undefined}
+    >
       <div
         ref={frameRef}
         data-activity="frame"
-        data-expanded={open}
+        data-expanded={open || asking}
         inert={!visible}
         className={
-          open
+          open || asking
             ? "popup-glass"
             : "surface-glass shadow-(--hairline-edge-shadow) hover:shadow-(--hairline-edge-shadow-strong)"
         }
@@ -360,8 +371,9 @@ export function ComposerActivityPill(props: ComposerActivityPillProps) {
               ) : null}
             </div>
           ) : null}
+          {asking ? <div ref={onQuestionHost} data-activity="question" /> : null}
           <div data-activity="summary" data-paired={shown && scroll ? "" : undefined}>
-            {shown ? (
+            {shown && !asking ? (
               <button
                 type="button"
                 data-activity="main"

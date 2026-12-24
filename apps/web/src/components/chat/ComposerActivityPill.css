@@ -5,10 +5,21 @@
 [data-chat-composer-overlay]:has([data-activity="anchor"][data-reserve-space]) {
   padding-top: 56px;
 }
+/* An open question takes real room above the composer, so the chat ends clear of it. */
+[data-chat-composer-overlay]:has([data-activity="anchor"][data-asking]) {
+  padding-top: 16px;
+}
+[data-chat-composer-stack]:has([data-activity="anchor"][data-asking]) {
+  margin-top: calc(var(--activity-height, 32px) + 8px);
+}
 /* The dictation level sits above the pill while it shows. */
 [data-chat-composer-stack]:has([data-activity="frame"]:not([inert]))
   [data-chat-composer-dictation-pill] {
   margin-bottom: 48px;
+}
+[data-chat-composer-stack]:has([data-activity="anchor"][data-asking])
+  [data-chat-composer-dictation-pill] {
+  margin-bottom: calc(var(--activity-height, 32px) + 16px);
 }
 [data-activity="anchor"] {
   position: absolute;
@@ -135,11 +146,12 @@
 [data-activity="arrow"]:enabled:hover {
   background: color-mix(in srgb, var(--foreground) 13%, transparent);
 }
-[data-activity="frame"] button:focus-visible {
+/* The question brings its own controls, sizes and rings. */
+[data-activity="frame"] button:focus-visible:not([data-activity="question-body"] *) {
   outline: 2px solid var(--ring);
   outline-offset: -2px;
 }
-[data-activity="frame"] svg {
+[data-activity="frame"] svg:not([data-activity="question-body"] *) {
   width: 14px;
   height: 14px;
   flex: none;
@@ -160,6 +172,29 @@
 }
 [data-activity="row"] > svg {
   color: var(--muted-foreground);
+}
+[data-activity="question-body"] {
+  width: min(520px, 100cqi);
+}
+[data-activity="question"] > [data-activity="main"] {
+  height: 32px;
+  font-weight: 500;
+}
+/* Folded, the question shares its line with the arrow; open, scrolling back gets a line below. */
+[data-activity="frame"]:has([data-activity="arrow"]:enabled)
+  [data-activity="question"]
+  > [data-activity="main"] {
+  padding-inline-end: 38px;
+}
+[data-activity="question"] + [data-activity="summary"],
+[data-activity="frame"]:has([data-activity="question-body"]) [data-activity="arrow"] {
+  display: none;
+}
+[data-activity="question"]:has([data-activity="question-body"])
+  + [data-activity="summary"]:has([data-scroll-to-end]) {
+  display: flex;
+  margin-inline: 10px;
+  border-top: 1px solid color-mix(in srgb, var(--foreground) 9%, transparent);
 }
 [data-activity="spark"] {
   display: inline-block;
@@ -193,6 +228,7 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   [data-activity="label"],
+  [data-activity="question-body"],
   [data-activity="details"] {
     animation: activity-reveal 180ms ease-out;
   }

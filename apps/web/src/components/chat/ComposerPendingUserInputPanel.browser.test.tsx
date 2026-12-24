@@ -82,6 +82,9 @@ it("keeps the question in view while its options are folded away", async () => {
   await toggle.click();
   await expect.element(screen.getByText("Incremental")).not.toBeInTheDocument();
   await expect.element(question).toBeVisible();
+
+  await question.click();
+  await expect.element(screen.getByText("Incremental")).toBeVisible();
 });
 
 it("picks an option with Alt+1 from the answer box while keeping bare digits typing", async () => {

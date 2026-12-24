@@ -6778,6 +6778,7 @@
   "48b6684ebd5e0190": "Disponible cuando el worktree del hilo esté configurado.",
   "f8abce94738017ae": "No se pudo compactar el contexto.",
   "b5c3bd0f05b3cde3": "El chat no está listo para aceptar entradas ahora mismo.",
+  "0625d22e1c6cc072": "Aprobación pendiente",
   "a4207f6bc2774754": [
     [
       "count",
@@ -7887,6 +7888,7 @@
   "c3117cc485d775d5": "Mira un simulador de iOS o un emulador de Android.",
   "9a471246c0b75e69": "Subagentes",
   "87c43dba480dd8e0": "Sigue y abre los subagentes en ejecución de este hilo.",
+  "f3867dc4375508d8": "Chats laterales",
   "e00d3a5841d2ccdc": "Haz una pregunta aparte mientras este hilo sigue trabajando.",
   "06d3ece653f15dc6": "Docs",
   "04fc05f933eaef75": "Write a Markdown doc with Ghost.",
@@ -7915,7 +7917,9 @@
   "e11629372e332e53": "Añadir vista al panel",
   "b7d923328bbaa631": ["Añadir vista al panel (", ["shortcut"], ")"],
   "a8efad3dd1cdad73": "Host de dispositivos",
-  "f8eb9982a2ef2897": "Abrir una vista",
+  "7102fb5cce984b7f": "New side chat",
+  "0393de22f4c75ab3": "Side chats",
+  "8f750a122a88d2db": "No side chats yet.",
   "cf0a17d6b4b901cd": [
     [
       "list",
@@ -9862,6 +9866,19 @@
   "890b662798f00182": "Sin salida.",
   "346e42415ac6d374": "No se muestra la salida anterior",
   "c1bd3baa29cca071": "Más controles del cuadro de mensaje",
+  "45a10661e5110c3a": "Escribiendo",
+  "2c0675cc4a73fd46": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " archivo cambiado"],
+        "other": [["count"], " archivos cambiados"]
+      }
+    ]
+  ],
+  "17b875b68b15c9d7": "Ir al final",
+  "d41420e14426e7ab": ["Ver los ", ["count"], " agentes"],
   "3276283a85b605cb": "Imagen adjunta",
   "2b42c1091a72572f": "Puede que el adjunto del borrador no se conserve",
   "92628396c558d315": "Preparando",
@@ -11067,27 +11084,29 @@
   "e9a32d3bc6c4b17d": "Por debajo del ritmo",
   "0424f7ef1bbd30f8": "Límites",
   "4dd4656ecbf1e048": "Configurar",
-  "f70dcd91536eb023": "Ventana de contexto",
   "000eb0d8ff801e9b": "Contexto",
   "0f31682a17c49180": [["used"], " % usado"],
   "dd447f5d45485234": [["usedTokens"], " tokens usados"],
+  "fb9a968239b0bfc2": [["label"], ": ", ["value"]],
   "a082cfba804653ff": ["Contexto: ", ["used"], " % usado"],
   "c881c77ced4aa81e": ["Contexto: ", ["usedTokens"], " tokens usados"],
   "e284d76bb8a2f715": [["used"], " de ", ["max"], " tokens"],
   "f706aecb14cff5d5": ["Entrada: ", ["tokens"], ", ", ["cached"], " en caché"],
   "4dfea773d58f15a8": ["Entrada: ", ["tokens"]],
   "a9de1f058a7e1f55": ["Salida: ", ["tokens"]],
-  "95937b8d260b6a03": ["Queda un ", ["timeLeft"], "% de la ventana"],
-  "faee49a94a7f52f7": ["Se restablece en ", ["duration"], " · ", ["time"]],
+  "a68d5d74846411f7": "Compactar contexto",
   "97e259062514b692": [["left"], " % restante"],
   "ce5c14971ba74aae": [["label"], ": ", ["used"], " % usado"],
   "b2623d5adf5b4887": [["label"], ": ", ["left"], " % restante"],
+  "95937b8d260b6a03": ["Queda un ", ["timeLeft"], "% de la ventana"],
+  "faee49a94a7f52f7": ["Se restablece en ", ["duration"], " · ", ["time"]],
   "8e3bdf76bd97ef90": "Cuentas con sesión iniciada",
-  "f6729ad1815600e9": ["+", ["percent"], " % en ", ["duration"], " · ", ["time"]],
-  "cc79e9adf707d227": ["De ", ["sources"]],
   "ca834f7ebabb9f37": [["label"], ": ", ["used"], " % usado entre ", ["accounts"], " cuentas"],
   "bdcef6cf8a531442": [["label"], ": queda un ", ["left"], " % entre ", ["accounts"], " cuentas"],
-  "fb9a968239b0bfc2": [["label"], ": ", ["value"]],
+  "f6729ad1815600e9": ["+", ["percent"], " % en ", ["duration"], " · ", ["time"]],
+  "cc79e9adf707d227": ["De ", ["sources"]],
+  "ae3ec379be095c54": "usado",
+  "45defa073c97f21a": "restante",
   "3484ce88f43275a5": "La API del portapapeles no está disponible al copiar la solicitud de administrador.",
   "2009fe299751c846": "No se pudo copiar la solicitud de administrador al portapapeles.",
   "3dcd23340601462b": "Solicitud copiada",
@@ -11189,7 +11208,6 @@
   "06dea1c0b1c820eb": "Abrir subagentes en el panel",
   "e9cc11706d0f04d4": "Más acciones del hilo",
   "e570baebc968676c": ["Chats laterales · ", ["runningSideChats"], " en curso"],
-  "f3867dc4375508d8": "Chats laterales",
   "89dbdb4e59a009c0": [
     {
       "i": 1,
@@ -11701,6 +11719,7 @@
   "89b47ad6c14843e3": "Servidores",
   "bc3eb65b3b8e1dd9": "Linaje",
   "ae019410a77801db": "Tareas del agente",
+  "f70dcd91536eb023": "Ventana de contexto",
   "8adb8d5bf0dd8021": "Carga del equipo",
   "65ffeb57c792abf4": "Linaje y chats laterales",
   "be81ceabbb653b72": ["Editando ", ["label"]],
@@ -12254,7 +12273,7 @@
   "8b883c038d6b98a6": "No se pudo rechazar el equipo",
   "d87189f4efe88d9a": "Inténtalo de nuevo en un momento.",
   "cd54512f1e4f9f95": "Equipos que esperan unirse",
-  "b485e7303cc484fe": [
+  "79461299ade606cd": [
     "Reported: ",
     {
       "i": 1,
@@ -12265,8 +12284,7 @@
       "i": 2,
       "v": "v"
     },
-    ", Ghost",
-    " ",
+    ", Ghost ",
     {
       "i": 3,
       "v": "v"

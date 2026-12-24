@@ -6849,6 +6849,7 @@
   "48b6684ebd5e0190": "Verfügbar, sobald der Worktree des Threads eingerichtet ist.",
   "f8abce94738017ae": "Kontext konnte nicht komprimiert werden.",
   "b5c3bd0f05b3cde3": "Der Chat kann gerade keine Eingaben annehmen.",
+  "0625d22e1c6cc072": "Genehmigung ausstehend",
   "a4207f6bc2774754": [
     [
       "count",
@@ -7946,6 +7947,7 @@
   "c3117cc485d775d5": "Einen iOS-Simulator oder Android-Emulator ansehen.",
   "9a471246c0b75e69": "Subagenten",
   "87c43dba480dd8e0": "Subagenten beobachten und öffnen, die für diesen Thread laufen.",
+  "f3867dc4375508d8": "Nebenchats",
   "e00d3a5841d2ccdc": "Stelle eine Nebenfrage, während dieser Thread weiterarbeitet.",
   "06d3ece653f15dc6": "Docs",
   "04fc05f933eaef75": "Write a Markdown doc with Ghost.",
@@ -7974,7 +7976,9 @@
   "e11629372e332e53": "Ansicht zum Panel hinzufügen",
   "b7d923328bbaa631": ["Ansicht zum Panel hinzufügen (", ["shortcut"], ")"],
   "a8efad3dd1cdad73": "Geräte-Host",
-  "f8eb9982a2ef2897": "Eine Ansicht öffnen",
+  "7102fb5cce984b7f": "New side chat",
+  "0393de22f4c75ab3": "Side chats",
+  "8f750a122a88d2db": "No side chats yet.",
   "cf0a17d6b4b901cd": [
     [
       "list",
@@ -9943,6 +9947,19 @@
   "890b662798f00182": "Keine Ausgabe.",
   "346e42415ac6d374": "Frühere Ausgabe nicht angezeigt",
   "c1bd3baa29cca071": "Weitere Steuerelemente des Eingabefelds",
+  "45a10661e5110c3a": "Schreibt",
+  "2c0675cc4a73fd46": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " Datei geändert"],
+        "other": [["count"], " Dateien geändert"]
+      }
+    ]
+  ],
+  "17b875b68b15c9d7": "Zum Ende scrollen",
+  "d41420e14426e7ab": ["Alle ", ["count"], " Agenten anzeigen"],
   "3276283a85b605cb": "Bildanhang",
   "2b42c1091a72572f": "Entwurfsanhang wird möglicherweise nicht gespeichert",
   "92628396c558d315": "Wird vorbereitet",
@@ -11193,27 +11210,29 @@
   "e9a32d3bc6c4b17d": "Unter dem Tempo",
   "0424f7ef1bbd30f8": "Limits",
   "4dd4656ecbf1e048": "Einrichten",
-  "f70dcd91536eb023": "Kontextfenster",
   "000eb0d8ff801e9b": "Kontext",
   "0f31682a17c49180": [["used"], " % genutzt"],
   "dd447f5d45485234": [["usedTokens"], " Tokens genutzt"],
+  "fb9a968239b0bfc2": [["label"], ": ", ["value"]],
   "a082cfba804653ff": ["Kontext: ", ["used"], " % genutzt"],
   "c881c77ced4aa81e": ["Kontext: ", ["usedTokens"], " Tokens genutzt"],
   "e284d76bb8a2f715": [["used"], " von ", ["max"], " Tokens"],
   "f706aecb14cff5d5": ["Eingabe: ", ["tokens"], ", ", ["cached"], " im Cache"],
   "4dfea773d58f15a8": ["Eingabe: ", ["tokens"]],
   "a9de1f058a7e1f55": ["Ausgabe: ", ["tokens"]],
-  "95937b8d260b6a03": [["timeLeft"], " % des Zeitfensters übrig"],
-  "faee49a94a7f52f7": ["Wird in ", ["duration"], " zurückgesetzt · ", ["time"]],
+  "a68d5d74846411f7": "Kontext komprimieren",
   "97e259062514b692": [["left"], " % übrig"],
   "ce5c14971ba74aae": [["label"], ": ", ["used"], " % verbraucht"],
   "b2623d5adf5b4887": [["label"], ": ", ["left"], " % übrig"],
+  "95937b8d260b6a03": [["timeLeft"], " % des Zeitfensters übrig"],
+  "faee49a94a7f52f7": ["Wird in ", ["duration"], " zurückgesetzt · ", ["time"]],
   "8e3bdf76bd97ef90": "Angemeldete Konten",
-  "f6729ad1815600e9": ["+", ["percent"], " % in ", ["duration"], " · ", ["time"]],
-  "cc79e9adf707d227": ["Von ", ["sources"]],
   "ca834f7ebabb9f37": [["label"], ": ", ["used"], " % verbraucht über ", ["accounts"], " Konten"],
   "bdcef6cf8a531442": [["label"], ": ", ["left"], " % übrig über ", ["accounts"], " Konten"],
-  "fb9a968239b0bfc2": [["label"], ": ", ["value"]],
+  "f6729ad1815600e9": ["+", ["percent"], " % in ", ["duration"], " · ", ["time"]],
+  "cc79e9adf707d227": ["Von ", ["sources"]],
+  "ae3ec379be095c54": "genutzt",
+  "45defa073c97f21a": "übrig",
   "3484ce88f43275a5": "Die Zwischenablage-API ist beim Kopieren der Admin-Anfrage nicht verfügbar.",
   "2009fe299751c846": "Die Admin-Anfrage konnte nicht in die Zwischenablage kopiert werden.",
   "3dcd23340601462b": "Anfrage kopiert",
@@ -11319,7 +11338,6 @@
   "06dea1c0b1c820eb": "Subagenten im Panel öffnen",
   "e9cc11706d0f04d4": "Weitere Thread-Aktionen",
   "e570baebc968676c": ["Nebenchats · ", ["runningSideChats"], " laufen"],
-  "f3867dc4375508d8": "Nebenchats",
   "89dbdb4e59a009c0": [
     {
       "i": 1,
@@ -11827,6 +11845,7 @@
   "89b47ad6c14843e3": "Server",
   "bc3eb65b3b8e1dd9": "Abstammung",
   "ae019410a77801db": "Aufgaben des Agenten",
+  "f70dcd91536eb023": "Kontextfenster",
   "8adb8d5bf0dd8021": "Rechnerauslastung",
   "65ffeb57c792abf4": "Herkunft und Nebenchats",
   "be81ceabbb653b72": ["Bearbeitet ", ["label"]],
@@ -12377,7 +12396,7 @@
   "8b883c038d6b98a6": "Rechner konnte nicht abgelehnt werden",
   "d87189f4efe88d9a": "Versuche es gleich noch einmal.",
   "cd54512f1e4f9f95": "Rechner, die beitreten möchten",
-  "b485e7303cc484fe": [
+  "79461299ade606cd": [
     "Reported: ",
     {
       "i": 1,
@@ -12388,8 +12407,7 @@
       "i": 2,
       "v": "v"
     },
-    ", Ghost",
-    " ",
+    ", Ghost ",
     {
       "i": 3,
       "v": "v"

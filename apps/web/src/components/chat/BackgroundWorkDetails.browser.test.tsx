@@ -44,9 +44,8 @@ it("offers to open a subagent running in a linked environment", async () => {
   const remoteItemId = TurnItemId.make("subagent-item-1");
   await using screen = await render(
     <ThreadNow
-      attention={null}
       goal={null}
-      work={backgroundWorkNowItem({
+      attention={backgroundWorkNowItem({
         environmentId: EnvironmentId.make("mac"),
         threadId: ThreadId.make("parent"),
         tasks: [
@@ -105,9 +104,8 @@ it("offers Details for a task the line already shows only when the line is cut o
   const view = (width: number) => (
     <div style={{ width }}>
       <ThreadNow
-        attention={null}
         goal={null}
-        work={backgroundWorkNowItem({
+        attention={backgroundWorkNowItem({
           environmentId: EnvironmentId.make("test"),
           threadId: ThreadId.make("thread"),
           tasks: [

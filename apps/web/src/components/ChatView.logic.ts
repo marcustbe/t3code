@@ -33,6 +33,7 @@ import type {
   EnvironmentThread,
   EnvironmentThreadShell,
   ThreadStructure,
+  ThreadStructureVisibleTurnItem,
 } from "@t3tools/client-runtime/state/shell";
 import {
   ANTIGRAVITY_DEFAULT_MODEL,
@@ -1340,6 +1341,26 @@ export function resolveThreadErrorBanner(input: {
       source: input.runtimeErrorSource,
     },
   };
+}
+
+/**
+ * Whether the chat already shows this runtime error as its own row, so nothing needs to repeat it.
+ * The source is the failed item's id with its update time.
+ */
+export function threadErrorHasTimelineRow(input: {
+  readonly error: string | null;
+  readonly source: string | null;
+  readonly rows: ReadonlyArray<ThreadStructureVisibleTurnItem>;
+}): boolean {
+  const { error, source } = input;
+  if (error === null || source === null) return false;
+  return input.rows.some(
+    ({ item }) =>
+      item.type === "error" &&
+      item.status === "failed" &&
+      item.failure.message === error &&
+      source.startsWith(`${item.id}@`),
+  );
 }
 
 export function releaseChatTimelineAnchor<T extends { readonly messageId: MessageId | null }>(

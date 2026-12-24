@@ -6830,6 +6830,7 @@
   "48b6684ebd5e0190": "Disponible une fois le worktree du fil configuré.",
   "f8abce94738017ae": "Échec du compactage du contexte.",
   "b5c3bd0f05b3cde3": "La discussion n’est pas prête à recevoir une saisie pour le moment.",
+  "0625d22e1c6cc072": "Approbation en attente",
   "a4207f6bc2774754": [
     [
       "count",
@@ -7938,6 +7939,7 @@
   "c3117cc485d775d5": "Regardez un simulateur iOS ou un émulateur Android.",
   "9a471246c0b75e69": "Sous-agents",
   "87c43dba480dd8e0": "Suivez et ouvrez les sous-agents en cours pour ce fil.",
+  "f3867dc4375508d8": "Discussions annexes",
   "e00d3a5841d2ccdc": "Posez une question annexe pendant que ce fil continue de travailler.",
   "06d3ece653f15dc6": "Docs",
   "04fc05f933eaef75": "Write a Markdown doc with Ghost.",
@@ -7966,7 +7968,9 @@
   "e11629372e332e53": "Ajouter une surface au panneau",
   "b7d923328bbaa631": ["Ajouter une surface au panneau (", ["shortcut"], ")"],
   "a8efad3dd1cdad73": "Hôte de l’appareil",
-  "f8eb9982a2ef2897": "Ouvrir une surface",
+  "7102fb5cce984b7f": "New side chat",
+  "0393de22f4c75ab3": "Side chats",
+  "8f750a122a88d2db": "No side chats yet.",
   "cf0a17d6b4b901cd": [
     [
       "list",
@@ -9928,6 +9932,19 @@
   "890b662798f00182": "Aucune sortie.",
   "346e42415ac6d374": "Sortie antérieure non affichée",
   "c1bd3baa29cca071": "Plus de commandes de la zone de saisie",
+  "45a10661e5110c3a": "Rédaction",
+  "2c0675cc4a73fd46": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " fichier modifié"],
+        "other": [["count"], " fichiers modifiés"]
+      }
+    ]
+  ],
+  "17b875b68b15c9d7": "Aller à la fin",
+  "d41420e14426e7ab": ["Voir les ", ["count"], " agents"],
   "3276283a85b605cb": "Image jointe",
   "2b42c1091a72572f": "La pièce jointe du brouillon risque de ne pas être conservée",
   "92628396c558d315": "Préparation",
@@ -11148,27 +11165,29 @@
   "e9a32d3bc6c4b17d": "En dessous du rythme",
   "0424f7ef1bbd30f8": "Limites",
   "4dd4656ecbf1e048": "Configurer",
-  "f70dcd91536eb023": "Fenêtre de contexte",
   "000eb0d8ff801e9b": "Contexte",
   "0f31682a17c49180": [["used"], " % utilisé"],
   "dd447f5d45485234": [["usedTokens"], " tokens utilisés"],
+  "fb9a968239b0bfc2": [["label"], " : ", ["value"]],
   "a082cfba804653ff": ["Contexte : ", ["used"], " % utilisé"],
   "c881c77ced4aa81e": ["Contexte : ", ["usedTokens"], " tokens utilisés"],
   "e284d76bb8a2f715": [["used"], " tokens sur ", ["max"]],
   "f706aecb14cff5d5": ["Entrée : ", ["tokens"], ", ", ["cached"], " en cache"],
   "4dfea773d58f15a8": ["Entrée : ", ["tokens"]],
   "a9de1f058a7e1f55": ["Sortie : ", ["tokens"]],
-  "95937b8d260b6a03": [["timeLeft"], " % de la fenêtre restant"],
-  "faee49a94a7f52f7": ["Réinitialisation dans ", ["duration"], " · ", ["time"]],
+  "a68d5d74846411f7": "Compacter le contexte",
   "97e259062514b692": [["left"], " % restant"],
   "ce5c14971ba74aae": [["label"], " : ", ["used"], " % utilisé"],
   "b2623d5adf5b4887": [["label"], " : ", ["left"], " % restant"],
+  "95937b8d260b6a03": [["timeLeft"], " % de la fenêtre restant"],
+  "faee49a94a7f52f7": ["Réinitialisation dans ", ["duration"], " · ", ["time"]],
   "8e3bdf76bd97ef90": "Comptes connectés",
-  "f6729ad1815600e9": ["+", ["percent"], " % dans ", ["duration"], " · ", ["time"]],
-  "cc79e9adf707d227": ["Depuis ", ["sources"]],
   "ca834f7ebabb9f37": [["label"], " : ", ["used"], " % utilisé sur ", ["accounts"], " comptes"],
   "bdcef6cf8a531442": [["label"], " : ", ["left"], " % restants sur ", ["accounts"], " comptes"],
-  "fb9a968239b0bfc2": [["label"], " : ", ["value"]],
+  "f6729ad1815600e9": ["+", ["percent"], " % dans ", ["duration"], " · ", ["time"]],
+  "cc79e9adf707d227": ["Depuis ", ["sources"]],
+  "ae3ec379be095c54": "utilisé",
+  "45defa073c97f21a": "restant",
   "3484ce88f43275a5": "L’API Presse-papiers n’est pas disponible pour copier la demande à l’administrateur.",
   "2009fe299751c846": "Impossible de copier la demande à l’administrateur dans le presse-papiers.",
   "3dcd23340601462b": "Demande copiée",
@@ -11274,7 +11293,6 @@
   "06dea1c0b1c820eb": "Ouvrir les sous-agents dans le panneau",
   "e9cc11706d0f04d4": "Plus d’actions sur le fil",
   "e570baebc968676c": ["Discussions annexes · ", ["runningSideChats"], " en cours"],
-  "f3867dc4375508d8": "Discussions annexes",
   "89dbdb4e59a009c0": [
     "Échec de ",
     {
@@ -11782,6 +11800,7 @@
   "89b47ad6c14843e3": "Serveurs",
   "bc3eb65b3b8e1dd9": "Lignée",
   "ae019410a77801db": "Tâches de l’agent",
+  "f70dcd91536eb023": "Fenêtre de contexte",
   "8adb8d5bf0dd8021": "Charge de la machine",
   "65ffeb57c792abf4": "Lignée et discussions annexes",
   "be81ceabbb653b72": ["Modification de ", ["label"]],
@@ -12342,7 +12361,7 @@
   "8b883c038d6b98a6": "Impossible de refuser la machine",
   "d87189f4efe88d9a": "Réessayez dans un instant.",
   "cd54512f1e4f9f95": "Machines en attente d'ajout",
-  "b485e7303cc484fe": [
+  "79461299ade606cd": [
     "Reported: ",
     {
       "i": 1,
@@ -12353,8 +12372,7 @@
       "i": 2,
       "v": "v"
     },
-    ", Ghost",
-    " ",
+    ", Ghost ",
     {
       "i": 3,
       "v": "v"

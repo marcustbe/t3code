@@ -4,9 +4,15 @@ import { useGT, useMessages, plural, part as gtPart } from "gt-react";
 import { ChildThreadApprovals } from "./chat/ChildThreadApprovals";
 import { workspaceAreaProps } from "../lib/workspaceFocus";
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
-import { resolveNewThreadModelSelection, sessionUsageWindow } from "@t3tools/shared/usageLimits";
+import {
+  CHATGPT_USAGE_LIMIT_CODE,
+  CHATGPT_WORKSPACE_USAGE_LIMIT_CODE,
+  resolveNewThreadModelSelection,
+  sessionUsageWindow,
+} from "@t3tools/shared/usageLimits";
 import { queuedRunEditBlockedReason } from "@t3tools/client-runtime/queued-run-edit";
-import { ScrollToEndButton, WorkspaceFileDropOverlay } from "./chat/TimelineOverlays";
+import { WorkspaceFileDropOverlay } from "./chat/TimelineOverlays";
+import { ComposerActivityPill } from "./chat/ComposerActivityPill";
 import { usePasteToFocusComposer } from "./chat/usePasteToFocusComposer";
 import { useFocusComposerOnThreadOpen } from "./chat/useFocusComposerOnThreadOpen";
 import {
@@ -47,6 +53,7 @@ import {
   isThreadEnvironmentLocked,
   resolveDraftHeroState,
   resolveThreadErrorBanner,
+  threadErrorHasTimelineRow,
 } from "./ChatView.logic";
 import { formatUpcomingTimestamp } from "../timestampFormat";
 import { useQueuedRunEdit } from "./chat/useQueuedRunEdit";
@@ -365,7 +372,6 @@ import { ThreadTimeline } from "./chat/ThreadTimeline";
 import { NativeChildWorkDialog } from "./chat/NativeChildWorkDialog";
 import { ProviderSubagentBar } from "./chat/ProviderSubagentBar";
 import { getTriggerDisplayModelName } from "./chat/providerIconUtils";
-import { resolveScrollToEndClearance } from "./composerFooterLayout";
 import { ChatHeader } from "./chat/ChatHeader";
 import { useSideChat } from "./chat/useSideChat";
 import { useForkChat } from "./chat/useForkChat";
@@ -398,6 +404,7 @@ import {
 } from "./chat/ProviderStatusBanner";
 import {
   getThreadErrorBannerKey,
+  getThreadErrorBannerMessage,
   isThreadErrorBannerDismissedForSession,
   shouldShowThreadErrorBanner,
 } from "./chat/ThreadErrorBanner";
@@ -491,6 +498,7 @@ const EMPTY_FEEDBACK_SUBMISSIONS: ReadonlyArray<CodexFeedbackSubmission> = [];
 const EMPTY_PROVIDER_SKILLS: ServerProvider["skills"] = [];
 const EMPTY_TURN_ITEMS: ThreadStructure["turnItems"] = [];
 const EMPTY_RUNS: ThreadStructure["runs"] = [];
+const EMPTY_SUBAGENTS: ThreadStructure["subagents"] = [];
 const EMPTY_AUTO_UPDATE_ENVIRONMENTS: ReadonlyArray<EnvironmentPresentation> = [];
 const EMPTY_COMPOSER_BANNER_ITEMS: ReadonlyArray<ComposerBannerStackItem> = [];
 
@@ -948,7 +956,6 @@ export default function ChatView(props: ChatViewProps) {
   const [composerReservedHeight, setComposerReservedHeight] = useState(0);
   const composerReservedHeightRef = useRef(0);
   const composerExpandedHeightRef = useRef(0);
-  const [scrollToEndClearance, setScrollToEndClearance] = useState(0);
   const fanoutSelectionsAtom = draftFanoutSelectionsAtom(routeThreadKey);
   const { sendInFlight: sendInFlightRef } = draftSendState(routeThreadKey);
   const multipleModelSelections = useAtomValue(fanoutSelectionsAtom);
@@ -1236,6 +1243,16 @@ export default function ChatView(props: ChatViewProps) {
   const [, setThreadErrorBannerDismissTick] = useState(0);
   const threadErrorIsServerRuntimeError =
     localServerError === null && visibleThreadError === serverRuntime?.lastError;
+  // The chat's own error row says it already. A ChatGPT limit still shows, for its actions.
+  const threadErrorInTimeline =
+    threadErrorIsServerRuntimeError &&
+    serverRuntime?.lastErrorCode !== CHATGPT_USAGE_LIMIT_CODE &&
+    serverRuntime?.lastErrorCode !== CHATGPT_WORKSPACE_USAGE_LIMIT_CODE &&
+    threadErrorHasTimelineRow({
+      error: visibleThreadError,
+      source: serverRuntime?.lastErrorSource ?? null,
+      rows: serverVisibleTurnItems,
+    });
   const defaultRuntimeMode = resolveProjectSettings(settings, activeThread?.projectId ?? null)
     .settings.defaultRuntimeMode;
   const runtimeMode =
@@ -1297,7 +1314,8 @@ export default function ChatView(props: ChatViewProps) {
     snoozedUntil: activeThreadShell?.snoozedUntil,
   });
   const timelineThreadError =
-    limitRecoveryRun !== null && visibleThreadError === serverRuntime?.lastError
+    threadErrorInTimeline ||
+    (limitRecoveryRun !== null && visibleThreadError === serverRuntime?.lastError)
       ? null
       : visibleThreadError;
 
@@ -2134,9 +2152,14 @@ export default function ChatView(props: ChatViewProps) {
     activeProviderStatus,
   );
   const providerStatusDismissed = useProviderStatusBannerDismissed(providerStatusDismissalKey);
+  // A provider that needs installing or signing in keeps its notice, for the setup button.
+  const providerStatusRepeatsError =
+    threadErrorInTimeline &&
+    activeProviderStatus?.installed === true &&
+    activeProviderStatus.auth.status !== "unauthenticated";
   const visibleProviderStatus = shouldShowProviderStatusBanner(
     activeProviderStatus,
-    providerStatusDismissed,
+    providerStatusDismissed || providerStatusRepeatsError,
   )
     ? activeProviderStatus
     : null;
@@ -2796,26 +2819,6 @@ export default function ChatView(props: ChatViewProps) {
       composerReservedHeightRef.current = reservedHeight;
       setComposerReservedHeight(reservedHeight);
     }
-    const mainSurface = composerOverlayElement?.querySelector<HTMLElement>(
-      '[data-chat-composer-main-surface="true"]',
-    );
-    const button =
-      composerOverlayElement?.parentElement?.querySelector<HTMLElement>("[data-scroll-to-end]");
-    const clearance =
-      composerOverlayElement && mainSurface && button
-        ? resolveScrollToEndClearance({
-            overlayHeight: nextHeight,
-            mainSurfaceTop: mainSurface.getBoundingClientRect().top,
-            button: button.getBoundingClientRect(),
-            attachments: Array.from(
-              composerOverlayElement.querySelectorAll<HTMLElement>(
-                '[data-composer-banner-surface="attached"]',
-              ),
-              (element) => element.getBoundingClientRect(),
-            ),
-          })
-        : nextHeight;
-    setScrollToEndClearance(clearance);
   };
   const publishComposerOverlayHeightStable = useStableCallback(publishComposerOverlayHeight);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- measures the composer overlay element before paint for a new thread or composer mount
@@ -2850,13 +2853,7 @@ export default function ChatView(props: ChatViewProps) {
       stack ? [composerOverlayElement, stack] : composerOverlayElement,
       updateHeight,
     );
-  }, [
-    composerOverlayElement,
-    isDraftHeroState,
-    publishComposerOverlayHeightStable,
-    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- The scroll-to-bottom button changes the overlay's height without resizing the observed node first.
-    showScrollToBottom,
-  ]);
+  }, [composerOverlayElement, isDraftHeroState, publishComposerOverlayHeightStable]);
   // On the new-chat screen a growing composer pushes the heading (Ghost and question) up, keeping
   // a gap under its last line; once the heading reaches the top, the editor stops growing.
   const draftHeroHeadlineAreaRef = useRef<HTMLDivElement>(null);
@@ -2952,6 +2949,7 @@ export default function ChatView(props: ChatViewProps) {
     keepFileSurfaceStable,
     moveRightPanelSurfacesStable,
     onOpenToolDiffStable,
+    onOpenTurnDiffStable,
     openChangesFromThreadPanelStable,
     openFileSurfaceStable,
     toggleRightPanelMaximizedStable,
@@ -3890,7 +3888,8 @@ export default function ChatView(props: ChatViewProps) {
   ]);
 
   const shownThreadSyncPhase = activeEnvironmentUnavailable ? null : delayedThreadSyncPhase;
-  const hasThreadNow = attentionNow !== null || workNow !== null || goalNow !== null;
+  // Background work shows in the pill above the composer.
+  const hasThreadNow = attentionNow !== null || goalNow !== null;
   const queuedRunCount = serverProjection ? getUserQueuedThreadRuns(serverProjection).length : 0;
   // The queue control is mounted for every server thread but joins the footer only while it shows
   // something, by its own rule: an optimistic message stops counting once the server has it.
@@ -3904,6 +3903,8 @@ export default function ChatView(props: ChatViewProps) {
   const scrollToEndSummary =
     [
       childInputNow?.waitingLabel ?? null,
+      pendingApprovals.length > 0 ? gt`Approval waiting` : null,
+      threadErrorInTimeline ? gt`Provider error` : null,
       queuedRunCount === 0
         ? null
         : gt`${plural(
@@ -3959,7 +3960,7 @@ export default function ChatView(props: ChatViewProps) {
             />
           </div>
         )}
-        <ThreadNow key={routeThreadKey} attention={attentionNow} work={workNow} goal={goalNow} />
+        <ThreadNow key={routeThreadKey} attention={attentionNow} goal={goalNow} />
         {workingTodoList === null ? null : (
           <PlanChecklist key={workingTodoList.id} todoList={workingTodoList} />
         )}
@@ -4393,13 +4394,11 @@ export default function ChatView(props: ChatViewProps) {
                 />
               </WorkspaceMutationIdContext>
 
-              {showScrollToBottom && !isThreadFindActive && (
-                <ScrollToEndButton
-                  bottom={scrollToEndClearance + 4}
-                  summary={scrollToEndSummary}
-                  onScrollToEnd={() => scrollToEnd(true)}
-                />
-              )}
+              {threadErrorInTimeline && visibleThreadError !== null ? (
+                <div role="alert" className="sr-only">
+                  {getThreadErrorBannerMessage(visibleThreadError)}
+                </div>
+              ) : null}
             </div>
 
             {isDraftHeroState ? (
@@ -4444,6 +4443,40 @@ export default function ChatView(props: ChatViewProps) {
                   data-chat-composer-stack="true"
                   className="group/composer-stack pointer-events-auto relative z-10 mx-auto w-full max-w-(--chat-content-max-width)"
                 >
+                  {isDraftHeroState ? null : (
+                    <ComposerActivityPill
+                      key={routeThreadKey}
+                      environmentId={environmentId}
+                      runId={activeActivityRun?.runId ?? null}
+                      // A question or approval is shown as its own card; nothing is working then.
+                      working={
+                        isWorking && pendingApprovals.length === 0 && pendingUserInputs.length === 0
+                      }
+                      compacting={isCompacting}
+                      startup={
+                        providerStartingRun?.providerStartingLabelMsg
+                          ? messages(providerStartingRun.providerStartingLabelMsg)
+                          : null
+                      }
+                      startedAt={activeWorkStartedAt}
+                      items={serverVisibleTurnItems}
+                      subagents={serverProjection?.subagents ?? EMPTY_SUBAGENTS}
+                      checkpoints={turnDiffSummaries}
+                      workspaceRoot={activeWorkspaceRoot}
+                      work={workNow}
+                      onOpenSubagents={
+                        subagentsSurfaceAvailable ? addSubagentsSurfaceStable : undefined
+                      }
+                      onOpenChanges={
+                        activeThread.lineage?.sideChat === true ? undefined : onOpenTurnDiffStable
+                      }
+                      scroll={
+                        showScrollToBottom && !isThreadFindActive
+                          ? { summary: scrollToEndSummary, onClick: () => scrollToEnd(true) }
+                          : null
+                      }
+                    />
+                  )}
                   <div
                     ref={draftHeroComposerAnchorRef}
                     className="relative z-10"
@@ -4596,7 +4629,6 @@ export default function ChatView(props: ChatViewProps) {
                                                 : projectCloneSendBlockReason))
                                 }
                                 isPreparingWorktree={isPreparingWorktree && !sendQueuesBehindSetup}
-                                scrollToEndShown={showScrollToBottom && !isThreadFindActive}
                                 bannerItems={
                                   isDraftHeroState || composerBannerItems.length === 0
                                     ? EMPTY_COMPOSER_BANNER_ITEMS
@@ -4819,6 +4851,9 @@ export default function ChatView(props: ChatViewProps) {
                     contextWindow: activeContextWindow,
                   }}
                   taskList={detailsTaskList}
+                  onCompactContext={onComposerCompactContextStable}
+                  compactDisabledReason={compactDisabledReason}
+                  canCompact={!compactThreadUnavailable}
                 />
 
                 <PullRequestThreadDialogHost

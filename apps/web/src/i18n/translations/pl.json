@@ -7519,6 +7519,7 @@
   "48b6684ebd5e0190": "Dostępne po skonfigurowaniu worktree wątku.",
   "f8abce94738017ae": "Nie udało się skompaktować kontekstu.",
   "b5c3bd0f05b3cde3": "Czat nie jest teraz gotowy do przyjmowania danych wejściowych.",
+  "0625d22e1c6cc072": "Oczekuje na zatwierdzenie",
   "a4207f6bc2774754": [
     [
       "count",
@@ -8663,6 +8664,7 @@
   "c3117cc485d775d5": "Oglądaj symulator iOS lub emulator Android.",
   "9a471246c0b75e69": "Subagenci",
   "87c43dba480dd8e0": "Obserwuj i otwieraj subagentów działających dla tego wątku.",
+  "f3867dc4375508d8": "Czaty boczne",
   "e00d3a5841d2ccdc": "Zadaj poboczne pytanie, podczas gdy ten wątek dalej pracuje.",
   "06d3ece653f15dc6": "Docs",
   "04fc05f933eaef75": "Write a Markdown doc with Ghost.",
@@ -8691,7 +8693,9 @@
   "e11629372e332e53": "Dodaj powierzchnię panelu",
   "b7d923328bbaa631": ["Dodaj powierzchnię panelu (", ["shortcut"], ")"],
   "a8efad3dd1cdad73": "Host urządzenia",
-  "f8eb9982a2ef2897": "Otwórz powierzchnię",
+  "7102fb5cce984b7f": "New side chat",
+  "0393de22f4c75ab3": "Side chats",
+  "8f750a122a88d2db": "No side chats yet.",
   "cf0a17d6b4b901cd": [
     [
       "list",
@@ -10831,6 +10835,21 @@
   "890b662798f00182": "Brak wyjścia.",
   "346e42415ac6d374": "Wcześniejsze wyjście niewyświetlone",
   "c1bd3baa29cca071": "Więcej kontrolek kompozytora",
+  "45a10661e5110c3a": "Pisze",
+  "2c0675cc4a73fd46": [
+    [
+      "count",
+      "plural",
+      {
+        "few": [["count"], " pliki zmienione"],
+        "many": [["count"], " plików zmienionych"],
+        "one": [["count"], " plik zmieniony"],
+        "other": [["count"], " pliku zmienionego"]
+      }
+    ]
+  ],
+  "17b875b68b15c9d7": "Przewiń na koniec",
+  "d41420e14426e7ab": ["Pokaż wszystkich agentów (", ["count"], ")"],
   "3276283a85b605cb": "Załącznik obrazu",
   "2b42c1091a72572f": "Załącznik szkicu może nie zostać zachowany",
   "92628396c558d315": "Przygotowywanie",
@@ -12076,27 +12095,29 @@
   "e9a32d3bc6c4b17d": "Poniżej tempa",
   "0424f7ef1bbd30f8": "Limity",
   "4dd4656ecbf1e048": "Skonfiguruj",
-  "f70dcd91536eb023": "Okno kontekstu",
   "000eb0d8ff801e9b": "Kontekst",
   "0f31682a17c49180": [["used"], "% w użyciu"],
   "dd447f5d45485234": [["usedTokens"], " tokenów w użyciu"],
+  "fb9a968239b0bfc2": [["label"], ": ", ["value"]],
   "a082cfba804653ff": ["Kontekst: ", ["used"], "% w użyciu"],
   "c881c77ced4aa81e": ["Kontekst: ", ["usedTokens"], " tokenów w użyciu"],
   "e284d76bb8a2f715": [["used"], " z ", ["max"], " tokenów"],
   "f706aecb14cff5d5": ["Wejście: ", ["tokens"], ", ", ["cached"], " z pamięci podręcznej"],
   "4dfea773d58f15a8": ["Wejście: ", ["tokens"]],
   "a9de1f058a7e1f55": ["Wyjście: ", ["tokens"]],
-  "95937b8d260b6a03": ["pozostało ", ["timeLeft"], "% okna"],
-  "faee49a94a7f52f7": ["Reset za ", ["duration"], " · ", ["time"]],
+  "a68d5d74846411f7": "Kompaktuj kontekst",
   "97e259062514b692": ["pozostało ", ["left"], "%"],
   "ce5c14971ba74aae": [["label"], ": wykorzystano ", ["used"], "%"],
   "b2623d5adf5b4887": [["label"], ": pozostało ", ["left"], "%"],
+  "95937b8d260b6a03": ["pozostało ", ["timeLeft"], "% okna"],
+  "faee49a94a7f52f7": ["Reset za ", ["duration"], " · ", ["time"]],
   "8e3bdf76bd97ef90": "Zalogowane konta",
-  "f6729ad1815600e9": ["+", ["percent"], "% w ", ["duration"], " · ", ["time"]],
-  "cc79e9adf707d227": ["Źródła: ", ["sources"]],
   "ca834f7ebabb9f37": [["label"], ": wykorzystano ", ["used"], "% na ", ["accounts"], " kontach"],
   "bdcef6cf8a531442": [["label"], ": pozostało ", ["left"], "% na ", ["accounts"], " kontach"],
-  "fb9a968239b0bfc2": [["label"], ": ", ["value"]],
+  "f6729ad1815600e9": ["+", ["percent"], "% w ", ["duration"], " · ", ["time"]],
+  "cc79e9adf707d227": ["Źródła: ", ["sources"]],
+  "ae3ec379be095c54": "w użyciu",
+  "45defa073c97f21a": "pozostało",
   "3484ce88f43275a5": "Clipboard API jest niedostępne podczas kopiowania żądania do administratora.",
   "2009fe299751c846": "Nie udało się skopiować żądania dla administratora do schowka.",
   "3dcd23340601462b": "Skopiowano żądanie",
@@ -12204,7 +12225,6 @@
   "06dea1c0b1c820eb": "Otwórz subagentów w panelu",
   "e9cc11706d0f04d4": "Więcej akcji wątku",
   "e570baebc968676c": ["Czaty boczne · ", ["runningSideChats"], " w toku"],
-  "f3867dc4375508d8": "Czaty boczne",
   "89dbdb4e59a009c0": [
     {
       "i": 1,
@@ -12734,6 +12754,7 @@
   "89b47ad6c14843e3": "Serwery",
   "bc3eb65b3b8e1dd9": "Pochodzenie",
   "ae019410a77801db": "Zadania agenta",
+  "f70dcd91536eb023": "Okno kontekstu",
   "8adb8d5bf0dd8021": "Obciążenie maszyny",
   "65ffeb57c792abf4": "Pochodzenie i czaty poboczne",
   "be81ceabbb653b72": ["Edytowanie ", ["label"]],
@@ -13319,7 +13340,7 @@
   "8b883c038d6b98a6": "Nie udało się odrzucić komputera",
   "d87189f4efe88d9a": "Spróbuj ponownie za chwilę.",
   "cd54512f1e4f9f95": "Komputery czekające na dołączenie",
-  "b485e7303cc484fe": [
+  "79461299ade606cd": [
     "Reported: ",
     {
       "i": 1,
@@ -13330,8 +13351,7 @@
       "i": 2,
       "v": "v"
     },
-    ", Ghost",
-    " ",
+    ", Ghost ",
     {
       "i": 3,
       "v": "v"

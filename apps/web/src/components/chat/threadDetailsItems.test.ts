@@ -11,24 +11,19 @@ import {
 describe("thread details items", () => {
   it.each([
     {
-      legacy: true,
       items: { usage: false, repositories: false },
       usage: false,
       context: true,
       gitActions: true,
     },
     {
-      legacy: false,
-      items: { usage: true, retired: false, gitActions: false },
+      items: { context: false, retired: false, gitActions: false },
       usage: true,
       context: false,
       gitActions: false,
     },
-  ])("resolves Usage and Context from overrides and the retired Labs flag: %o", (row) => {
-    const visibility = resolveThreadDetailsVisibility({
-      threadDetailsItems: row.items,
-      threadDetailsUsageEnabled: row.legacy,
-    });
+  ])("shows Usage and Context unless turned off: %o", (row) => {
+    const visibility = resolveThreadDetailsVisibility({ threadDetailsItems: row.items });
     expect(visibility.usage).toBe(row.usage);
     expect(visibility.context).toBe(row.context);
     expect(visibility.servers).toBe(true);
@@ -39,7 +34,7 @@ describe("thread details items", () => {
   it.each([{}, { gitActions: false }])(
     "keeps Repositories where it was when Git actions changes: %o",
     (items) => {
-      const settings = { threadDetailsItems: items, threadDetailsUsageEnabled: false };
+      const settings = { threadDetailsItems: items };
       const before = resolveThreadDetailsVisibility(settings);
       const gitActions = THREAD_DETAILS_ITEMS.find((item) => item.id === "gitActions")!;
       const after = resolveThreadDetailsVisibility({
@@ -64,10 +59,10 @@ describe("thread details items", () => {
       "machineLoad",
       "environment",
       "openIn",
-      "scripts",
       "branch",
       "git",
       "repositories",
+      "scripts",
       "servers",
       "automations",
     ]);

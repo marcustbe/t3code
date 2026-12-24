@@ -300,8 +300,13 @@ const RunContextSelector = memo(function RunContextSelector({
         {autoEnvironmentLabel ??
           (showEnvironmentIndicator ? (activeEnvironment?.label ?? gt`Run on`) : workspaceLabel)}
       </ComposerContextLabel>
-      {/* Trailing in the panel, so every row label starts on the same edge. */}
-      {isPanel && showEnvironmentIndicator ? workspaceIcon : null}
+      {/* Trailing in the panel, so every row label starts on the same edge. A plain local
+          checkout is the usual case and needs no badge. */}
+      {isPanel &&
+      showEnvironmentIndicator &&
+      (forceNewWorktree || effectiveEnvMode === "worktree" || activeWorktreePath !== null)
+        ? workspaceIcon
+        : null}
     </>
   );
 

@@ -25,7 +25,7 @@ import {
 } from "./chat/threadSubagentsPanel.logic";
 import { NodeId } from "@t3tools/contracts";
 import * as DateTime from "effect/DateTime";
-import { resolveThreadErrorBanner } from "./ChatView.logic";
+import { resolveThreadErrorBanner, threadErrorHasTimelineRow } from "./ChatView.logic";
 import { ProviderDriverKind, type ServerProvider } from "@t3tools/contracts";
 import { deriveProviderInstanceEntries } from "../providerInstances";
 import { ensureInlineContextReferences } from "../lib/composerContextReferences";
@@ -1040,6 +1040,34 @@ describe("resolveThreadErrorBanner", () => {
     },
   ])("$name", ({ input, expected }) => {
     expect(resolveThreadErrorBanner(input)).toEqual(expected);
+  });
+});
+
+describe("threadErrorHasTimelineRow", () => {
+  const row = (status: "failed" | "completed", message: string) =>
+    ({
+      item: { id: "item-1", type: "error", status, failure: { message } },
+    }) as unknown as Parameters<typeof threadErrorHasTimelineRow>[0]["rows"][number];
+  const input = { error: "Overloaded", source: "item-1@2026-12-24T10:00:00Z" };
+
+  it("finds the failed row the error came from", () => {
+    expect(threadErrorHasTimelineRow({ ...input, rows: [row("failed", "Overloaded")] })).toBe(true);
+  });
+
+  it.each([
+    { name: "no row is loaded", input: { ...input, rows: [] } },
+    { name: "the row says something else", input: { ...input, rows: [row("failed", "Other")] } },
+    { name: "the row did not fail", input: { ...input, rows: [row("completed", "Overloaded")] } },
+    {
+      name: "the error came from another item",
+      input: { ...input, source: "item-10@x", rows: [row("failed", "Overloaded")] },
+    },
+    {
+      name: "the error has no source",
+      input: { ...input, source: null, rows: [row("failed", "Overloaded")] },
+    },
+  ])("keeps the notice when $name", ({ input }) => {
+    expect(threadErrorHasTimelineRow(input)).toBe(false);
   });
 });
 

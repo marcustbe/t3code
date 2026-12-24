@@ -1,0 +1,210 @@
+/* The pill above the composer. Behaviour and motion adapted from maria-rcks/refurnish (MIT);
+   the surface is Ghost's own glass (index.css). */
+
+/* Leave the last message clear of the pill. */
+[data-chat-composer-overlay]:has([data-activity="anchor"][data-reserve-space]) {
+  padding-top: 56px;
+}
+/* The dictation level sits above the pill while it shows. */
+[data-chat-composer-stack]:has([data-activity="frame"]:not([inert]))
+  [data-chat-composer-dictation-pill] {
+  margin-bottom: 48px;
+}
+[data-activity="anchor"] {
+  position: absolute;
+  inset-inline: 0;
+  bottom: calc(100% + 8px);
+  z-index: 20;
+  pointer-events: none;
+  display: flex;
+  justify-content: center;
+  container-type: inline-size;
+}
+[data-activity="frame"] {
+  --pill-move: 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  pointer-events: auto;
+  position: relative;
+  max-width: 100%;
+  overflow: clip;
+  border-radius: 16px;
+  color: var(--foreground);
+  font-size: 12px;
+  transform-origin: bottom center;
+  transition:
+    opacity 150ms ease,
+    transform var(--pill-move),
+    width var(--pill-move),
+    height 0.24s cubic-bezier(0.2, 0.8, 0.2, 1),
+    border-radius 0.22s ease;
+}
+[data-activity="frame"][inert] {
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(3px) scale(0.94);
+  visibility: hidden;
+  transition-property: opacity, transform, visibility;
+  transition-duration: 140ms;
+}
+[data-activity="frame"][data-expanded="true"] {
+  border-radius: 18px;
+}
+@starting-style {
+  [data-activity="frame"] {
+    opacity: 0;
+    transform: translateY(3px) scale(0.94);
+  }
+}
+[data-activity="inner"] {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 100cqi;
+}
+[data-activity="summary"],
+[data-activity="main"],
+[data-activity="arrow"],
+[data-activity="row"] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  gap: 8px;
+  white-space: nowrap;
+}
+[data-activity="summary"] {
+  height: 32px;
+  gap: 0;
+  font-weight: 500;
+  /* Equal space on both sides, so the label moves with the frame. Twice this clears the 26px
+     arrow, its 3px inset and a 2px gap. */
+  --arrow-half: 15.5px;
+}
+[data-activity="summary"][data-paired]::before,
+[data-activity="summary"][data-paired]::after {
+  content: "";
+  flex: none;
+  width: var(--arrow-half);
+}
+[data-activity="summary"] > * {
+  transition: translate var(--pill-move);
+}
+[data-activity="summary"][data-paired] > * {
+  translate: calc(-1 * var(--arrow-half));
+}
+[data-activity="summary"][data-paired]:dir(rtl) > * {
+  translate: var(--arrow-half);
+}
+[data-activity="main"] {
+  flex: 1 1 auto;
+  height: 100%;
+  padding-inline: 13px;
+}
+[data-activity="main"],
+[data-activity="arrow"] {
+  border-radius: 999px;
+}
+[data-activity="frame"][data-expanded="true"] [data-activity="main"] {
+  border-radius: 0;
+}
+[data-activity="arrow"] {
+  position: absolute;
+  inset-inline-end: 3px;
+  bottom: 3px;
+  width: 26px;
+  height: 26px;
+  background: color-mix(in srgb, var(--foreground) 8%, transparent);
+  transition:
+    opacity 160ms ease,
+    transform var(--pill-move);
+}
+[data-activity="arrow"]:disabled {
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(0.65);
+}
+[data-activity="main"]:enabled,
+[data-activity="arrow"]:enabled,
+[data-activity="row"]:enabled {
+  cursor: pointer;
+}
+[data-activity="main"]:enabled:hover,
+[data-activity="row"]:enabled:hover {
+  background: color-mix(in srgb, var(--foreground) 6%, transparent);
+}
+[data-activity="arrow"]:enabled:hover {
+  background: color-mix(in srgb, var(--foreground) 13%, transparent);
+}
+[data-activity="frame"] button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+[data-activity="frame"] svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+[data-activity="details"] {
+  margin-inline: 10px;
+  padding-block: 6px;
+  border-bottom: 1px solid color-mix(in srgb, var(--foreground) 9%, transparent);
+}
+[data-activity="row"] {
+  width: 100%;
+  min-height: 29px;
+  padding-inline: 4px;
+  justify-content: start;
+  gap: 9px;
+  border-radius: 8px;
+  text-align: start;
+}
+[data-activity="row"] > svg {
+  color: var(--muted-foreground);
+}
+[data-activity="spark"] {
+  display: inline-block;
+  flex: none;
+  position: relative;
+  width: 15px;
+  height: 15px;
+  color: color-mix(in srgb, var(--foreground) 80%, var(--background));
+  animation: activity-spark-spin 1.45s linear infinite;
+}
+[data-activity="spark"] > i {
+  position: absolute;
+  left: 6.6px;
+  top: 0;
+  width: 1.65px;
+  height: 3.7px;
+  border-radius: 3px;
+  background: currentColor;
+  transform-origin: 50% 7.5px;
+}
+@keyframes activity-spark-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes activity-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(2px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-activity="label"],
+  [data-activity="details"] {
+    animation: activity-reveal 180ms ease-out;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-activity="frame"],
+  [data-activity="frame"][inert],
+  [data-activity="summary"] > *,
+  [data-activity="arrow"] {
+    transition: none;
+  }
+  [data-activity="spark"] {
+    animation-duration: 6s;
+  }
+}

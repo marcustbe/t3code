@@ -6726,6 +6726,7 @@
   "48b6684ebd5e0190": "Tillgängligt när trådens worktree har konfigurerats.",
   "f8abce94738017ae": "Det gick inte att komprimera kontexten.",
   "b5c3bd0f05b3cde3": "Chatten kan inte ta emot inmatning just nu.",
+  "0625d22e1c6cc072": "Väntar på godkännande",
   "a4207f6bc2774754": [
     [
       "count",
@@ -7829,6 +7830,7 @@
   "c3117cc485d775d5": "Titta på en iOS-simulator eller Android-emulator.",
   "9a471246c0b75e69": "Subagenter",
   "87c43dba480dd8e0": "Följ och öppna subagenter som körs för den här tråden.",
+  "f3867dc4375508d8": "Sidochattar",
   "e00d3a5841d2ccdc": "Ställ en sidofråga medan tråden fortsätter arbeta.",
   "06d3ece653f15dc6": "Docs",
   "04fc05f933eaef75": "Write a Markdown doc with Ghost.",
@@ -7857,7 +7859,9 @@
   "e11629372e332e53": "Lägg till panelyta",
   "b7d923328bbaa631": ["Lägg till panelyta (", ["shortcut"], ")"],
   "a8efad3dd1cdad73": "Enhetsvärd",
-  "f8eb9982a2ef2897": "Öppna en yta",
+  "7102fb5cce984b7f": "New side chat",
+  "0393de22f4c75ab3": "Side chats",
+  "8f750a122a88d2db": "No side chats yet.",
   "cf0a17d6b4b901cd": [
     [
       "list",
@@ -9822,6 +9826,19 @@
   "890b662798f00182": "Inga utdata.",
   "346e42415ac6d374": "Tidigare utdata visas inte",
   "c1bd3baa29cca071": "Fler kontroller för inmatningsfältet",
+  "45a10661e5110c3a": "Skriver",
+  "2c0675cc4a73fd46": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " fil ändrad"],
+        "other": [["count"], " filer ändrade"]
+      }
+    ]
+  ],
+  "17b875b68b15c9d7": "Bläddra till slutet",
+  "d41420e14426e7ab": ["Visa alla ", ["count"], " agenter"],
   "3276283a85b605cb": "Bildbilaga",
   "2b42c1091a72572f": "Utkastets bilaga kanske inte sparas",
   "92628396c558d315": "Förbereder",
@@ -11036,27 +11053,29 @@
   "e9a32d3bc6c4b17d": "Under takten",
   "0424f7ef1bbd30f8": "Gränser",
   "4dd4656ecbf1e048": "Konfigurera",
-  "f70dcd91536eb023": "Kontextfönster",
   "000eb0d8ff801e9b": "Kontext",
   "0f31682a17c49180": [["used"], " % använt"],
   "dd447f5d45485234": [["usedTokens"], " token använda"],
+  "fb9a968239b0bfc2": [["label"], ": ", ["value"]],
   "a082cfba804653ff": ["Kontext: ", ["used"], " % använt"],
   "c881c77ced4aa81e": ["Kontext: ", ["usedTokens"], " token använda"],
   "e284d76bb8a2f715": [["used"], " av ", ["max"], " token"],
   "f706aecb14cff5d5": ["Indata: ", ["tokens"], ", ", ["cached"], " cachade"],
   "4dfea773d58f15a8": ["Indata: ", ["tokens"]],
   "a9de1f058a7e1f55": ["Utdata: ", ["tokens"]],
-  "95937b8d260b6a03": [["timeLeft"], " % av fönstret kvar"],
-  "faee49a94a7f52f7": ["Återställs om ", ["duration"], " · ", ["time"]],
+  "a68d5d74846411f7": "Komprimera kontexten",
   "97e259062514b692": [["left"], " % kvar"],
   "ce5c14971ba74aae": [["label"], ": ", ["used"], " % använt"],
   "b2623d5adf5b4887": [["label"], ": ", ["left"], " % kvar"],
+  "95937b8d260b6a03": [["timeLeft"], " % av fönstret kvar"],
+  "faee49a94a7f52f7": ["Återställs om ", ["duration"], " · ", ["time"]],
   "8e3bdf76bd97ef90": "Inloggade konton",
-  "f6729ad1815600e9": ["+", ["percent"], " % om ", ["duration"], " · ", ["time"]],
-  "cc79e9adf707d227": ["Från ", ["sources"]],
   "ca834f7ebabb9f37": [["label"], ": ", ["used"], " % använt över ", ["accounts"], " konton"],
   "bdcef6cf8a531442": [["label"], ": ", ["left"], " % kvar över ", ["accounts"], " konton"],
-  "fb9a968239b0bfc2": [["label"], ": ", ["value"]],
+  "f6729ad1815600e9": ["+", ["percent"], " % om ", ["duration"], " · ", ["time"]],
+  "cc79e9adf707d227": ["Från ", ["sources"]],
+  "ae3ec379be095c54": "använt",
+  "45defa073c97f21a": "kvar",
   "3484ce88f43275a5": "Urklipps-API:t är inte tillgängligt vid kopiering av administratörsbegäran.",
   "2009fe299751c846": "Kunde inte kopiera administratörsbegäran till urklipp.",
   "3dcd23340601462b": "Begäran kopierades",
@@ -11162,7 +11181,6 @@
   "06dea1c0b1c820eb": "Öppna subagenter i panelen",
   "e9cc11706d0f04d4": "Fler trådåtgärder",
   "e570baebc968676c": ["Sidochattar · ", ["runningSideChats"], " körs"],
-  "f3867dc4375508d8": "Sidochattar",
   "89dbdb4e59a009c0": [
     {
       "i": 1,
@@ -11670,6 +11688,7 @@
   "89b47ad6c14843e3": "Servrar",
   "bc3eb65b3b8e1dd9": "Härkomst",
   "ae019410a77801db": "Agentuppgifter",
+  "f70dcd91536eb023": "Kontextfönster",
   "8adb8d5bf0dd8021": "Datorns belastning",
   "65ffeb57c792abf4": "Härkomst och sidochattar",
   "be81ceabbb653b72": ["Redigerar ", ["label"]],
@@ -12214,7 +12233,7 @@
   "8b883c038d6b98a6": "Det gick inte att avvisa datorn",
   "d87189f4efe88d9a": "Försök igen om en stund.",
   "cd54512f1e4f9f95": "Datorer som väntar på att ansluta",
-  "b485e7303cc484fe": [
+  "79461299ade606cd": [
     "Reported: ",
     {
       "i": 1,
@@ -12225,8 +12244,7 @@
       "i": 2,
       "v": "v"
     },
-    ", Ghost",
-    " ",
+    ", Ghost ",
     {
       "i": 3,
       "v": "v"

@@ -45,3 +45,7 @@ export const THREAD_DETAILS_PANEL_SPLIT_SECONDARY_CLASS = `${THREAD_DETAILS_PANE
 // The split hairline shows only while the pair is in use, so resting rows read as plain rows.
 export const THREAD_DETAILS_PANEL_SPLIT_SEPARATOR_CLASS =
   "h-4 w-px shrink-0 bg-transparent group-hover/details-split:bg-border/65 group-has-[[data-popup-open]]/details-split:bg-border/65";
+
+/** Icon buttons at the end of another row, such as Open in editor beside the machine. */
+export const THREAD_DETAILS_PANEL_INLINE_ACTIONS_CLASS =
+  "flex h-8 shrink-0 items-center gap-0.5 pe-1.5";

@@ -93,23 +93,20 @@ export function ThreadSyncStatus({ phase }: { readonly phase: ThreadSyncPhase })
 }
 
 /**
- * What the thread is doing now, at the end of the timeline: what needs you, background work,
- * then the goal.
+ * What the thread is doing now, at the end of the timeline: what needs you, then the goal.
+ * Background work shows in the pill above the composer.
  */
 export function ThreadNow({
   attention,
-  work,
   goal,
 }: {
   /** Something that needs you elsewhere, such as a subagent's question. */
   readonly attention: ThreadNowItem | null;
-  readonly work: ThreadNowItem | null;
   readonly goal: ThreadNowItem | null;
 }): ReactNode {
   return (
     <>
       {attention ? <ThreadNowLine item={attention} announce /> : null}
-      {work ? <ThreadNowLine item={work} /> : null}
       {goal ? <ThreadNowLine item={goal} /> : null}
     </>
   );

@@ -564,7 +564,6 @@ function RightPanelEmptyState(props: {
   subagentsAvailable: boolean;
   sideChatAvailable: boolean;
   sideChatDisabledReason: string | null;
-  hideUnavailable: boolean;
 }) {
   const gt = useGT();
   const messages = useMessages();
@@ -672,9 +671,10 @@ function RightPanelEmptyState(props: {
         ]
       : []),
   ] as const;
-  const actions = props.hideUnavailable
-    ? allActions.filter((action) => action.available)
-    : allActions;
+  // Only what opens here; the + menu still lists the rest with the reason.
+  const actions = allActions.filter(
+    (action) => action.available || (action.label === "Side chats" && sideChatsMenuHost !== null),
+  );
 
   type SurfaceAction = (typeof allActions)[number];
 
@@ -755,121 +755,100 @@ function RightPanelEmptyState(props: {
       )}
     >
       <div className="w-full max-w-xs py-6">
-        <h3 className="mb-3 text-center font-medium text-foreground text-sm">
-          <T>Open a surface</T>
-        </h3>
         <div className="flex flex-col gap-0.5">
-          {actions.map((action) =>
-            action.available || (action.label === "Side chats" && sideChatsMenuHost !== null) ? (
-              <div
-                key={action.label}
-                className="group relative"
-                onMouseEnter={() => setHighlight(availableActions.indexOf(action))}
-                onMouseLeave={() =>
-                  setHighlight((current) =>
-                    current === availableActions.indexOf(action) ? -1 : current,
-                  )
-                }
-              >
-                {action.label === "Side chats" && sideChatsMenuHost !== null ? (
-                  <Menu>
-                    <MenuTrigger
-                      render={
-                        <button
-                          type="button"
-                          className={cn(
-                            "flex h-8 w-full cursor-pointer items-center gap-2.5 rounded-(--control-radius) px-2.5 text-left text-sm group-hover:bg-sidebar-row-hover",
-                            isHighlighted(action) &&
-                              "bg-sidebar-row-hover forced-colors:outline-2 forced-colors:outline-solid forced-colors:-outline-offset-2",
-                          )}
-                        />
-                      }
-                    >
-                      {actionIcon(action, "size-4")}
-                      <span className="min-w-0 flex-1 truncate">{messages(action.label)}</span>
-                      <ChevronDown className="size-3.5 text-muted-foreground" />
-                      <Kbd>{action.shortcut}</Kbd>
-                    </MenuTrigger>
-                    <MenuPopup align="start" side="bottom" sideOffset={4} className="w-80">
-                      <SideChatsMenuItems
-                        hostRef={sideChatsMenuHost}
-                        newAvailable={action.available}
-                        newDisabledReason={action.disabledReason}
-                        onNew={action.onClick}
-                        onOpen={props.onOpenSideChat!}
+          {actions.map((action) => (
+            <div
+              key={action.label}
+              className="group relative"
+              onMouseEnter={() => setHighlight(availableActions.indexOf(action))}
+              onMouseLeave={() =>
+                setHighlight((current) =>
+                  current === availableActions.indexOf(action) ? -1 : current,
+                )
+              }
+            >
+              {action.label === "Side chats" && sideChatsMenuHost !== null ? (
+                <Menu>
+                  <MenuTrigger
+                    render={
+                      <button
+                        type="button"
+                        className={cn(
+                          "flex h-8 w-full cursor-pointer items-center gap-2.5 rounded-(--control-radius) px-2.5 text-left text-sm group-hover:bg-sidebar-row-hover",
+                          isHighlighted(action) &&
+                            "bg-sidebar-row-hover forced-colors:outline-2 forced-colors:outline-solid forced-colors:-outline-offset-2",
+                        )}
                       />
-                    </MenuPopup>
-                  </Menu>
-                ) : (
-                  <button
-                    type="button"
-                    onPointerEnter={"onPreload" in action ? action.onPreload : undefined}
-                    onFocus={"onPreload" in action ? action.onPreload : undefined}
-                    onClick={action.onClick}
-                    className={cn(
-                      // The left sidebar's row grey: a faint darkening, never the pale accent.
-                      "flex h-8 w-full cursor-pointer items-center gap-2.5 rounded-(--control-radius) px-2.5 text-left text-sm group-hover:bg-sidebar-row-hover",
-                      isHighlighted(action) &&
-                        "bg-sidebar-row-hover forced-colors:outline-2 forced-colors:outline-solid forced-colors:-outline-offset-2",
-                    )}
-                  >
-                    {actionIcon(action, "size-4")}
-                    <span
-                      className={cn(
-                        "min-w-0 flex-1 truncate",
-                        action.label === "Browser" && props.browserProfiles.length > 1 && "pr-7",
-                      )}
-                    >
-                      {messages(action.label)}
-                    </span>
-                    <Kbd>{action.shortcut}</Kbd>
-                  </button>
-                )}
-                {action.label === "Browser" && props.browserProfiles.length > 1 ? (
-                  <Menu>
-                    <MenuTrigger
-                      render={
-                        <Button
-                          aria-label={gt`Open browser in a profile`}
-                          className="absolute top-1/2 right-8 -translate-y-1/2"
-                          size="icon-xs"
-                          variant="ghost-muted"
-                        />
-                      }
-                    >
-                      <ChevronDown className="size-3.5" />
-                    </MenuTrigger>
-                    <MenuPopup align="end" side="bottom" sideOffset={6} className="max-w-56">
-                      {props.browserProfiles.map((profile) => (
-                        <MenuItem
-                          key={profile.id}
-                          onClick={() => props.onAddBrowserInProfile(profile.id)}
-                        >
-                          <span className="min-w-0 truncate">{profile.name}</span>
-                        </MenuItem>
-                      ))}
-                    </MenuPopup>
-                  </Menu>
-                ) : null}
-              </div>
-            ) : (
-              <DisabledReasonTooltip
-                key={action.label}
-                reason={action.disabledReason}
-                trigger={
-                  <div
-                    tabIndex={0}
-                    aria-disabled="true"
-                    className="flex h-8 w-full cursor-default items-center gap-2.5 rounded-(--control-radius) px-2.5 text-left text-sm opacity-50"
+                    }
                   >
                     {actionIcon(action, "size-4")}
                     <span className="min-w-0 flex-1 truncate">{messages(action.label)}</span>
+                    <ChevronDown className="size-3.5 text-muted-foreground" />
                     <Kbd>{action.shortcut}</Kbd>
-                  </div>
-                }
-              />
-            ),
-          )}
+                  </MenuTrigger>
+                  <MenuPopup align="start" side="bottom" sideOffset={4} className="w-80">
+                    <SideChatsMenuItems
+                      hostRef={sideChatsMenuHost}
+                      newAvailable={action.available}
+                      newDisabledReason={action.disabledReason}
+                      onNew={action.onClick}
+                      onOpen={props.onOpenSideChat!}
+                    />
+                  </MenuPopup>
+                </Menu>
+              ) : (
+                <button
+                  type="button"
+                  onPointerEnter={"onPreload" in action ? action.onPreload : undefined}
+                  onFocus={"onPreload" in action ? action.onPreload : undefined}
+                  onClick={action.onClick}
+                  className={cn(
+                    // The left sidebar's row grey: a faint darkening, never the pale accent.
+                    "flex h-8 w-full cursor-pointer items-center gap-2.5 rounded-(--control-radius) px-2.5 text-left text-sm group-hover:bg-sidebar-row-hover",
+                    isHighlighted(action) &&
+                      "bg-sidebar-row-hover forced-colors:outline-2 forced-colors:outline-solid forced-colors:-outline-offset-2",
+                  )}
+                >
+                  {actionIcon(action, "size-4")}
+                  <span
+                    className={cn(
+                      "min-w-0 flex-1 truncate",
+                      action.label === "Browser" && props.browserProfiles.length > 1 && "pr-7",
+                    )}
+                  >
+                    {messages(action.label)}
+                  </span>
+                  <Kbd>{action.shortcut}</Kbd>
+                </button>
+              )}
+              {action.label === "Browser" && props.browserProfiles.length > 1 ? (
+                <Menu>
+                  <MenuTrigger
+                    render={
+                      <Button
+                        aria-label={gt`Open browser in a profile`}
+                        className="absolute top-1/2 right-8 -translate-y-1/2"
+                        size="icon-xs"
+                        variant="ghost-muted"
+                      />
+                    }
+                  >
+                    <ChevronDown className="size-3.5" />
+                  </MenuTrigger>
+                  <MenuPopup align="end" side="bottom" sideOffset={6} className="max-w-56">
+                    {props.browserProfiles.map((profile) => (
+                      <MenuItem
+                        key={profile.id}
+                        onClick={() => props.onAddBrowserInProfile(profile.id)}
+                      >
+                        <span className="min-w-0 truncate">{profile.name}</span>
+                      </MenuItem>
+                    ))}
+                  </MenuPopup>
+                </Menu>
+              ) : null}
+            </div>
+          ))}
         </div>
       </div>
     </div>
@@ -2203,7 +2182,6 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
             subagentsAvailable={props.subagentsAvailable === true}
             sideChatAvailable={props.sideChatAvailable === true}
             sideChatDisabledReason={props.sideChatDisabledReason ?? null}
-            hideUnavailable={props.hideUnavailableSurfaces === true}
           />
         ) : (
           props.children

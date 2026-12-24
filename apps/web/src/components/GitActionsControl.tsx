@@ -34,6 +34,7 @@ import { flushSync } from "react-dom";
 import {
   CheckIcon,
   ChevronDownIcon,
+  EllipsisIcon,
   CloudDownloadIcon,
   CloudUploadIcon,
   FileDiffIcon,
@@ -126,6 +127,7 @@ import { type DraftId, useComposerDraftStore } from "~/composerDraftStore";
 import {
   THREAD_DETAILS_PANEL_CHEVRON_CLASS,
   THREAD_DETAILS_PANEL_ICON_CLASS,
+  THREAD_DETAILS_PANEL_INLINE_ACTIONS_CLASS,
   THREAD_DETAILS_PANEL_LABEL_CLASS,
   THREAD_DETAILS_PANEL_SPLIT_GROUP_CLASS,
   THREAD_DETAILS_PANEL_SPLIT_SEPARATOR_CLASS,
@@ -158,6 +160,8 @@ export interface GitActionsBranchFollower {
 
 interface GitActionsViewProps {
   compact?: boolean;
+  /** Only the action icons, for the end of the branch row. Progress still takes a full row. */
+  inline?: boolean;
   showActions?: boolean;
   showChanges?: boolean;
   onOpenChanges?: () => void;
@@ -1008,6 +1012,7 @@ function CheckoutGitActionsControl({
   quietUntilWork = false,
   changesBaseRef = null,
   compact = false,
+  inline = false,
   showActions = true,
   showChanges = true,
   onOpenChanges,
@@ -1101,11 +1106,11 @@ function CheckoutGitActionsControl({
   );
   const changesTotals = resolvedChangesTotals ?? { insertions: 0, deletions: 0 };
   const changesBreakdown = resolvedChangesTotals?.breakdown ?? null;
-  const changesBaseLabel = resolvedChangesTotals
-    ? resolvedChangesTotals.baseRef === null
-      ? gt`Uncommitted`
-      : gt`vs ${{ ref: resolvedChangesTotals.baseRef }}`
-    : null;
+  // Uncommitted changes are the usual case; only a comparison with a branch is named.
+  const changesBaseLabel =
+    resolvedChangesTotals && resolvedChangesTotals.baseRef !== null
+      ? gt`vs ${{ ref: resolvedChangesTotals.baseRef }}`
+      : null;
 
   const commitFilesStatusQuery = useEnvironmentQuery(
     isCommitDialogOpen && activeEnvironmentId !== null && gitCwd !== null
@@ -1610,6 +1615,7 @@ function CheckoutGitActionsControl({
   );
 
   if (!gitCwd) return null;
+  const showsInline = inline && !gitActionProgress && !visibleInlineSuccess;
 
   return (
     <>
@@ -1636,7 +1642,9 @@ function CheckoutGitActionsControl({
           onFocus={hasGitMenuContent ? undefined : refreshStatusForEmptyMenu}
           className={cn(
             "shrink-0",
-            THREAD_DETAILS_PANEL_SPLIT_GROUP_CLASS,
+            showsInline
+              ? THREAD_DETAILS_PANEL_INLINE_ACTIONS_CLASS
+              : THREAD_DETAILS_PANEL_SPLIT_GROUP_CLASS,
             gitActionProgress && "bg-black/[0.035] dark:bg-white/[0.055]",
           )}
         >
@@ -1663,7 +1671,7 @@ function CheckoutGitActionsControl({
                 render={
                   <ThreadDetailsControl
                     aria-disabled="true"
-                    part="primary"
+                    part={showsInline ? "icon" : "primary"}
                     panel
                     size="xs"
                     variant="ghost"
@@ -1678,7 +1686,8 @@ function CheckoutGitActionsControl({
                 <span
                   className={cn(
                     "sr-only @3xl/header-actions:not-sr-only @3xl/header-actions:ml-0.5",
-                    cn("not-sr-only ml-0 truncate", THREAD_DETAILS_PANEL_LABEL_CLASS),
+                    !showsInline &&
+                      cn("not-sr-only ml-0 truncate", THREAD_DETAILS_PANEL_LABEL_CLASS),
                   )}
                 >
                   {quickAction.label}
@@ -1695,7 +1704,7 @@ function CheckoutGitActionsControl({
                   data-toolbar-control=""
                   variant="ghost"
                   size="xs"
-                  part="primary"
+                  part={showsInline ? "icon" : "primary"}
                   panel
                   disabled={!canWriteSourceControl || isGitActionRunning || quickAction.disabled}
                   onClick={runQuickAction}
@@ -1711,7 +1720,7 @@ function CheckoutGitActionsControl({
               <span
                 className={cn(
                   "sr-only @3xl/header-actions:not-sr-only @3xl/header-actions:ml-0.5",
-                  cn("not-sr-only ml-0 truncate", THREAD_DETAILS_PANEL_LABEL_CLASS),
+                  !showsInline && cn("not-sr-only ml-0 truncate", THREAD_DETAILS_PANEL_LABEL_CLASS),
                 )}
               >
                 {quickAction.label}
@@ -1720,7 +1729,9 @@ function CheckoutGitActionsControl({
           )}
           {!gitActionProgress ? (
             <>
-              <span aria-hidden="true" className={THREAD_DETAILS_PANEL_SPLIT_SEPARATOR_CLASS} />
+              {showsInline ? null : (
+                <span aria-hidden="true" className={THREAD_DETAILS_PANEL_SPLIT_SEPARATOR_CLASS} />
+              )}
               <Menu
                 onOpenChange={(open) => {
                   if (open) {
@@ -1737,7 +1748,7 @@ function CheckoutGitActionsControl({
                           data-toolbar-control=""
                           size="sm"
                           variant="ghost"
-                          part="secondary"
+                          part={showsInline ? "icon" : "secondary"}
                           panel
                         />
                       }
@@ -1750,12 +1761,20 @@ function CheckoutGitActionsControl({
                     </>
                   }
                 >
-                  <ChevronDownIcon
-                    aria-hidden="true"
-                    className={THREAD_DETAILS_PANEL_CHEVRON_CLASS}
-                  />
+                  {showsInline ? (
+                    <EllipsisIcon aria-hidden="true" className={THREAD_DETAILS_PANEL_ICON_CLASS} />
+                  ) : (
+                    <ChevronDownIcon
+                      aria-hidden="true"
+                      className={THREAD_DETAILS_PANEL_CHEVRON_CLASS}
+                    />
+                  )}
                 </SharedTooltipTrigger>
-                <MenuPopup align="end" anchor={panelAnchorRef} className="w-(--anchor-width)">
+                <MenuPopup
+                  align="end"
+                  anchor={panelAnchorRef}
+                  className={showsInline ? undefined : "w-(--anchor-width)"}
+                >
                   {gitItems}
                 </MenuPopup>
               </Menu>

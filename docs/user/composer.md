@@ -35,6 +35,10 @@ in place.
 
 See [images and videos](#images-and-videos-in-messages) for previewing and saving media.
 
+## See what the agent is doing
+
+On web and desktop, a pill above the composer shows **Working** and the elapsed time while the agent runs, and names a step that lasts. Click it for the current command, tasks, background work, changed files, and subagents. Scrolled up, its arrow takes you back to the end of the chat.
+
 ## Send while the agent is working
 
 Choose your default follow-up behavior in **Settings → Chat → Follow-up behavior** (per client):
@@ -172,7 +176,7 @@ Type `/` for commands or `$` for skills from the selected environment and provid
 - `/compact` reduces context usage when supported by the provider.
 - `/clear` starts a fresh provider session in the same thread (earlier messages and diffs stay visible above a **New session** divider).
 - After adding or changing skills, plugins, or MCP servers, run **Restart agent session** from the command palette so your next message picks up the new config.
-- Turn on **Settings → Appearance → Thread details → Context window** to view reported context usage. For automatic idle compaction on Claude, see [compact long conversations](./providers-claude.md#compact-long-conversations).
+- The thread details card shows reported context usage, with a button to compact it. Hide the row in **Settings → Appearance → Thread details → Context window**. For automatic idle compaction on Claude, see [compact long conversations](./providers-claude.md#compact-long-conversations).
 
 ## Goals
 

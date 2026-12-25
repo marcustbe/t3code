@@ -4,6 +4,7 @@ import { RegistryContext } from "@effect/atom-react";
 import {
   CheckpointId,
   CheckpointRef,
+  DEFAULT_CLIENT_SETTINGS,
   CheckpointScopeId,
   ComposerContextId,
   EnvironmentId,
@@ -2649,5 +2650,78 @@ it("renders lone in-progress tools on settled failed turns in WorkGroupSection",
     const row = screen.container.querySelector('[data-work-entry-id="cmd-trailing-running"]');
     expect(row).not.toBeNull();
     expect(row?.textContent).toContain("git status");
+  });
+});
+
+describe("MessagesTimeline changes card", () => {
+  const runId = RunId.make("changes-run");
+  const summary = (paths: ReadonlyArray<string>): TimelineProps["turnDiffSummaries"][number] => ({
+    runId,
+    checkpointTurnCount: 1,
+    checkpointRef: CheckpointRef.make("refs/t3/changes"),
+    status: "ready",
+    files: paths.map((path, index) => ({
+      path,
+      kind: "modified",
+      additions: index + 1,
+      deletions: index,
+    })),
+    assistantMessageId: MessageId.make("reply"),
+    completedAt: CREATED_AT,
+  });
+  const entries = [
+    message("Rename the helpers", { runId }, "ask"),
+    message("Done.", { role: "assistant", runId }, "reply"),
+  ];
+  const paths = Array.from({ length: 7 }, (_, index) => `src/lib/helper-${index}.ts`);
+
+  it("ends a settled chat with its latest changes and opens them in the diff", async () => {
+    const onOpenTurnDiff = vi.fn();
+    await using screen = await renderTimeline(entries, {
+      turnDiffSummaries: [summary(paths)],
+      onOpenTurnDiff,
+    });
+    const card = () => screen.container.querySelector("[data-chat-changes-card]");
+    await vi.waitFor(() => expect(card()?.textContent).toContain("7 files changed"));
+    expect(card()!.querySelectorAll("[data-chat-changes-file]")).toHaveLength(5);
+
+    await click(screen.button("Show 2 more"));
+    expect(card()!.querySelectorAll("[data-chat-changes-file]")).toHaveLength(7);
+
+    await click(card()!.querySelector<HTMLElement>('[data-chat-changes-file$="helper-6.ts"]')!);
+    expect(onOpenTurnDiff).toHaveBeenLastCalledWith(runId, "src/lib/helper-6.ts");
+    await click(screen.button("Review"));
+    expect(onOpenTurnDiff).toHaveBeenLastCalledWith(runId);
+  });
+
+  it("stays away while the turn runs, in side chats and when nothing changed", async () => {
+    await using screen = await renderTimeline(entries, {
+      turnDiffSummaries: [summary(paths)],
+      onOpenTurnDiff: () => {},
+      isWorking: true,
+    });
+    const card = () => screen.container.querySelector("[data-chat-changes-card]");
+    await vi.waitFor(() => expect(screen.text()).toContain("Done."));
+    expect(card()).toBeNull();
+    const settled = { ...baseProps(), timelineEntries: entries };
+    await screen.rerender(<MessagesTimeline {...settled} turnDiffSummaries={[summary(paths)]} />);
+    expect(card()).toBeNull();
+    await screen.rerender(
+      <MessagesTimeline {...settled} turnDiffSummaries={[summary([])]} onOpenTurnDiff={() => {}} />,
+    );
+    expect(card()).toBeNull();
+  });
+
+  it("stays away when its setting is off", async () => {
+    __setClientSettingsForTests({ ...DEFAULT_CLIENT_SETTINGS, chatChangesCardVisible: false });
+    await using screen = await renderTimeline(entries, {
+      turnDiffSummaries: [summary(paths)],
+      onOpenTurnDiff: () => {},
+    });
+    const card = () => screen.container.querySelector("[data-chat-changes-card]");
+    await vi.waitFor(() => expect(screen.text()).toContain("Done."));
+    expect(card()).toBeNull();
+    __setClientSettingsForTests(DEFAULT_CLIENT_SETTINGS);
+    await vi.waitFor(() => expect(card()).not.toBeNull());
   });
 });

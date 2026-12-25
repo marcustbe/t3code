@@ -14,6 +14,7 @@ import {
   PlayIcon,
   CornerUpRightIcon,
   ListPlusIcon,
+  MessageCircleQuestionIcon,
 } from "lucide-react";
 import { useEnvironmentIdentificationMode } from "~/hooks/useSettings";
 import { useFormattingLocale } from "~/i18n/I18nProvider";
@@ -48,7 +49,7 @@ interface ComposerPrimaryActionsProps {
   isRunning: boolean;
   canInterrupt: boolean;
   runId?: string | null;
-  followUpBehavior?: "queue" | "steer";
+  followUpBehavior?: "queue" | "steer" | "side";
   canSteer?: boolean;
   alternateShortcutLabel?: string | null;
   stopShortcutLabel?: string | null;
@@ -287,16 +288,18 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
     : undefined;
   const environmentIdentificationMode = useEnvironmentIdentificationMode();
   const shortcutModifiers = useShortcutModifierState();
-  const isQueuing =
-    !isEditingQueuedMessage &&
-    resolveComposerDispatchMode({
-      running: isRunning,
-      activeTurnDefault: followUpBehavior,
-      canSteer,
-      alternateModifier: isMacPlatform(navigator.platform)
-        ? shortcutModifiers.metaKey
-        : shortcutModifiers.ctrlKey,
-    }) === "queue";
+  const runningDispatch = isEditingQueuedMessage
+    ? null
+    : resolveComposerDispatchMode({
+        running: isRunning,
+        activeTurnDefault: followUpBehavior,
+        canSteer,
+        alternateModifier: isMacPlatform(navigator.platform)
+          ? shortcutModifiers.metaKey
+          : shortcutModifiers.ctrlKey,
+      });
+  const isQueuing = runningDispatch === "queue";
+  const isAskingSide = runningDispatch === "side";
   const alternateAction = alternateComposerDispatchAction(followUpBehavior);
   const isSendDisabled = !canOperateThread || sendDisabledReason !== null;
   const stageBackdropVariant = useSidebarStageBackdropVariant(environmentIdentificationMode);
@@ -417,9 +420,11 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
         ? gt`Compact and send`
         : isQueuing
           ? gt`Queue message`
-          : isRunning
-            ? gt`Steer message`
-            : gt`Submit message`;
+          : isAskingSide
+            ? gt`Ask beside the task`
+            : isRunning
+              ? gt`Steer message`
+              : gt`Submit message`;
   const submitStatus = isEnvironmentUnavailable
     ? gt`Environment disconnected`
     : isSendHeld
@@ -434,13 +439,17 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
             : null));
   const modifier = isMacPlatform(navigator.platform) ? "⌘" : "Ctrl";
   const dispatchTooltip =
-    alternateAction === "queue"
+    followUpBehavior === "side"
       ? alternateShortcutLabel
-        ? gt`Click to steer, ${{ modifier }}-click or ${{ shortcut: alternateShortcutLabel }} to queue`
-        : gt`Click to steer, ${{ modifier }}-click to queue`
-      : alternateShortcutLabel
-        ? gt`Click to queue, ${{ modifier }}-click or ${{ shortcut: alternateShortcutLabel }} to steer`
-        : gt`Click to queue, ${{ modifier }}-click to steer`;
+        ? gt`Click to ask beside the task, ${{ modifier }}-click or ${{ shortcut: alternateShortcutLabel }} to steer`
+        : gt`Click to ask beside the task, ${{ modifier }}-click to steer`
+      : alternateAction === "queue"
+        ? alternateShortcutLabel
+          ? gt`Click to steer, ${{ modifier }}-click or ${{ shortcut: alternateShortcutLabel }} to queue`
+          : gt`Click to steer, ${{ modifier }}-click to queue`
+        : alternateShortcutLabel
+          ? gt`Click to queue, ${{ modifier }}-click or ${{ shortcut: alternateShortcutLabel }} to steer`
+          : gt`Click to queue, ${{ modifier }}-click to steer`;
   const submitTooltip =
     submitStatus ??
     (compactsBeforeSend
@@ -494,6 +503,8 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
         <CheckIcon className="size-3.5" aria-hidden="true" />
       ) : isRunning && isQueuing ? (
         <ListPlusIcon className="size-3.5" aria-hidden="true" />
+      ) : isRunning && isAskingSide ? (
+        <MessageCircleQuestionIcon className="size-3.5" aria-hidden="true" />
       ) : isRunning ? (
         <CornerUpRightIcon className="size-3.5" aria-hidden="true" />
       ) : (

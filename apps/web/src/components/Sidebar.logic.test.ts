@@ -18,6 +18,7 @@ import {
   deleteSelectedThreadEntries,
   getFallbackThreadIdAfterDelete,
   pinOrderKeyBetween,
+  planDragCompanionPinKeys,
   resolveSidebarSweepKeys,
   resolveThreadStatusPill,
   resolveSidebarDropTarget,
@@ -1057,5 +1058,39 @@ describe("filterSidebarProjectScopeItems", () => {
 
     expect(filter("")).toEqual(["all", "p1"]);
     expect(filter("project")).toEqual(["p1"]);
+  });
+});
+
+describe("planDragCompanionPinKeys", () => {
+  it("places the selected chats directly below the dragged one, in list order", () => {
+    const a = pinOrderKeyBetween(null, null)!;
+    const b = pinOrderKeyBetween(a, null)!;
+    const c = pinOrderKeyBetween(b, null)!;
+    const plan = planDragCompanionPinKeys({
+      activeKey: "drag",
+      companions: ["x", "y"],
+      order: ["one", "drag", "two", "x"],
+      keysById: new Map<string, string | null>([
+        ["one", a],
+        ["drag", b],
+        ["two", c],
+        ["x", null],
+      ]),
+    });
+    expect(plan?.order).toEqual(["one", "drag", "x", "y", "two"]);
+    const [x, y] = plan!.assignments;
+    expect([x!.id, y!.id]).toEqual(["x", "y"]);
+    expect(b < x!.orderKey && x!.orderKey < y!.orderKey && y!.orderKey < c).toBe(true);
+  });
+
+  it("needs a key on the dragged row", () => {
+    expect(
+      planDragCompanionPinKeys({
+        activeKey: "drag",
+        companions: ["x"],
+        order: ["drag"],
+        keysById: new Map([["drag", null]]),
+      }),
+    ).toBeNull();
   });
 });

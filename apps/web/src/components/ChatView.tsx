@@ -409,6 +409,8 @@ import {
   shouldShowThreadErrorBanner,
 } from "./chat/ThreadErrorBanner";
 import { QueuedRunsControl, type QueuedRunsControlHandle } from "./chat/QueuedRunsControl";
+import { SideRepliesPanel } from "./chat/SideRepliesPanel";
+import { useSideReplies } from "./chat/useSideReplies";
 import { useThreadLinkedPullRequest } from "./pullRequest/useThreadLinkedPullRequest";
 import { useProactivePanels } from "../hooks/useProactivePanels";
 import { useIncrementalTimelineEntries } from "../hooks/useIncrementalTimelineEntries";
@@ -2809,11 +2811,26 @@ export default function ChatView(props: ChatViewProps) {
       '[data-chat-composer-main-surface="true"]',
     );
     if (pane && shell) {
+      const paneRect = pane.getBoundingClientRect();
       const shellTop = shell.getBoundingClientRect().top;
-      const cover = pane.getBoundingClientRect().bottom - shellTop;
-      const depth = glass ? glass.getBoundingClientRect().bottom - shellTop - 6 : 0;
+      const cover = paneRect.bottom - shellTop;
+      const glassRect = glass?.getBoundingClientRect();
+      const depth = glassRect ? glassRect.bottom - shellTop - 6 : 0;
       pane.style.setProperty("--composer-cover", `${Math.max(0, Math.round(cover))}px`);
       pane.style.setProperty("--composer-glass-depth", `${Math.max(0, Math.round(depth))}px`);
+      // From where the pill's bottom corners curve the timeline shows only inside its rounded shape, so
+      // nothing sticks out beside them (index.css, `.messages-timeline-scroll`).
+      const px = (value: number) => `${Math.max(0, value)}px`;
+      pane.style.setProperty(
+        "--composer-glass-left",
+        px(glassRect ? glassRect.left - paneRect.left : 0),
+      );
+      pane.style.setProperty(
+        "--composer-glass-bottom",
+        px(glassRect ? paneRect.bottom - glassRect.bottom : 0),
+      );
+      pane.style.setProperty("--composer-glass-width", px(glassRect?.width ?? 0));
+      pane.style.setProperty("--composer-glass-height", px(glassRect?.height ?? 0));
     }
     const reservedHeight = Math.max(composerExpandedHeightRef.current, expandedComposerHeight);
     if (composerReservedHeightRef.current !== reservedHeight) {
@@ -3557,6 +3574,11 @@ export default function ChatView(props: ChatViewProps) {
       composerDraftTarget,
       setThreadError,
     });
+  const sideReplies = useSideReplies({
+    environmentId,
+    activeThread: isServerThread ? activeThread : undefined,
+    running: phase === "running" || phase === "connecting",
+  });
   const { onEditMessageStable, onSwitchMessageVersionStable } = useMessageVersions({
     environmentId,
     activeThread,
@@ -3689,6 +3711,7 @@ export default function ChatView(props: ChatViewProps) {
     anchorNewTurn,
     acknowledgeActiveThreadWoke,
     onSideChat: sideChat.available ? sendSideChatStable : undefined,
+    onSideReply: isServerThread ? sideReplies.ask : undefined,
     sideChatDisabledReason,
     onForkChat: forkChat.available ? forkChat.send : undefined,
     handleNewThreadInActiveProject,
@@ -3819,6 +3842,18 @@ export default function ChatView(props: ChatViewProps) {
       : undefined) ??
     steerShortcuts[0] ??
     null;
+  const sideRepliesPanel =
+    isServerThread && activeThread && sideReplies.entries.length > 0 ? (
+      <SideRepliesPanel
+        entries={sideReplies.entries}
+        running={phase === "running" || phase === "connecting"}
+        canOperateThread={canOperateThread}
+        cwd={workspacePath}
+        onSteer={(entryId, which) => void sideReplies.steer(entryId, which)}
+        onDismiss={sideReplies.dismiss}
+        onClear={sideReplies.clear}
+      />
+    ) : null;
   const queuedRunsControl =
     isServerThread && activeThread ? (
       <>
@@ -3949,6 +3984,7 @@ export default function ChatView(props: ChatViewProps) {
     threadStatusLine === null &&
     pendingGuestMessageCount === 0 &&
     !hasQueuedTurns &&
+    sideRepliesPanel === null &&
     missingWorkspace === null ? null : (
       <>
         {pendingHandoff === null ? null : (
@@ -3981,6 +4017,7 @@ export default function ChatView(props: ChatViewProps) {
             onFileOpen={openFileAttachmentStable}
           />
         ) : null}
+        {sideRepliesPanel}
         {hasQueuedTurns ? queuedRunsControl : null}
         {missingWorkspace !== null && activeThreadRef !== null ? (
           <MissingWorkspaceWarning
@@ -4356,8 +4393,10 @@ export default function ChatView(props: ChatViewProps) {
                   displayThreadKey={displayedTimelineKey}
                   announceTurnStatus={!isProviderSubagent}
                   onOpenToolDiff={parentPanel?.openToolDiff ?? onOpenToolDiffStable}
-                  // A fork would promote the side chat.
-                  {...(embedded ? {} : { onForkFromRun: onForkFromRunStable })}
+                  // Side chat runs keep no checkpoints to diff, and a fork would promote the side chat.
+                  {...(embedded
+                    ? {}
+                    : { onOpenTurnDiff: onOpenTurnDiffStable, onForkFromRun: onForkFromRunStable })}
                   onOpenThread={onOpenRelatedThreadStable}
                   parentThreadLink={parentThreadLink}
                   workflowOpening={workflowOpening}

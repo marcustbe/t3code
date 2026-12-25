@@ -751,6 +751,13 @@ export interface ProviderAdapterV2McpCallToolResult {
   readonly _meta?: unknown;
 }
 
+export interface ProviderAdapterV2SideAnswer {
+  /** Null when the agent had no answer. */
+  readonly response: string | null;
+  /** The answer was cut off before it finished. */
+  readonly unfinished?: boolean;
+}
+
 export interface ProviderAdapterV2McpApps {
   readonly listTools: (input: {
     readonly providerThread: OrchestrationV2ProviderThread;
@@ -987,6 +994,17 @@ export interface ProviderAdapterV2SessionRuntime {
   }) => Effect.Effect<{ readonly feedbackId: string }, ProviderAdapterV2Error>;
   /** Absent means non-interactive apps with plain tool rows. */
   readonly mcpApps?: ProviderAdapterV2McpApps;
+  /**
+   * Answers a question from the live session's context in a separate request, without tools and
+   * without touching a running turn (Claude Code's `/btw`). Absent where the agent has no such
+   * request; the answer never becomes part of the conversation.
+   */
+  readonly sideQuestion?: (input: {
+    readonly providerThread: OrchestrationV2ProviderThread;
+    readonly question: string;
+    /** Earlier questions of this side chat and their answers, oldest first. */
+    readonly history: ReadonlyArray<{ readonly question: string; readonly response: string }>;
+  }) => Effect.Effect<ProviderAdapterV2SideAnswer, ProviderAdapterV2Error>;
   /** Absent when the agent has no way to sign an MCP server in. */
   readonly mcpSignIn?: ProviderAdapterV2McpSignIn;
   readonly rollbackThread: (

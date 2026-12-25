@@ -6316,6 +6316,7 @@
   "9d13b8d79d337e93": ["Tâches ", ["done"], "/", ["total"], " · ", ["current"]],
   "3eea9d71e49b0c3f": ["Tâches ", ["done"], "/", ["total"]],
   "2f4fd2c1c3dd6a80": "Questions répondues",
+  "4c3c0d2d7cf6ee1c": "Interrupted by a reload.",
   "e3da1d6d6694b748": "Regrouper par dépôt",
   "36831bc0db6942ef": "Regrouper par chemin du dépôt",
   "8d8e2265dc1a2795": "Garder séparés",
@@ -8096,9 +8097,9 @@
   "aaaf9d1c347e7d96": "Échec de l’épinglage du fil",
   "00659cc1f70ba570": "Échec du désépinglage du fil",
   "b1aeecfd907c5d52": "Impossible de retirer le fil de En attente",
+  "dff11c9fb579760b": "Échec du réordonnancement des fils épinglés",
   "5f07b4dd4e6a542e": "Impossible de déplacer le fil vers En attente",
   "b06495be9eda6e6c": "Échec du réordonnancement des fils actifs",
-  "dff11c9fb579760b": "Échec du réordonnancement des fils épinglés",
   "28aac5ae57d05f80": "Échec du report du fil",
   "4155b76a259950e4": ["Clore (", ["count"], ")"],
   "09c559484f1464e3": ["Reporter (", ["count"], ")"],
@@ -8171,6 +8172,7 @@
   "08ff4b5e32bc46b8": "Aucun projet correspondant.",
   "cb1b5635919651d2": "Project icon only",
   "a83a8162c25e0176": "Show timestamps",
+  "5cb46f9daeccee2b": "Header hover",
   "8c58f70add4cc688": "Premier message",
   "f1ce58a77054f60f": "Snooze button",
   "66387ac0a4c531df": "Section En attente",
@@ -9798,8 +9800,30 @@
   "014fa4b777e09303": "En attente",
   "d3287679a6193a80": "En cours",
   "2188eee8f81b0f51": "Ouvrir le sous-agent",
-  "b90e87f4b7125237": "Détails",
-  "16dc67f5429d8bae": "Travail en arrière-plan",
+  "0ad6e26fba455611": "Fichiers modifiés",
+  "2c0675cc4a73fd46": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " fichier modifié"],
+        "other": [["count"], " fichiers modifiés"]
+      }
+    ]
+  ],
+  "3e5271449123f2a9": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " autre fichier dans le diff complet"],
+        "other": [["count"], " autres fichiers dans le diff complet"]
+      }
+    ]
+  ],
+  "99e80a9caebefc0d": "Examiner",
+  "452dc9eaa945693b": "Ouvrir le diff complet",
+  "43c5fbd02c6f330a": "Afficher moins",
   "cd4d7b3556bc9fdf": "L’image collée n’a pas fini d’être copiée. Collez-la à nouveau dans un instant.",
   "3a630343c380cc91": "La sortie du terminal ne peut pas être ajoutée à la réponse à une question.",
   "f18898795b277134": "Répondez à la question ou ignorez-la d’abord, puis ajoutez-la à la discussion.",
@@ -9933,18 +9957,9 @@
   "346e42415ac6d374": "Sortie antérieure non affichée",
   "c1bd3baa29cca071": "Plus de commandes de la zone de saisie",
   "45a10661e5110c3a": "Rédaction",
-  "2c0675cc4a73fd46": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " fichier modifié"],
-        "other": [["count"], " fichiers modifiés"]
-      }
-    ]
-  ],
   "17b875b68b15c9d7": "Aller à la fin",
   "d41420e14426e7ab": ["Voir les ", ["count"], " agents"],
+  "b90e87f4b7125237": "Détails",
   "3276283a85b605cb": "Image jointe",
   "2b42c1091a72572f": "La pièce jointe du brouillon risque de ne pas être conservée",
   "92628396c558d315": "Préparation",
@@ -10046,11 +10061,20 @@
   "1c536540feb64924": "Mettre à jour le message en file d’attente",
   "1649ccefd902d891": "Compacter et envoyer",
   "cafb1572aed1f86a": "Mettre le message en file d’attente",
+  "6ab5f3ca9963ffb4": "Ask beside the task",
   "5021defe00a6ff4a": "Réorienter avec ce message",
   "e192542627d83ad6": "Envoyer le message",
   "dfbb301a7642e809": "Environnement déconnecté",
   "a8ecaafbda7d8e05": "Mise à jour du message en file d’attente",
   "14d579e8d08575cc": "Envoi du message",
+  "5d3187efcb6ee941": [
+    "Click to ask beside the task, ",
+    ["modifier"],
+    "-click or ",
+    ["shortcut"],
+    " to steer"
+  ],
+  "2666df35e8f1d4ab": ["Click to ask beside the task, ", ["modifier"], "-click to steer"],
   "3faf4beb96e42f0d": [
     "Cliquez pour réorienter, ",
     ["modifier"],
@@ -10804,6 +10828,15 @@
   "a7bd1293b985ad02": "Update this environment's Ghost server to browse issues.",
   "d11234c744676a1e": ["Afficher ", ["label"]],
   "993dcd04611f9571": "Enregistrer de façon sécurisée",
+  "47fc15d6805193d4": "Send this into the running task",
+  "d1fe4716e1918b6d": "Remove from the side chat",
+  "64f4e51979d56717": "No answer came back.",
+  "20e12f3168b14d25": "Sent to the task",
+  "c711b55bc1500f08": "Réorienter",
+  "88f27ba930d56e82": "Side chat · not in the task until you steer it",
+  "4f113bb0bc732b3d": "Clear",
+  "4b829f39f6b9588b": "Answering beside the task…",
+  "b178e62d3b40556b": "To pass on to the task",
   "37369a29116b293b": "Retour aux sous-agents",
   "c4e024a0269050de": ["Supprimer la discussion annexe « ", ["title"], " » ?"],
   "a64b88f40d61fcbb": "Cela efface définitivement son historique de conversation.",
@@ -10941,7 +10974,6 @@
   "0e88ab9f5175886c": [["item"], " déposé sur ", ["target"], "."],
   "01c4c228140e4c4d": ["Déplacer ", ["name"]],
   "3ed9c97f8d57c3ee": "Détails du fil",
-  "43c5fbd02c6f330a": "Afficher moins",
   "28d123ab4d64cf98": [
     "Afficher ",
     {
@@ -12117,6 +12149,7 @@
   "e83195b8efce45d6": "La discussion annexe n’est plus disponible.",
   "9f2c6d51d49ab51c": "Impossible de définir le mode d’autorisation de la discussion annexe.",
   "ca4a81232e0343af": "Impossible d’envoyer le message de la discussion annexe.",
+  "a6e13c4822a7e4ce": "Cancelled.",
   "31cc4741c77c0b87": "Impossible de reconnecter l’environnement",
   "652f4d960cad23e0": "Échec de la reconnexion.",
   "491887c4084c9d9a": "Impossible de déconnecter le serveur",
@@ -16368,10 +16401,6 @@
   "d8fc1fac73dedc44": "From the main area's sides to the breadcrumb and the top-right buttons.",
   "e557cc28c1785db4": "Browser side padding",
   "bd5d9abce2d61ffb": "Sides of the browser's tabs and toolbar.",
-  "6d66e8bf0a0f162b": "Browser top padding",
-  "5ec59b71ee7c03b3": "Above the browser's toolbar.",
-  "c7bcb66f4c1f9436": "Browser bottom padding",
-  "36f2c2a78c655399": "Below the browser's toolbar.",
   "146eb1d7002cbe34": ["Reset ", ["name"], " to default"],
   "a3334b423efbc177": [["name"], ", light mode"],
   "ab819ac8fcfc5492": [["name"], ", dark mode"],
@@ -16437,6 +16466,9 @@
   "df61974f3d667a0a": "Short lines beside the conversation, one per message you sent. Hover one to preview it, click to jump there.",
   "de6ec54cc23b1488": "Reset chat minimap to default",
   "785126c56d91c037": "Chat minimap",
+  "5c4d299399b4db86": "Liste à la fin du chat les fichiers touchés par les dernières modifications, avec un bouton pour les examiner.",
+  "519838d087b1eaf8": "Réinitialiser la carte des fichiers modifiés",
+  "9f558bbabf209f71": "Carte des fichiers modifiés",
   "15f8759244f621d9": "Where a prompt goes once it wraps: above the + and send buttons, or between them.",
   "78ccf77f58a4884c": "Reset long prompts to default",
   "5d67a79805414c36": "Long prompts",
@@ -20008,6 +20040,11 @@
   "67684646fd3d0740": "Inclut aussi les skills dans le menu de commandes /. Les skills apparaissent toujours quand vous tapez $.",
   "5330d83faeb09d76": "Réinitialiser les skills dans le menu slash à la valeur par défaut",
   "35e215c75ee4d42c": "Relances",
+  "87c54056bd73a528": [
+    "Messages sent while a Claude agent runs get a quick reply beside the task and stay out of it until you click Steer. Press ",
+    ["modifier"],
+    " + Enter to steer one right away. Other agents take them as steers."
+  ],
   "1f17a69cfdc736ab": [
     "Mettez les relances en file d’attente pendant que l’agent travaille, ou réorientez l’exécution en cours. Appuyez sur ",
     ["modifier"],
@@ -20132,7 +20169,7 @@
   "72c7fda6ae301e6d": "L’option Système suit la langue de votre navigateur ou de votre OS.",
   "b9ebecdb8db71466": "L’option Système suit le format de l’heure de votre navigateur ou de votre OS.",
   "62f8a7774dc1ffb7": "File d’attente",
-  "c711b55bc1500f08": "Réorienter",
+  "c69d08e56ab21f18": "Side chat",
   "e79128045796685d": "Panneau latéral",
   "d81dc62319ba223e": "Vue principale",
   "54139af0114a2729": "Rouge et vert (par défaut)",
@@ -21881,7 +21918,6 @@
   "0a53baa69a4cbc2b": "margin inset spacing edge footer settings usage",
   "d90017d81ab8e826": "margin inset spacing edge header breadcrumb chat right buttons",
   "17753433113242f0": "margin inset spacing edge browser panel toolbar tabs address bar",
-  "c3b960a7de40664c": "margin inset spacing edge browser panel toolbar address bar",
   "eae8afb917952690": "composer prompt inline above buttons plus send wrap multiline centered",
   "5597e0d2ae71f2f9": "sleep awake caffeinate power idle energy",
   "621bd3cfb98d4ac9": "rouge vert bleu orange ajouts suppressions modifications compteurs palette daltonien",
@@ -21909,6 +21945,7 @@
   "11d55d2e33a6a8b3": "lignes longues blocs de code diffs aperçus de fichiers",
   "d5217bdb62658dec": "conversation messages composer bottom overlap fade mask under input box",
   "94b8a06f9f79eae0": "lines beside the conversation jump to message overview navigator",
+  "d8f85da07e667bbf": "fichiers modifiés fin du chat diff examiner résumé liste masquer",
   "63b64af0e13c6c2b": "prompt input empty hint text ask anything make it do anything",
   "c545435b9a68df44": "combiner dépôts correspondants environnements barre latérale",
   "39194bef4bf64ce3": "masquer afficher barre latérale onglets pull requests tickets utilisation",
@@ -21970,7 +22007,7 @@
   "4a474a930795b92a": "commande menu dollar $ slash /",
   "6f260bda07e34519": "zone de saisie texte enrichi tiptap gras italique markdown stylé wysiwyg",
   "6aa85bf2d9d5f5e1": "entrée retour commande ctrl multiligne prompt nouvelle ligne zone de saisie",
-  "f4746c09bca05263": "file d’attente réorienter tour en cours envoyer comportement par défaut zone de saisie",
+  "148283a05cbe316e": "queue steer side chat side reply btw quick reply running turn send default behavior composer",
   "638e14382e89a758": "sous-agent discussion annexe fil associé clic panneau droit panneau latéral vue principale commande ctrl clic du milieu",
   "dc537c6650e2c7b3": "installé cli versions plus récentes disponibles codex claude cursor grok fx kiro opencode",
   "e53f6cbec5550e10": "reprendre en cours actif interrompu travail redémarrer redémarrage machine plantage mise à jour bureau automatiquement",
@@ -22224,6 +22261,7 @@
   "f2c2d92538d121a6": "Échec",
   "615d2fdc0a93bb24": "Réveillé",
   "3289313a9cc92802": "Terminé",
+  "043c87d2d0d42ddf": [["count"], " chats"],
   "915c92ecde05b381": "En attente",
   "edb38fdc9f7c97fa": "Brouillon non envoyé",
   "5d951bbad16901a1": "Épinglés",

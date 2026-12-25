@@ -1,4 +1,5 @@
 import { startGhostPetFeed } from "./ghostPetFeed";
+import { startXBreak } from "./components/preview/xBreak";
 import {
   scopedThreadKey,
   scopeProjectRef,
@@ -201,9 +202,7 @@ function startClientAppearance(): void {
       previous.windowTopPadding !== settings.windowTopPadding ||
       previous.sidebarBottomPadding !== settings.sidebarBottomPadding ||
       previous.topBarSidePadding !== settings.topBarSidePadding ||
-      previous.browserSidePadding !== settings.browserSidePadding ||
-      previous.browserTopPadding !== settings.browserTopPadding ||
-      previous.browserBottomPadding !== settings.browserBottomPadding
+      previous.browserSidePadding !== settings.browserSidePadding
     ) {
       applyAppearanceLayout(root, settings);
       // The window's own background follows the main area's colour.
@@ -454,6 +453,7 @@ export function startAppServices(): AppRouter {
   startPermissionUpdateNotices(router);
   startThreadNotifications(appAtomRegistry, router);
   startGhostPetFeed(appAtomRegistry, router);
+  startXBreak();
   startGuideRunNotifications(appAtomRegistry, router);
   if (isElectron) startDesktopUpdateLaunchNotice();
 

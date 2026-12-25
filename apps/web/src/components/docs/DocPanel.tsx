@@ -28,7 +28,7 @@ import { useDocActions } from "./useDocActions";
  * read brighter and heavier than the chat header's line in the translucent window.
  */
 export const DOC_PANEL_BAR_CLASS = cn(
-  "flex h-10 min-h-10 shrink-0 items-center gap-1 bg-background px-(--browser-side-padding) pt-(--browser-top-padding) in-data-[preview-panel-mode=inline]:h-auto in-data-[preview-panel-mode=inline]:min-h-0 in-data-[preview-panel-mode=inline]:pb-(--browser-bottom-padding)",
+  "flex h-10 min-h-10 shrink-0 items-center gap-1 bg-background px-(--browser-side-padding) in-data-[preview-panel-mode=inline]:h-auto in-data-[preview-panel-mode=inline]:min-h-0 in-data-[preview-panel-mode=inline]:py-2",
   PREVIEW_WHITE_SURFACE_CLASS,
 );
 

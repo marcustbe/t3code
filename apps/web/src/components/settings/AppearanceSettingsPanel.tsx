@@ -687,6 +687,31 @@ export function AppearanceSettingsPanel() {
           }
         />
         <SettingsRow
+          {...searchableSetting("chat-changes-card")}
+          description={gt`Lists the files the latest changes touched at the end of the chat, with a button to review them.`}
+          resetAction={
+            settings.chatChangesCardVisible !== DEFAULT_UNIFIED_SETTINGS.chatChangesCardVisible ? (
+              <SettingResetButton
+                ariaLabel={gt`Reset changed files card to default`}
+                onClick={() =>
+                  updateSettings({
+                    chatChangesCardVisible: DEFAULT_UNIFIED_SETTINGS.chatChangesCardVisible,
+                  })
+                }
+              />
+            ) : null
+          }
+          control={
+            <Switch
+              checked={settings.chatChangesCardVisible}
+              onCheckedChange={(checked) =>
+                updateSettings({ chatChangesCardVisible: Boolean(checked) })
+              }
+              aria-label={gt`Changed files card`}
+            />
+          }
+        />
+        <SettingsRow
           {...searchableSetting("composer-prompt-layout")}
           description={gt`Where a prompt goes once it wraps: above the + and send buttons, or between them.`}
           resetAction={
@@ -1025,18 +1050,6 @@ const EDGE_PADDING_ROWS = [
     searchId: "browser-side-padding",
     label: msg("Browser side padding"),
     description: msg("Sides of the browser's tabs and toolbar."),
-  },
-  {
-    key: "browserTopPadding",
-    searchId: "browser-top-padding",
-    label: msg("Browser top padding"),
-    description: msg("Above the browser's toolbar."),
-  },
-  {
-    key: "browserBottomPadding",
-    searchId: "browser-bottom-padding",
-    label: msg("Browser bottom padding"),
-    description: msg("Below the browser's toolbar."),
   },
 ] as const;
 

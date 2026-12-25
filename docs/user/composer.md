@@ -45,6 +45,7 @@ Choose your default follow-up behavior in **Settings → Chat → Follow-up beha
 
 - **Queue**: Holds the message on the server for the next turn.
 - **Steer**: Injects the message into the running turn (when supported by the agent).
+- **Side chat** (default): With Claude, the message gets a quick reply beside the running task and stays out of the task. Click **Steer** under a message to send it in, or ask the side chat to pass something on and click **Steer** on the instruction it writes. Messages you never steered stay listed after the turn with **Send**. Other agents take the message as a steer; messages with attachments or slash commands also steer.
 
 Shortcuts while a turn is running:
 

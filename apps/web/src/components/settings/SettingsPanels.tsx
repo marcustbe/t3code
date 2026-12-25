@@ -148,8 +148,6 @@ const EDGE_PADDING_KEYS = [
   "sidebarBottomPadding",
   "topBarSidePadding",
   "browserSidePadding",
-  "browserTopPadding",
-  "browserBottomPadding",
 ] as const;
 
 const SURFACE_COLOR_KEYS = [
@@ -603,6 +601,9 @@ export function useSettingsRestore(onRestored?: () => void) {
     ...(settings.chatMinimapVisible !== DEFAULT_UNIFIED_SETTINGS.chatMinimapVisible
       ? [gt`Chat minimap`]
       : []),
+    ...(settings.chatChangesCardVisible !== DEFAULT_UNIFIED_SETTINGS.chatChangesCardVisible
+      ? [gt`Changed files card`]
+      : []),
     ...(settings.htmlPreviewWidth !== DEFAULT_UNIFIED_SETTINGS.htmlPreviewWidth
       ? [gt`HTML preview width`]
       : []),
@@ -843,6 +844,7 @@ export function useSettingsRestore(onRestored?: () => void) {
       panelSurfaceOpacity: DEFAULT_UNIFIED_SETTINGS.panelSurfaceOpacity,
       chatScrollsBehindComposer: DEFAULT_UNIFIED_SETTINGS.chatScrollsBehindComposer,
       chatMinimapVisible: DEFAULT_UNIFIED_SETTINGS.chatMinimapVisible,
+      chatChangesCardVisible: DEFAULT_UNIFIED_SETTINGS.chatChangesCardVisible,
       windowBlurRadius: DEFAULT_UNIFIED_SETTINGS.windowBlurRadius,
       windowMaterial: DEFAULT_UNIFIED_SETTINGS.windowMaterial,
       backgroundGrain: DEFAULT_UNIFIED_SETTINGS.backgroundGrain,
@@ -868,8 +870,6 @@ export function useSettingsRestore(onRestored?: () => void) {
       sidebarBottomPadding: DEFAULT_UNIFIED_SETTINGS.sidebarBottomPadding,
       topBarSidePadding: DEFAULT_UNIFIED_SETTINGS.topBarSidePadding,
       browserSidePadding: DEFAULT_UNIFIED_SETTINGS.browserSidePadding,
-      browserTopPadding: DEFAULT_UNIFIED_SETTINGS.browserTopPadding,
-      browserBottomPadding: DEFAULT_UNIFIED_SETTINGS.browserBottomPadding,
       panelAnimationDurationMs: DEFAULT_UNIFIED_SETTINGS.panelAnimationDurationMs,
       sidebarProjectGroupingMode: DEFAULT_UNIFIED_SETTINGS.sidebarProjectGroupingMode,
       sidebarProjectSortOrder: DEFAULT_UNIFIED_SETTINGS.sidebarProjectSortOrder,
@@ -1567,11 +1567,13 @@ export function ChatSettingsPanel() {
         <SettingsRow
           {...setting("follow-up-behavior")}
           description={
-            settings.sendShortcut === "mod-enter-multiline"
-              ? gt`Queue follow-ups while the agent runs or steer the current run. Press ${{ modifier: modifierLabel }} + Enter for single-line prompts or ${{ modifier: modifierLabel }} + Shift + Enter for multiline prompts to do the opposite for one message.`
-              : settings.sendShortcut === "mod-enter"
-                ? gt`Queue follow-ups while the agent runs or steer the current run. Press ${{ modifier: modifierLabel }} + Shift + Enter to do the opposite for one message.`
-                : gt`Queue follow-ups while the agent runs or steer the current run. Press ${{ modifier: modifierLabel }} + Enter to do the opposite for one message.`
+            settings.followUpBehavior === "side"
+              ? gt`Messages sent while a Claude agent runs get a quick reply beside the task and stay out of it until you click Steer. Press ${{ modifier: modifierLabel }} + Enter to steer one right away. Other agents take them as steers.`
+              : settings.sendShortcut === "mod-enter-multiline"
+                ? gt`Queue follow-ups while the agent runs or steer the current run. Press ${{ modifier: modifierLabel }} + Enter for single-line prompts or ${{ modifier: modifierLabel }} + Shift + Enter for multiline prompts to do the opposite for one message.`
+                : settings.sendShortcut === "mod-enter"
+                  ? gt`Queue follow-ups while the agent runs or steer the current run. Press ${{ modifier: modifierLabel }} + Shift + Enter to do the opposite for one message.`
+                  : gt`Queue follow-ups while the agent runs or steer the current run. Press ${{ modifier: modifierLabel }} + Enter to do the opposite for one message.`
           }
           resetAction={
             settings.followUpBehavior !== DEFAULT_UNIFIED_SETTINGS.followUpBehavior ? (
@@ -1589,7 +1591,7 @@ export function ChatSettingsPanel() {
             <Select
               value={settings.followUpBehavior}
               onValueChange={(value) => {
-                if (value === "queue" || value === "steer") {
+                if (value === "queue" || value === "steer" || value === "side") {
                   updateSettings({ followUpBehavior: value });
                 }
               }}
@@ -1600,7 +1602,11 @@ export function ChatSettingsPanel() {
                 aria-label={gt`Follow-up behavior`}
               >
                 <SelectValue>
-                  {settings.followUpBehavior === "queue" ? gt`Queue` : gt`Steer`}
+                  {settings.followUpBehavior === "queue"
+                    ? gt`Queue`
+                    : settings.followUpBehavior === "side"
+                      ? gt`Side chat`
+                      : gt`Steer`}
                 </SelectValue>
               </SelectTrigger>
               <SelectPopup align="end" alignItemWithTrigger={false}>
@@ -1609,6 +1615,9 @@ export function ChatSettingsPanel() {
                 </SelectItem>
                 <SelectItem value="steer">
                   <T>Steer</T>
+                </SelectItem>
+                <SelectItem value="side">
+                  <T>Side chat</T>
                 </SelectItem>
               </SelectPopup>
             </Select>

@@ -3,6 +3,7 @@ import { T, useGT } from "gt-react";
 import { type ComponentProps, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
 
 import { cn } from "~/lib/utils";
+import { useClientSettings } from "../../hooks/useSettings";
 import { SECTION_LABEL_HOVER, SectionChevron } from "../ui/collapsible-section-header";
 import { SidebarMenuButton, SidebarMenuItem } from "../ui/sidebar";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
@@ -36,6 +37,7 @@ export function SidebarThreadHeader({
   onNavigate,
 }: SidebarThreadHeaderProps) {
   const gt = useGT();
+  const sectionHover = useClientSettings((settings) => settings.sidebarSectionHover);
   const routinesActive = useLocation({ select: (location) => location.pathname === "/routines" });
   const newThreadLabel = newThreadShortcutLabel
     ? gt`New thread (${{ shortcut: newThreadShortcutLabel }})`
@@ -98,14 +100,14 @@ export function SidebarThreadHeader({
           the chats that need nothing from the agent; Working and Settled follow below the list. */}
       <div className="mt-2 -mb-1 flex items-center justify-between px-0.75">
         {/* Starts 8px into the rows like the shelf headers' labels; folds the finished chats. Its
-            click area runs right up to the project filter's hover square (flex-1, no gap); no hover
-            grey: the label brightens on hover and the chevron always shows (his ask). */}
+            click area runs right up to the project filter's hover square (flex-1, no gap); the label
+            brightens on hover, plus the row grey with Header hover on; the chevron always shows. */}
         <button
           type="button"
           aria-expanded={doneExpanded}
           onClick={onToggleDone}
           data-testid="sidebar-done-shelf-toggle"
-          className={`-ms-0.75 flex h-6.5 min-w-0 flex-1 cursor-pointer items-center justify-start gap-1 rounded-lg ps-2 pe-2 text-xs font-medium text-sidebar-muted-foreground ${SECTION_LABEL_HOVER} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70`}
+          className={`-ms-0.75 flex h-6.5 min-w-0 flex-1 cursor-pointer items-center justify-start gap-1 rounded-lg ps-2 pe-2 text-xs font-medium text-sidebar-muted-foreground ${SECTION_LABEL_HOVER} ${sectionHover ? "hover:bg-sidebar-row-hover" : ""} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70`}
         >
           <T context="sidebar section of finished chats">Done</T>
           <SectionChevron expanded={doneExpanded} />

@@ -196,6 +196,7 @@ import {
   isSidebarNestedLinkClick,
   isTrailingDoubleClick,
   orderItemsByPreferredIds,
+  planDragCompanionPinKeys,
   planSidebarThreadDrop,
   reduceSidebarProjectScopeMenuState,
   resolveAdjacentThreadId,
@@ -349,6 +350,8 @@ type SidebarOptimisticDrop = {
   readonly order: readonly string[] | null;
   readonly keysAtDrop: ReadonlyMap<string, string | null>;
   readonly assignedKeys: ReadonlyMap<string, string>;
+  /** Selected chats that moved with the dragged one, by the section each left. */
+  readonly companions: ReadonlyMap<string, SidebarSection>;
 };
 
 interface SidebarThreadPartitionInput {
@@ -705,7 +708,7 @@ function partitionSidebarThreads(input: SidebarThreadPartitionInput) {
   for (const thread of visible) {
     const configLoaded = serverConfigs.has(thread.environmentId);
     const threadKey = scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id));
-    if (optimisticDrop?.key === threadKey) {
+    if (optimisticDrop?.key === threadKey || optimisticDrop?.companions.has(threadKey) === true) {
       const projected = applySidebarThreadDrop(
         thread,
         optimisticDrop.section,
@@ -718,7 +721,7 @@ function partitionSidebarThreads(input: SidebarThreadPartitionInput) {
           ? settled
           : inbox(projected, true)
       ).push(
-        optimisticDrop.clearsSnooze
+        optimisticDrop.clearsSnooze || optimisticDrop.key !== threadKey
           ? projected
           : { ...projected, snoozedAt: thread.snoozedAt, snoozedUntil: thread.snoozedUntil },
       );
@@ -818,6 +821,23 @@ function isOptimisticDropReleased(input: {
   const thread = canonicalByKey.get(optimisticDrop.key);
   if (thread === undefined || thread.archivedAt !== null) {
     return true;
+  }
+  const sectionOf = (candidate: EnvironmentThreadShell) =>
+    effectiveSnoozed(candidate, { now })
+      ? "snoozed"
+      : candidate.settledOverride === "settled"
+        ? "settled"
+        : candidate.pinnedAt != null
+          ? "pinned"
+          : isThreadMarkedWaiting(candidate)
+            ? "waiting"
+            : "active";
+  // Hold the whole group until every chat that moved with the dragged one has landed too.
+  for (const [companionKey, companionSource] of optimisticDrop.companions) {
+    const companion = canonicalByKey.get(companionKey);
+    if (companion === undefined || companion.archivedAt !== null) continue;
+    const section = sectionOf(companion);
+    if (section !== optimisticDrop.section && section === companionSource) return false;
   }
   const canonicalSection = effectiveSnoozed(thread, { now })
     ? "snoozed"
@@ -993,6 +1013,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const showSnoozeButton = useClientSettings((s) => s.sidebarShowSnoozeButton);
   const showWaitingShelf = useClientSettings((s) => s.sidebarWaitingShelfEnabled);
   const showMessagePreview = useClientSettings((s) => s.sidebarShowMessagePreview);
+  const sectionHover = useClientSettings((s) => s.sidebarSectionHover);
   const threadPopoutWindowsEnabled = useClientSettings((s) => s.threadPopoutWindowsEnabled);
   const projectGroupingSettings = useClientSettings(selectProjectGroupingSettings);
   const {
@@ -1182,6 +1203,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     readonly waitingSince: number | null;
     readonly targetSection: SidebarSection | null;
     readonly contextDrag: boolean;
+    /** Other selected chats that move with the dragged one. */
+    readonly companions: ReadonlySet<string>;
   } | null>(null);
   const dragSensorRef = useRef<SidebarPointerSensor | null>(null);
   const contextDragKeyRef = useRef<string | null>(null);
@@ -2003,6 +2026,17 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     })();
   };
 
+  /** Selected chats that move with a dragged selected one, in list order; none for a lone drag. */
+  const dragCompanionKeys = (activeKey: string): string[] => {
+    const selected = useThreadSelectionStore.getState().selectedThreadKeys;
+    if (selected.size < 2 || !selected.has(activeKey)) return [];
+    if (sectionByThreadKey.get(activeKey) === "working") return [];
+    return orderedThreadKeys.filter((key) => {
+      if (key === activeKey || !selected.has(key) || !draggableThreadKeys.has(key)) return false;
+      const section = sectionByThreadKey.get(key);
+      return section !== undefined && section !== "working";
+    });
+  };
   const handleThreadDragStart = (event: DragStartEvent) => {
     const activeKey = String(event.active.id);
     contextDragKeyRef.current = activeKey;
@@ -2045,6 +2079,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       activeSection,
       targetSection: activeSection,
       contextDrag: false,
+      companions: new Set(dragCompanionKeys(activeKey)),
       occurredAt: new Date().toISOString(),
       activationY:
         event.activatorEvent instanceof PointerEvent ? event.activatorEvent.clientY : null,
@@ -2261,6 +2296,14 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     });
     if (plan.kind === "none") return;
     if (plan.kind === "settle" && settlingThreadKeysRef.current.has(activeKey)) return;
+    const destination =
+      plan.kind === "settle"
+        ? "settled"
+        : plan.kind === "wait"
+          ? "waiting"
+          : plan.kind === "move-active"
+            ? "active"
+            : "pinned";
     const assignments =
       plan.kind === "pin"
         ? [
@@ -2270,9 +2313,45 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         : plan.kind === "reorder-pinned" || plan.kind === "move-active"
           ? plan.assignments
           : [];
+    // Other selected chats move with the dragged one: into its section, and in Pinned right below it.
+    const companions = dragCompanionKeys(activeKey).filter(
+      (key) => !settlingThreadKeysRef.current.has(key),
+    );
+    const draggedPinKey =
+      plan.kind === "pin" || plan.kind === "reorder-pinned"
+        ? (assignments.find(({ id }) => id === activeKey)?.orderKey ??
+          pinnedKeysById.get(activeKey) ??
+          undefined)
+        : undefined;
+    const companionPin =
+      (plan.kind === "pin" || plan.kind === "reorder-pinned") && draggedPinKey != null
+        ? planDragCompanionPinKeys({
+            activeKey,
+            companions,
+            order: plan.order,
+            keysById: new Map([
+              ...pinnedKeysById,
+              ...assignments.map(({ id, orderKey }) => [id, orderKey] as const),
+            ]),
+          })
+        : null;
+    const companionPinKeys = new Map(
+      (companionPin?.assignments ?? []).map(({ id, orderKey }) => [id, orderKey]),
+    );
+    const droppedOrder = plan.kind === "settle" || plan.kind === "wait" ? null : plan.order;
+    const order =
+      droppedOrder === null || companions.length === 0
+        ? droppedOrder
+        : (companionPin?.order ??
+          (() => {
+            const moving = new Set(companions);
+            const rest = droppedOrder.filter((key) => !moving.has(key));
+            const at = rest.indexOf(activeKey) + 1;
+            return [...rest.slice(0, at), ...companions, ...rest.slice(at)];
+          })());
     if (
       !checkThreadOperations(
-        [activeKey, ...assignments.map(({ id }) => id)].flatMap((key) => {
+        [activeKey, ...companions, ...assignments.map(({ id }) => id)].flatMap((key) => {
           const thread = threadByKey.get(key);
           return thread ? [thread] : [];
         }),
@@ -2288,13 +2367,22 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         plan.kind === "pin" ||
         plan.kind === "settle" ||
         ((plan.kind === "move-active" || plan.kind === "wait") && plan.unsnooze),
-      order: plan.kind === "settle" || plan.kind === "wait" ? null : plan.order,
+      order,
       // Stored keys, not sort keys: an unpinned row gaining its implied key is not a foreign write.
       keysAtDrop:
         target.section === "active"
           ? new Map([...threadByKey].map(([key, thread]) => [key, thread.activeOrderKey ?? null]))
           : pinnedKeysById,
-      assignedKeys: new Map(assignments.map(({ id, orderKey }) => [id, orderKey])),
+      assignedKeys: new Map([
+        ...assignments.map(({ id, orderKey }) => [id, orderKey] as const),
+        ...companionPinKeys,
+      ]),
+      companions: new Map(
+        companions.flatMap((key) => {
+          const section = sectionByThreadKey.get(key);
+          return section === undefined ? [] : [[key, section] as const];
+        }),
+      ),
     };
     setOptimisticDrop(drop);
     void (async () => {
@@ -2317,6 +2405,64 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         }
         return false;
       };
+      for (const key of companions) {
+        const thread = threadByKey.get(key);
+        const section = sectionByThreadKey.get(key);
+        if (thread === undefined || section === undefined) continue;
+        const ref = scopeThreadRef(thread.environmentId, thread.id);
+        const orderKey = companionPinKeys.get(key);
+        if (section === destination && orderKey === undefined) continue;
+        if (
+          section === "waiting" &&
+          destination !== "waiting" &&
+          !(await run(
+            setThreadTag(ref, WAITING_THREAD_TAG, false),
+            gt`Failed to move thread out of Waiting`,
+          ))
+        )
+          return;
+        if (destination === "settled") {
+          settlingThreadKeysRef.current.add(key);
+          const settled = await run(settleThread(ref), gt`Failed to settle thread`).finally(() =>
+            settlingThreadKeysRef.current.delete(key),
+          );
+          if (!settled) return;
+        } else if (destination === "pinned") {
+          const pinned =
+            thread.pinnedAt == null
+              ? await run(
+                  pinThread(ref, orderKey === undefined ? {} : { orderKey }),
+                  gt`Failed to pin thread`,
+                )
+              : orderKey === undefined ||
+                (await run(
+                  reorderPinnedThread(ref, orderKey),
+                  gt`Failed to reorder pinned threads`,
+                ));
+          if (!pinned) return;
+        } else {
+          if (thread.pinnedAt != null && !(await run(unpinThread(ref), gt`Failed to unpin thread`)))
+            return;
+          if (
+            thread.settledOverride === "settled" &&
+            !(await run(unsettleThread(ref), gt`Failed to un-settle thread`))
+          )
+            return;
+          if (
+            section === "snoozed" &&
+            !(await run(unsnoozeThread(ref), gt`Failed to wake thread`))
+          )
+            return;
+          if (
+            destination === "waiting" &&
+            !(await run(
+              setThreadTag(ref, WAITING_THREAD_TAG, true),
+              gt`Failed to move thread to Waiting`,
+            ))
+          )
+            return;
+        }
+      }
       // Leaving Waiting drops its tag first, so the move lands in its new section.
       if (
         activeSection === "waiting" &&
@@ -3307,6 +3453,18 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                         />
                       </label>
                       <label className="flex cursor-pointer items-center justify-between gap-3 px-3.5 py-2 text-sm">
+                        <T context="sidebar setting: grey background when hovering section headers like Done and Settled">
+                          Header hover
+                        </T>
+                        <Switch
+                          size="sm"
+                          checked={sectionHover}
+                          onCheckedChange={(checked) =>
+                            void updateClientSettings({ sidebarSectionHover: Boolean(checked) })
+                          }
+                        />
+                      </label>
+                      <label className="flex cursor-pointer items-center justify-between gap-3 px-3.5 py-2 text-sm">
                         <T context="sidebar setting: show each chat's first message under its title">
                           First message
                         </T>
@@ -3572,6 +3730,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                                 ? resolveSidebarDropVerb(dragState.activeSection, dragTargetSection)
                                 : null
                             }
+                            dragGroupCount={
+                              dragState?.activeKey === threadKey && dragState.companions.size > 0
+                                ? dragState.companions.size + 1
+                                : undefined
+                            }
+                            dragCompanion={dragState?.companions.has(threadKey) === true}
                             dragOverPinned={
                               dragState?.activeKey === threadKey && dragTargetSection === "pinned"
                             }

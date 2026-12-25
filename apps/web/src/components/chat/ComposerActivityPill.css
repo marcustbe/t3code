@@ -1,9 +1,10 @@
 /* The pill above the composer. Behaviour and motion adapted from maria-rcks/refurnish (MIT);
    the surface is Ghost's own glass (index.css). */
 
-/* Leave the last message clear of the pill. */
-[data-chat-composer-overlay]:has([data-activity="anchor"][data-reserve-space]) {
-  padding-top: 56px;
+/* Keep the last message clear of the pill while work shows in it; the chat's own space at the end
+   covers the rest. As a margin, not the overlay's padding: ChatView hears only of content growth. */
+[data-chat-composer-stack]:has([data-activity="anchor"][data-reserve-space]) {
+  margin-top: 24px;
 }
 /* An open question takes real room above the composer, so the chat ends clear of it. */
 [data-chat-composer-overlay]:has([data-activity="anchor"][data-asking]) {
@@ -45,8 +46,10 @@
     opacity 150ms ease,
     transform var(--pill-move),
     width var(--pill-move),
-    height 0.24s cubic-bezier(0.2, 0.8, 0.2, 1),
-    border-radius 0.22s ease;
+    height var(--pill-move),
+    border-radius var(--pill-move),
+    background-color var(--pill-move),
+    box-shadow var(--pill-move);
 }
 [data-activity="frame"][inert] {
   pointer-events: none;
@@ -70,7 +73,27 @@
   bottom: 0;
   left: 50%;
   transform: translateX(-50%);
+  width: max-content;
   max-width: 100cqi;
+}
+/* The open panel hangs from the frame's top edge and is cut off at the summary line, so the frame's
+   one motion carries everything in it. Closing plays the same motion back. */
+[data-activity="panel"] {
+  position: absolute;
+  inset: 0 0 32px;
+  overflow: clip;
+  opacity: 0;
+  transition: opacity var(--pill-move);
+}
+[data-activity="panel"][data-open="true"] {
+  opacity: 1;
+}
+[data-activity="panel"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 10px 0;
+  height: 1px;
+  background: color-mix(in srgb, var(--foreground) 9%, transparent);
 }
 [data-activity="summary"],
 [data-activity="main"],
@@ -115,8 +138,19 @@
 [data-activity="arrow"] {
   border-radius: 999px;
 }
-[data-activity="frame"][data-expanded="true"] [data-activity="main"] {
+[data-activity="frame"][data-expanded="true"] [data-activity="question"] > [data-activity="main"] {
   border-radius: 0;
+}
+/* The hover fill and the click area span the frame, which cuts them to its own animated shape. */
+[data-activity="summary"] > [data-activity="main"]::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  bottom: 0;
+  left: 50%;
+  width: calc(100cqi + 40px);
+  height: 32px;
+  transform: translateX(-50%);
 }
 [data-activity="arrow"] {
   position: absolute;
@@ -139,7 +173,8 @@
 [data-activity="row"]:enabled {
   cursor: pointer;
 }
-[data-activity="main"]:enabled:hover,
+[data-activity="question"] > [data-activity="main"]:enabled:hover,
+[data-activity="summary"] > [data-activity="main"]:enabled:hover::after,
 [data-activity="row"]:enabled:hover {
   background: color-mix(in srgb, var(--foreground) 6%, transparent);
 }
@@ -157,9 +192,26 @@
   flex: none;
 }
 [data-activity="details"] {
-  margin-inline: 10px;
-  padding-block: 6px;
-  border-bottom: 1px solid color-mix(in srgb, var(--foreground) 9%, transparent);
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px 10px 7px;
+}
+[data-activity="work-details"] {
+  padding: 2px 4px 6px;
+  transition: opacity var(--pill-move);
+}
+/* Out of the flow while it closes, so the frame already heads for the size without it. */
+[data-activity="work-details"][data-open="false"] {
+  position: absolute;
+  inset: calc(100% - 7px) 10px auto;
+  opacity: 0;
+}
+@starting-style {
+  [data-activity="work-details"] {
+    opacity: 0;
+  }
 }
 [data-activity="row"] {
   width: 100%;
@@ -196,30 +248,6 @@
   margin-inline: 10px;
   border-top: 1px solid color-mix(in srgb, var(--foreground) 9%, transparent);
 }
-[data-activity="spark"] {
-  display: inline-block;
-  flex: none;
-  position: relative;
-  width: 15px;
-  height: 15px;
-  color: color-mix(in srgb, var(--foreground) 80%, var(--background));
-  animation: activity-spark-spin 1.45s linear infinite;
-}
-[data-activity="spark"] > i {
-  position: absolute;
-  left: 6.6px;
-  top: 0;
-  width: 1.65px;
-  height: 3.7px;
-  border-radius: 3px;
-  background: currentColor;
-  transform-origin: 50% 7.5px;
-}
-@keyframes activity-spark-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
 @keyframes activity-reveal {
   from {
     opacity: 0;
@@ -228,19 +256,17 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   [data-activity="label"],
-  [data-activity="question-body"],
-  [data-activity="details"] {
+  [data-activity="question-body"] {
     animation: activity-reveal 180ms ease-out;
   }
 }
 @media (prefers-reduced-motion: reduce) {
   [data-activity="frame"],
   [data-activity="frame"][inert],
+  [data-activity="panel"],
+  [data-activity="work-details"],
   [data-activity="summary"] > *,
   [data-activity="arrow"] {
     transition: none;
-  }
-  [data-activity="spark"] {
-    animation-duration: 6s;
   }
 }

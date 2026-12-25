@@ -756,6 +756,41 @@ export function planSidebarThreadDrop(input: {
   }
 }
 
+/**
+ * Pin keys that place the selected chats moving with a dragged one directly below it, in their
+ * list order. Null when the dragged row has no key or the keys leave no room.
+ */
+export function planDragCompanionPinKeys(input: {
+  readonly activeKey: string;
+  readonly companions: readonly string[];
+  readonly order: readonly string[];
+  readonly keysById: ReadonlyMap<string, string | null | undefined>;
+}): {
+  readonly order: readonly string[];
+  readonly assignments: ReadonlyArray<{ readonly id: string; readonly orderKey: string }>;
+} | null {
+  const { activeKey, companions, keysById } = input;
+  if (companions.length === 0 || keysById.get(activeKey) == null) return null;
+  const moving = new Set(companions);
+  const rest = input.order.filter((id) => !moving.has(id));
+  const at = rest.indexOf(activeKey);
+  if (at === -1) return null;
+  const next = rest[at + 1];
+  // Keyless pinned rows list after every keyed one, so a keyless neighbour sets no upper bound.
+  const after = next !== undefined && keysById.get(next) != null ? next : null;
+  const keys = orderKeysWithin(
+    { before: activeKey, after },
+    keysById,
+    companions.length,
+    "pinned",
+  );
+  if (keys === null) return null;
+  return {
+    order: [...rest.slice(0, at + 1), ...companions, ...rest.slice(at + 1)],
+    assignments: companions.map((id, index) => ({ id, orderKey: keys[index]! })),
+  };
+}
+
 export function applySidebarThreadDrop<
   T extends Pick<
     SidebarThreadSummary,

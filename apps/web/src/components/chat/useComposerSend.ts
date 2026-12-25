@@ -310,6 +310,8 @@ interface ComposerSendInput {
   readonly acknowledgeActiveThreadWoke: () => void;
   /** Resolves true once the side chat started and got the message. */
   readonly onSideChat?: ((message: SideChatMessage | undefined) => Promise<boolean>) | undefined;
+  /** Asks the running agent beside its turn; false when it could not. */
+  readonly onSideReply?: ((question: string) => boolean) | undefined;
   /** Refuses `/side` with this reason and keeps the draft. */
   readonly sideChatDisabledReason: string | null;
   /** ⌘⏎ while running: forks the chat and sends the message there; null when it did not start. */
@@ -409,6 +411,7 @@ export function useComposerSend(input: ComposerSendInput) {
     anchorNewTurn,
     acknowledgeActiveThreadWoke,
     onSideChat,
+    onSideReply,
     sideChatDisabledReason,
     onForkChat,
     handleNewThreadInActiveProject,
@@ -515,6 +518,30 @@ export function useComposerSend(input: ComposerSendInput) {
         onAdvanceActivePendingUserInput();
       }
       return;
+    }
+
+    // A side reply takes plain text only; anything else, or a command, goes to the turn as a steer.
+    if (dispatchMode === "side") {
+      const sideText = promptAtSend.trim();
+      if (
+        onSideReply &&
+        sendCtx &&
+        !directAnnotation &&
+        !queuedRunEdit.isEditing &&
+        sideChatCommand === null &&
+        sideText.length > 0 &&
+        !sideText.startsWith("/") &&
+        !draftHasNonPromptContent(composerDraftTarget) &&
+        onSideReply(sideText)
+      ) {
+        clearComposerDraftContent(composerDraftTarget);
+        if (currentRouteThreadKeyRef.current === routeThreadKey) {
+          promptRef.current = "";
+          composerRef.current?.resetCursorState();
+        }
+        return;
+      }
+      dispatchMode = "steer";
     }
 
     const notifyDirectAnnotationAttached = () => {

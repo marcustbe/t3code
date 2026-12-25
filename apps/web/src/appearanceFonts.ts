@@ -124,6 +124,7 @@ export function applyAppearanceFontVariables(
     root.style.setProperty(variable, `${Math.round(px * textScale)}px`);
   }
   // The dense step under text-xs (text-2xs/3xs), never below Apple's 10px macOS minimum.
+  root.style.setProperty("--ui-text-crumb", `${Math.round(15 * textScale)}px`);
   root.style.setProperty("--ui-text-2xs", `${Math.max(10, Math.round(11 * textScale))}px`);
   const chatSize = `${clampFontSize(preferences.sizeChat, MIN_CHAT_FONT_SIZE, MAX_CHAT_FONT_SIZE, DEFAULT_CHAT_FONT_SIZE)}px`;
   root.style.setProperty("--font-size-chat", chatSize);

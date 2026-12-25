@@ -626,6 +626,10 @@ type SidebarThreadRowProps = {
   isPinned: boolean;
   sortable?: SortableThreadRowBag | undefined;
   dropVerb: SidebarDropVerb | null;
+  /** On the dragged row while other selected chats move with it: how many move in all. */
+  dragGroupCount?: number | undefined;
+  /** A selected chat moving with the dragged row; it dims until the drop. */
+  dragCompanion?: boolean | undefined;
   dragOverPinned: boolean;
   snoozeWakeLabelText: string | null;
   wokeAt: string | null;
@@ -1124,6 +1128,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
     isFileDragOver && !props.isActive && !isSelected && "bg-sidebar-row-hover",
     props.sortable?.isDragging &&
       "bg-sidebar bg-linear-to-b from-sidebar-row-active to-sidebar-row-active text-sidebar-foreground opacity-100 shadow-lg",
+    props.dragCompanion && "opacity-40",
   );
   const sortable = props.sortable;
   const sortableRootProps = sortable
@@ -1143,13 +1148,27 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
       }
     : {};
   const destinationVerb = sortable?.isDragging ? props.dropVerb : null;
+  const dragGroupCount =
+    sortable?.isDragging && (props.dragGroupCount ?? 1) > 1 ? props.dragGroupCount! : null;
   const dragDestination =
-    destinationVerb !== null ? (
-      <span
-        role="status"
-        className="pointer-events-none ml-auto inline-flex h-5 shrink-0 items-center gap-1 rounded-sm border border-primary/40 bg-primary/10 px-1.5 text-2xs font-medium text-primary"
-      >
-        {dropVerbBadge[destinationVerb]}
+    destinationVerb !== null || dragGroupCount !== null ? (
+      <span className="pointer-events-none ml-auto inline-flex shrink-0 items-center gap-1">
+        {destinationVerb !== null ? (
+          <span
+            role="status"
+            className="inline-flex h-5 items-center gap-1 rounded-sm border border-primary/40 bg-primary/10 px-1.5 text-2xs font-medium text-primary"
+          >
+            {dropVerbBadge[destinationVerb]}
+          </span>
+        ) : null}
+        {dragGroupCount !== null ? (
+          <span
+            aria-label={gt`${{ count: dragGroupCount }} chats`}
+            className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-2xs font-semibold tabular-nums text-primary-foreground"
+          >
+            {dragGroupCount}
+          </span>
+        ) : null}
       </span>
     ) : null;
 
@@ -1612,7 +1631,8 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
               label for the wider row controls. */}
             {pinIndicator}
             {projectIconOnly && props.project ? (
-              <ProjectFavicon project={props.project} className="size-icon shrink-0" />
+              // Emoji glyphs carry ~1px side bearing; pull them onto the sidebar icons' ink line.
+              <ProjectFavicon project={props.project} className="-ms-px size-icon shrink-0" />
             ) : null}
             {/* Title on top, project below. */}
             {title}

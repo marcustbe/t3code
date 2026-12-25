@@ -9,6 +9,7 @@ import * as OrchestrationEventStore from "../persistence/OrchestrationEventStore
 import * as McpAppModelContext from "../mcpApps/McpAppModelContext.ts";
 import * as PreviewAgentActivity from "../preview/PreviewAgentActivity.ts";
 import * as McpAppRequests from "../mcpApps/McpAppRequests.ts";
+import * as ThreadSideQuestions from "../sideQuestions/ThreadSideQuestions.ts";
 import * as McpSignInsNeeded from "../mcpApps/McpSignInsNeeded.ts";
 import * as McpSignInNotices from "../mcp/McpSignInNotices.ts";
 import * as McpSignIn from "../mcpApps/McpSignIn.ts";
@@ -379,6 +380,10 @@ const layerMcpAppRequestsProvided = McpAppRequests.layer.pipe(
   ),
 );
 
+const layerThreadSideQuestionsProvided = ThreadSideQuestions.layer.pipe(
+  Layer.provide(Layer.mergeAll(layerThreadManagementProvided, layerProviderSessionManagerProvided)),
+);
+
 // Same reference as the adapters', so what they report is what Settings lists.
 const layerMcpSignInProvided = McpSignIn.layer.pipe(
   Layer.provide(
@@ -401,6 +406,7 @@ export const layerCore = Layer.mergeAll(
   BackgroundCompactionService.layer,
   layerOrchestratorProvided,
   layerMcpAppRequestsProvided,
+  layerThreadSideQuestionsProvided,
   layerMcpSignInProvided,
   layerThreadManagementProvided,
   layerEffectWorkerProvided,

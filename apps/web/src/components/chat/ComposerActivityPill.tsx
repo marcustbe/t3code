@@ -13,7 +13,7 @@ import { turnItemIsWorkspacePreparation } from "@t3tools/client-runtime/state/tu
 import { commandDisplayText } from "@t3tools/client-runtime/work-log/command-label";
 import type { EnvironmentId, OrchestrationV2Subagent, RunId } from "@t3tools/contracts";
 import { formatDuration } from "@t3tools/shared/orchestrationTimingCopy";
-import { part, plural, useGT, useMessages } from "gt-react";
+import { part, plural, T, useGT, useMessages } from "gt-react";
 import {
   ActivityIcon,
   ArrowDownIcon,
@@ -25,11 +25,20 @@ import {
   ListTodoIcon,
   TerminalIcon,
 } from "lucide-react";
-import { type ReactNode, useEffect, useEffectEvent, useRef, useState } from "react";
+import {
+  type ReactNode,
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 
 import { observeResize } from "~/lib/observeResize";
 import { tickTextContent } from "~/lib/tickTextContent";
+import { observeVisibleAnimation } from "~/lib/visibleAnimation";
 import { projectedWorkEntry } from "~/session-logic";
+import { InlineButton } from "../ui/button";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { Spinner } from "../ui/spinner";
 import { AgentElapsed } from "./AgentElapsed";
@@ -44,33 +53,63 @@ const STEP_DWELL_MS = 1500;
 /** How long a finished turn's changes stay in the pill. */
 const FINISHED_MS = 12_000;
 const MAX_AGENT_ROWS = 4;
+/** --pill-move in ComposerActivityPill.css, plus a frame or two. */
+const CLOSE_MS = 300;
 
 function ActivitySpinner() {
   return (
-    <span aria-hidden data-activity="spark">
-      {Array.from({ length: 10 }, (_, index) => (
-        <i
-          key={index}
-          style={{ transform: `rotate(${index * 36}deg)`, opacity: 0.22 + index * 0.086 }}
-        />
-      ))}
-    </span>
+    <svg
+      aria-hidden
+      ref={observeVisibleAnimation}
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      data-activity="ring"
+      className="motion-safe:visible-animate-spin"
+    >
+      <circle cx="8" cy="8" r="6.25" opacity="0.16" />
+      <path d="M8 1.75A6.25 6.25 0 0 1 14.25 8" />
+    </svg>
   );
 }
 
-// Measures the natural content, never the animated frame, whose bottom stays pinned.
-function measurePill(content: HTMLDivElement | null) {
-  const frame = content?.parentElement;
-  if (!content || !frame) return;
-  const stack = frame.closest<HTMLElement>("[data-chat-composer-stack]");
-  const measure = () => {
-    frame.style.width = `${content.offsetWidth}px`;
-    frame.style.height = `${content.offsetHeight}px`;
-    // The chat ends above an open question.
-    stack?.style.setProperty("--activity-height", `${content.offsetHeight}px`);
-  };
+/** Sizes the frame to its natural content, open panel included; CSS animates it there. */
+function sizeFrame(
+  frame: HTMLElement | null,
+  open = frame?.querySelector('[data-activity="panel"][data-open="true"]') != null,
+) {
+  const inner = frame?.querySelector<HTMLElement>('[data-activity="inner"]');
+  if (!frame || !inner) return;
+  const details = open ? frame.querySelector<HTMLElement>('[data-activity="details"]') : null;
+  const height = inner.offsetHeight + (details?.offsetHeight ?? 0);
+  frame.style.width = `${Math.max(inner.offsetWidth, details?.offsetWidth ?? 0)}px`;
+  frame.style.height = `${height}px`;
+  // The chat ends above an open question.
+  frame
+    .closest<HTMLElement>("[data-chat-composer-stack]")
+    ?.style.setProperty("--activity-height", `${height}px`);
+}
+
+function sizeFrameTo(content: HTMLElement | null) {
+  if (!content) return;
+  const measure = () => sizeFrame(content.closest<HTMLElement>('[data-activity="frame"]'));
   measure();
   return observeResize(content, measure);
+}
+
+/** Whether to render something that closes: true until the closing motion has played. */
+function useMountedWhileClosing(open: boolean): boolean {
+  const [mounted, setMounted] = useState(open);
+  if (open && !mounted) setMounted(true);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- only a timer knows the closing motion has ended
+  useEffect(() => {
+    if (open || !mounted) return;
+    const timer = window.setTimeout(() => setMounted(false), CLOSE_MS);
+    return () => window.clearTimeout(timer);
+  }, [open, mounted]);
+  return open || mounted;
 }
 
 // Keyed by step, so a burst of short tools keeps reading "Working".
@@ -189,13 +228,16 @@ export function ComposerActivityPill(props: ComposerActivityPillProps) {
 
   const shown = busy || finished || asking;
   const visible = shown || scroll !== null;
-  // Once the pill has shown, its room stays, so the chat doesn't drop when the turn ends.
-  const [reserved, setReserved] = useState(false);
-  if ((busy || asking) && !reserved) setReserved(true);
   if ((!shown || asking) && opened) setOpened(false);
   const open = opened && shown && !asking;
+  const panelMounted = useMountedWhileClosing(open) && shown && !asking;
+  const [workOpened, setWorkOpened] = useState(false);
+  if (workOpened && (!panelMounted || !work?.details)) setWorkOpened(false);
+  const workMounted = useMountedWhileClosing(workOpened);
 
   const frameRef = useRef<HTMLDivElement>(null);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- closing resizes the frame while the panel's own size stays
+  useLayoutEffect(() => sizeFrame(frameRef.current, open), [open]);
   const closeOnOutsidePress = useEffectEvent((event: PointerEvent) => {
     const target = event.target;
     if (!(target instanceof Element) || frameRef.current?.contains(target)) return;
@@ -237,7 +279,7 @@ export function ComposerActivityPill(props: ComposerActivityPillProps) {
   return (
     <div
       data-activity="anchor"
-      data-reserve-space={reserved || undefined}
+      data-reserve-space={busy || undefined}
       data-asking={asking || undefined}
     >
       <div
@@ -256,19 +298,20 @@ export function ComposerActivityPill(props: ComposerActivityPillProps) {
           setOpened(false);
         }}
       >
-        <div
-          ref={measurePill}
-          data-activity="inner"
-          style={{
-            width: open
-              ? command !== null || work !== null
-                ? "min(352px,100cqi)"
-                : "min(308px,100cqi)"
-              : "max-content",
-          }}
-        >
-          {open ? (
-            <div data-activity="details">
+        <div data-activity="panel" data-open={open} inert={!open}>
+          {panelMounted ? (
+            <div
+              ref={sizeFrameTo}
+              data-activity="details"
+              style={{
+                width:
+                  work !== null
+                    ? "min(420px,100cqi)"
+                    : command !== null
+                      ? "min(352px,100cqi)"
+                      : "min(308px,100cqi)",
+              }}
+            >
               {tasksLabel !== null ? (
                 <div data-activity="row">
                   <ListTodoIcon aria-hidden />
@@ -295,21 +338,6 @@ export function ComposerActivityPill(props: ComposerActivityPillProps) {
                 <div data-activity="row">
                   <ActivityIcon aria-hidden />
                   <span className="truncate">{step ?? gt`Thinking`}</span>
-                </div>
-              ) : null}
-              {work !== null ? (
-                // The panel cuts the title off, so Details is always worth offering.
-                <div data-activity="row" data-text-cut-off className="flex-wrap gap-y-0.5! py-1.5">
-                  {work.icon}
-                  <span className="min-w-0 flex-1 truncate">{work.title}</span>
-                  <span className="flex shrink-0 items-baseline gap-2.5 text-muted-foreground">
-                    {work.actions}
-                  </span>
-                  {work.description ? (
-                    <span className="w-full truncate ps-5.75 text-muted-foreground">
-                      {work.description}
-                    </span>
-                  ) : null}
                 </div>
               ) : null}
               {totals !== null && runId !== null ? (
@@ -369,8 +397,41 @@ export function ComposerActivityPill(props: ComposerActivityPillProps) {
                   {gt`View all ${{ count: agents.length }} agents`}
                 </button>
               ) : null}
+              {/* Last, so what Details unfolds pushes nothing else around. */}
+              {work !== null ? (
+                <>
+                  <div data-activity="row" className="flex-wrap gap-y-0.5! py-1.5">
+                    {work.icon}
+                    <span className="min-w-0 flex-1 truncate">{work.title}</span>
+                    <span className="flex shrink-0 items-baseline gap-2.5 text-muted-foreground">
+                      {work.elapsed}
+                      {work.details ? (
+                        <InlineButton
+                          aria-expanded={workOpened}
+                          onClick={() => setWorkOpened(!workOpened)}
+                        >
+                          <T>Details</T>
+                        </InlineButton>
+                      ) : null}
+                      {work.actions}
+                    </span>
+                    {work.description ? (
+                      <span className="w-full truncate ps-5.75 text-muted-foreground">
+                        {work.description}
+                      </span>
+                    ) : null}
+                  </div>
+                  {work.details && workMounted ? (
+                    <div data-activity="work-details" data-open={workOpened} inert={!workOpened}>
+                      {work.details}
+                    </div>
+                  ) : null}
+                </>
+              ) : null}
             </div>
           ) : null}
+        </div>
+        <div ref={sizeFrameTo} data-activity="inner">
           {asking ? <div ref={onQuestionHost} data-activity="question" /> : null}
           <div data-activity="summary" data-paired={shown && scroll ? "" : undefined}>
             {shown && !asking ? (

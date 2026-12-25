@@ -121,6 +121,12 @@ function useSidebarMobileControls() {
   return context;
 }
 
+/** The desktop sidebar is collapsed out of the layout; false outside a SidebarProvider. */
+function useSidebarCollapsedOnDesktop() {
+  const context = React.use(SidebarContext);
+  return context !== null && !context.isMobile && !context.open;
+}
+
 function useSidebarVisibility() {
   const { isMobile, open, openMobile } = useSidebar();
   return isMobile ? openMobile : open;
@@ -466,8 +472,9 @@ function SidebarTrigger({ className, onClick, ...props }: React.ComponentProps<t
   return (
     <Button
       className={cn(
-        // 28px hover box: 24px felt too small for the main toggle.
-        "size-[var(--workspace-titlebar-control-size)]! [-webkit-app-region:no-drag]",
+        // 28px footprint (the top bar lays out on it); clipping the hover grey inside the 1px clear border
+        // trims it to 26px: 28 felt a bit large, 24 too small.
+        "size-[var(--workspace-titlebar-control-size)]! bg-clip-padding [-webkit-app-region:no-drag]",
         className,
       )}
       data-sidebar="trigger"
@@ -854,11 +861,12 @@ function SidebarHeader({ className, ...props }: React.ComponentProps<"div">) {
 function SidebarFooter({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
-      // The buttons' hover squares sit 1px from the separator, the bottom and the side (compact, his
-      // ask), so the icon glyphs land 8px in on every side. Like
+      // The footer glyphs' ink sits on the rows' icon ink, Sidebar side padding from each side: the
+      // 28px buttons put their 16px glyph 6px in, and the gear's ink starts 1.5px later than the
+      // rows' icons (measured in his window), so the footer and the rows above line up. Like
       // Claude's, it stays put under the scrolling list behind a separator that runs edge to edge.
       className={cn(
-        "flex flex-col gap-2 border-t-[length:var(--separator-width)] border-sidebar-separator px-[calc(var(--sidebar-side-inset)-3px)] pt-[calc(var(--sidebar-side-inset)-3px)] pb-[max(0px,calc(var(--sidebar-bottom-padding,12px)-11px))]",
+        "flex flex-col gap-2 border-t-[length:var(--separator-width)] border-sidebar-separator px-[max(0px,calc(var(--sidebar-side-padding)-7.5px))] pt-[5px] pb-[max(0px,calc(var(--sidebar-bottom-padding,12px)-11px))]",
         className,
       )}
       data-sidebar="footer"
@@ -1128,5 +1136,6 @@ export {
   useMobileSidebarSheetMounted,
   useSidebar,
   useSidebarMobileControls,
+  useSidebarCollapsedOnDesktop,
   useSidebarVisibility,
 };

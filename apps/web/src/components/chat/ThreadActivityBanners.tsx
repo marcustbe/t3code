@@ -316,29 +316,29 @@ export function backgroundWorkNowItem(
         </Fragment>
       ))
     ),
-    actions: (
-      <>
-        {startedAtMs === null ? null : (
-          <span
-            ref={tickTextContent(
-              (nowMs) => formatDuration(Math.max(1_000, nowMs - startedAtMs), m),
-              true,
-            )}
-            className="tabular-nums"
-          />
-        )}
-        <BackgroundWorkDetails
-          environmentId={input.environmentId}
-          threadId={input.threadId}
-          tasks={input.tasks}
-          turnItems={input.turnItems}
-          onOpenThread={onOpenThread}
-          lineLabel={only?.task.label}
+    elapsed:
+      startedAtMs === null ? null : (
+        <span
+          ref={tickTextContent(
+            (nowMs) => formatDuration(Math.max(1_000, nowMs - startedAtMs), m),
+            true,
+          )}
+          className="tabular-nums"
         />
-        <InlineButton disabled={input.stopDisabled} onClick={() => void input.onStop()}>
-          {input.stopping ? <T>Stopping...</T> : <T context="verb, stops background work">Stop</T>}
-        </InlineButton>
-      </>
+      ),
+    details: (
+      <BackgroundWorkDetails
+        environmentId={input.environmentId}
+        threadId={input.threadId}
+        tasks={input.tasks}
+        turnItems={input.turnItems}
+        onOpenThread={onOpenThread}
+      />
+    ),
+    actions: (
+      <InlineButton disabled={input.stopDisabled} onClick={() => void input.onStop()}>
+        {input.stopping ? <T>Stopping...</T> : <T context="verb, stops background work">Stop</T>}
+      </InlineButton>
     ),
   };
 }

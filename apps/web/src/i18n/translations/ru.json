@@ -6956,6 +6956,7 @@
   "9d13b8d79d337e93": ["Задачи ", ["done"], "/", ["total"], " · ", ["current"]],
   "3eea9d71e49b0c3f": ["Задачи ", ["done"], "/", ["total"]],
   "2f4fd2c1c3dd6a80": "Отвечено на вопросы",
+  "4c3c0d2d7cf6ee1c": "Interrupted by a reload.",
   "e3da1d6d6694b748": "По репозиторию",
   "36831bc0db6942ef": "По пути репозитория",
   "8d8e2265dc1a2795": "Не объединять",
@@ -8751,9 +8752,9 @@
   "aaaf9d1c347e7d96": "Не удалось закрепить тред",
   "00659cc1f70ba570": "Не удалось открепить тред",
   "b1aeecfd907c5d52": "Не удалось убрать тред из «Ожидает»",
+  "dff11c9fb579760b": "Не удалось изменить порядок закреплённых тредов",
   "5f07b4dd4e6a542e": "Не удалось переместить тред в «Ожидает»",
   "b06495be9eda6e6c": "Не удалось изменить порядок активных тредов",
-  "dff11c9fb579760b": "Не удалось изменить порядок закреплённых тредов",
   "28aac5ae57d05f80": "Не удалось отложить тред",
   "4155b76a259950e4": ["Разобрать (", ["count"], ")"],
   "09c559484f1464e3": ["Отложить (", ["count"], ")"],
@@ -8832,6 +8833,7 @@
   "08ff4b5e32bc46b8": "Нет подходящих проектов.",
   "cb1b5635919651d2": "Project icon only",
   "a83a8162c25e0176": "Show timestamps",
+  "5cb46f9daeccee2b": "Header hover",
   "8c58f70add4cc688": "Первое сообщение",
   "f1ce58a77054f60f": "Snooze button",
   "66387ac0a4c531df": "Раздел «Ожидает»",
@@ -10619,8 +10621,34 @@
   "014fa4b777e09303": "Ожидание",
   "d3287679a6193a80": "Выполняется",
   "2188eee8f81b0f51": "Открыть субагента",
-  "b90e87f4b7125237": "Подробности",
-  "16dc67f5429d8bae": "Фоновая работа",
+  "0ad6e26fba455611": "Изменённые файлы",
+  "2c0675cc4a73fd46": [
+    [
+      "count",
+      "plural",
+      {
+        "few": [["count"], " файла изменено"],
+        "many": [["count"], " файлов изменено"],
+        "one": [["count"], " файл изменён"],
+        "other": [["count"], " файла изменено"]
+      }
+    ]
+  ],
+  "3e5271449123f2a9": [
+    [
+      "count",
+      "plural",
+      {
+        "few": ["Ещё ", ["count"], " файла в полном диффе"],
+        "many": ["Ещё ", ["count"], " файлов в полном диффе"],
+        "one": ["Ещё ", ["count"], " файл в полном диффе"],
+        "other": ["Ещё ", ["count"], " файла в полном диффе"]
+      }
+    ]
+  ],
+  "99e80a9caebefc0d": "Просмотреть",
+  "452dc9eaa945693b": "Открыть полный дифф",
+  "43c5fbd02c6f330a": "Показать меньше",
   "cd4d7b3556bc9fdf": "Вставленное изображение ещё не скопировалось. Вставьте его снова через мгновение.",
   "3a630343c380cc91": "Вывод терминала нельзя добавить к ответу на вопрос.",
   "f18898795b277134": "Сначала ответьте на вопрос или закройте его, затем добавьте в чат.",
@@ -10756,20 +10784,9 @@
   "346e42415ac6d374": "Более ранний вывод не показан",
   "c1bd3baa29cca071": "Другие элементы поля ввода",
   "45a10661e5110c3a": "Пишет",
-  "2c0675cc4a73fd46": [
-    [
-      "count",
-      "plural",
-      {
-        "few": [["count"], " файла изменено"],
-        "many": [["count"], " файлов изменено"],
-        "one": [["count"], " файл изменён"],
-        "other": [["count"], " файла изменено"]
-      }
-    ]
-  ],
   "17b875b68b15c9d7": "Прокрутить в конец",
   "d41420e14426e7ab": ["Показать всех агентов (", ["count"], ")"],
+  "b90e87f4b7125237": "Подробности",
   "3276283a85b605cb": "Вложенное изображение",
   "2b42c1091a72572f": "Вложение черновика может не сохраниться",
   "92628396c558d315": "Подготовка",
@@ -10876,11 +10893,20 @@
   "1c536540feb64924": "Обновить сообщение в очереди",
   "1649ccefd902d891": "Сжать и отправить",
   "cafb1572aed1f86a": "Поставить в очередь",
+  "6ab5f3ca9963ffb4": "Ask beside the task",
   "5021defe00a6ff4a": "Скорректировать агента",
   "e192542627d83ad6": "Отправить сообщение",
   "dfbb301a7642e809": "Окружение отключено",
   "a8ecaafbda7d8e05": "Обновление сообщения в очереди",
   "14d579e8d08575cc": "Отправка сообщения",
+  "5d3187efcb6ee941": [
+    "Click to ask beside the task, ",
+    ["modifier"],
+    "-click or ",
+    ["shortcut"],
+    " to steer"
+  ],
+  "2666df35e8f1d4ab": ["Click to ask beside the task, ", ["modifier"], "-click to steer"],
   "3faf4beb96e42f0d": [
     "Нажмите, чтобы скорректировать; ",
     ["modifier"],
@@ -11654,6 +11680,15 @@
   "a7bd1293b985ad02": "Update this environment's Ghost server to browse issues.",
   "d11234c744676a1e": ["Показать ", ["label"]],
   "993dcd04611f9571": "Сохранить безопасно",
+  "47fc15d6805193d4": "Send this into the running task",
+  "d1fe4716e1918b6d": "Remove from the side chat",
+  "64f4e51979d56717": "No answer came back.",
+  "20e12f3168b14d25": "Sent to the task",
+  "c711b55bc1500f08": "Корректировка",
+  "88f27ba930d56e82": "Side chat · not in the task until you steer it",
+  "4f113bb0bc732b3d": "Clear",
+  "4b829f39f6b9588b": "Answering beside the task…",
+  "b178e62d3b40556b": "To pass on to the task",
   "37369a29116b293b": "Назад к субагентам",
   "c4e024a0269050de": ["Удалить боковой чат «", ["title"], "»?"],
   "a64b88f40d61fcbb": "Его история беседы будет удалена безвозвратно.",
@@ -11791,7 +11826,6 @@
   "0e88ab9f5175886c": [["item"], " перемещён на место ", ["target"], "."],
   "01c4c228140e4c4d": ["Переместить: ", ["name"]],
   "3ed9c97f8d57c3ee": "Сведения о треде",
-  "43c5fbd02c6f330a": "Показать меньше",
   "28d123ab4d64cf98": [
     "Показать ещё ",
     {
@@ -13031,6 +13065,7 @@
   "e83195b8efce45d6": "Боковой чат больше недоступен.",
   "9f2c6d51d49ab51c": "Не удалось задать режим разрешений бокового чата.",
   "ca4a81232e0343af": "Не удалось отправить сообщение бокового чата.",
+  "a6e13c4822a7e4ce": "Cancelled.",
   "31cc4741c77c0b87": "Не удалось переподключить окружение",
   "652f4d960cad23e0": "Не удалось переподключиться.",
   "491887c4084c9d9a": "Не удалось отключить сервер",
@@ -17449,10 +17484,6 @@
   "d8fc1fac73dedc44": "From the main area's sides to the breadcrumb and the top-right buttons.",
   "e557cc28c1785db4": "Browser side padding",
   "bd5d9abce2d61ffb": "Sides of the browser's tabs and toolbar.",
-  "6d66e8bf0a0f162b": "Browser top padding",
-  "5ec59b71ee7c03b3": "Above the browser's toolbar.",
-  "c7bcb66f4c1f9436": "Browser bottom padding",
-  "36f2c2a78c655399": "Below the browser's toolbar.",
   "146eb1d7002cbe34": ["Reset ", ["name"], " to default"],
   "a3334b423efbc177": [["name"], ", light mode"],
   "ab819ac8fcfc5492": [["name"], ", dark mode"],
@@ -17518,6 +17549,9 @@
   "df61974f3d667a0a": "Short lines beside the conversation, one per message you sent. Hover one to preview it, click to jump there.",
   "de6ec54cc23b1488": "Reset chat minimap to default",
   "785126c56d91c037": "Chat minimap",
+  "5c4d299399b4db86": "Показывает в конце чата файлы, затронутые последними изменениями, и кнопку для их просмотра.",
+  "519838d087b1eaf8": "Сбросить карточку изменённых файлов",
+  "9f558bbabf209f71": "Карточка изменённых файлов",
   "15f8759244f621d9": "Where a prompt goes once it wraps: above the + and send buttons, or between them.",
   "78ccf77f58a4884c": "Reset long prompts to default",
   "5d67a79805414c36": "Long prompts",
@@ -21183,6 +21217,11 @@
   "67684646fd3d0740": "Также показывать навыки в меню команд /. Навыки всегда появляются при вводе $.",
   "5330d83faeb09d76": "Сбросить навыки в меню / к значению по умолчанию",
   "35e215c75ee4d42c": "Дополнительные сообщения",
+  "87c54056bd73a528": [
+    "Messages sent while a Claude agent runs get a quick reply beside the task and stay out of it until you click Steer. Press ",
+    ["modifier"],
+    " + Enter to steer one right away. Other agents take them as steers."
+  ],
   "1f17a69cfdc736ab": [
     "Ставить дополнительные сообщения в очередь, пока агент работает, или корректировать текущий запуск. Нажмите ",
     ["modifier"],
@@ -21307,7 +21346,7 @@
   "72c7fda6ae301e6d": "«Как в системе» использует язык браузера или ОС.",
   "b9ebecdb8db71466": "«Как в системе» использует формат времени браузера или ОС.",
   "62f8a7774dc1ffb7": "Очередь",
-  "c711b55bc1500f08": "Корректировка",
+  "c69d08e56ab21f18": "Side chat",
   "e79128045796685d": "Боковая панель",
   "d81dc62319ba223e": "Основное окно",
   "54139af0114a2729": "Красный и зелёный (по умолчанию)",
@@ -23107,7 +23146,6 @@
   "0a53baa69a4cbc2b": "margin inset spacing edge footer settings usage",
   "d90017d81ab8e826": "margin inset spacing edge header breadcrumb chat right buttons",
   "17753433113242f0": "margin inset spacing edge browser panel toolbar tabs address bar",
-  "c3b960a7de40664c": "margin inset spacing edge browser panel toolbar address bar",
   "eae8afb917952690": "composer prompt inline above buttons plus send wrap multiline centered",
   "5597e0d2ae71f2f9": "sleep awake caffeinate power idle energy",
   "621bd3cfb98d4ac9": "красный зелёный синий оранжевый добавления удаления изменения счётчики палитра дальтонизм",
@@ -23135,6 +23173,7 @@
   "11d55d2e33a6a8b3": "длинные строки блоки кода диффы предпросмотр файлов",
   "d5217bdb62658dec": "conversation messages composer bottom overlap fade mask under input box",
   "94b8a06f9f79eae0": "lines beside the conversation jump to message overview navigator",
+  "d8f85da07e667bbf": "изменённые файлы конец чата diff просмотр сводка список скрыть",
   "63b64af0e13c6c2b": "prompt input empty hint text ask anything make it do anything",
   "c545435b9a68df44": "объединить одинаковые репозитории окружения боковая панель",
   "39194bef4bf64ce3": "скрыть показать боковая панель вкладки пул-реквесты задачи использование",
@@ -23196,7 +23235,7 @@
   "4a474a930795b92a": "меню команд доллар $ слеш /",
   "6f260bda07e34519": "поле ввода форматирование tiptap жирный курсив markdown стили wysiwyg",
   "6aa85bf2d9d5f5e1": "enter return command ctrl многострочный промпт новая строка поле ввода",
-  "f4746c09bca05263": "очередь корректировка выполняющийся ход отправить поведение по умолчанию поле ввода",
+  "148283a05cbe316e": "queue steer side chat side reply btw quick reply running turn send default behavior composer",
   "638e14382e89a758": "субагент боковой чат привязанный тред щелчок правая панель боковая панель основное окно command ctrl средняя кнопка",
   "dc537c6650e2c7b3": "установленные cli версии новее доступно codex claude cursor grok fx kiro opencode",
   "e53f6cbec5550e10": "возобновить выполняющаяся активная прерванная работа перезапуск перезагрузка компьютер сбой обновление десктоп автоматически",
@@ -23510,6 +23549,7 @@
   "f2c2d92538d121a6": "Ошибка",
   "615d2fdc0a93bb24": "Проснулся",
   "3289313a9cc92802": "Готово",
+  "043c87d2d0d42ddf": [["count"], " chats"],
   "915c92ecde05b381": "Ожидает",
   "edb38fdc9f7c97fa": "Неотправленный черновик",
   "5d951bbad16901a1": "Закреплённые",

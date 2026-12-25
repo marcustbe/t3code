@@ -538,18 +538,6 @@ const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("margin inset spacing edge browser panel toolbar tabs address bar")],
   },
   {
-    id: "browser-top-padding",
-    title: msg("Browser top padding"),
-    to: "/settings/appearance",
-    searchTerms: [msg("margin inset spacing edge browser panel toolbar address bar")],
-  },
-  {
-    id: "browser-bottom-padding",
-    title: msg("Browser bottom padding"),
-    to: "/settings/appearance",
-    searchTerms: [msg("margin inset spacing edge browser panel toolbar address bar")],
-  },
-  {
     id: "composer-prompt-layout",
     title: msg("Long prompts"),
     to: "/settings/appearance",
@@ -708,6 +696,12 @@ const SETTINGS_SEARCH_ITEMS = [
     title: msg("Chat minimap"),
     to: "/settings/appearance",
     searchTerms: [msg("lines beside the conversation jump to message overview navigator")],
+  },
+  {
+    id: "chat-changes-card",
+    title: msg("Changed files card"),
+    to: "/settings/appearance",
+    searchTerms: [msg("files changed end of chat diff review summary list hide")],
   },
   {
     id: "composer-context",
@@ -1145,7 +1139,9 @@ const SETTINGS_SEARCH_ITEMS = [
     to: "/settings/chat",
     searchTerms: [
       msg("Follow-ups"),
-      msg("queue steer running turn send default behavior composer"),
+      msg(
+        "queue steer side chat side reply btw quick reply running turn send default behavior composer",
+      ),
     ],
   },
   {

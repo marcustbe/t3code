@@ -119,8 +119,6 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   --sidebar-bottom-padding: 12px;
   --topbar-side-padding: 1rem;
   --browser-side-padding: 0.5rem;
-  --browser-top-padding: 0px;
-  --browser-bottom-padding: 0.5rem;
   --top-bar-blur: 16px;
   --top-bar-opacity: 75%;
   --command-shell-inset: 0.5rem;
@@ -246,6 +244,9 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   --text-hero: 1.75rem;
   --text-hero--line-height: calc(2.25 / 1.75);
   --tracking-hero: -0.03em;
+  /* Top bar breadcrumb: between text-sm and text-base (15px), scaled by Interface size. */
+  --text-crumb: var(--ui-text-crumb, 0.9375rem);
+  --text-crumb--line-height: 1.5;
   --text-chat: var(--font-size-chat, 0.9375rem);
   --text-chat--line-height: 1.5;
   --text-chat--font-weight: var(--font-weight-chat, 400);
@@ -3811,13 +3812,44 @@ html.dark:not([data-theme-id]) [data-chat-composer-main-surface] {
 
 /* The conversation runs under the composer's glass and fades out over the 16px above a line 6px
    inside its bottom edge, so nothing shows in the row under it (ChatView sets `--composer-cover`, the
-   distance from the composer's top to the pane's bottom, and `--composer-glass-depth`). */
+   distance from the composer's top to the pane's bottom, and `--composer-glass-depth`). From where
+   the pill's bottom corners start to curve it shows only inside the pill's rounded shape: drawn
+   across the full width, the conversation (a changes card, a code block) stuck out square beside
+   the bottom corners. The
+   shape is an SVG rounded rect at the pill's measured box (`--composer-glass-*`, also from
+   ChatView); its rx matches `--radius-composer` and clamps to a half-round like the CSS radius. */
 .messages-timeline-scroll {
-  mask-image: linear-gradient(
+  --composer-mask-fade: linear-gradient(
     to bottom,
     #000 calc(100% - var(--composer-cover, 0px) + max(0px, var(--composer-glass-depth, 0px) - 16px)),
     transparent calc(100% - var(--composer-cover, 0px) + var(--composer-glass-depth, 0px))
   );
+  --composer-mask-pill: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100%25' height='100%25'%3E%3Crect width='100%25' height='100%25' rx='24'/%3E%3C/svg%3E");
+  /* Where the pill's bottom corners start to curve: its middle at one line. */
+  --composer-mask-curve: calc(
+    100% - var(--composer-glass-bottom, 0px) -
+      min(var(--radius-composer), var(--composer-glass-height, 0px) / 2)
+  );
+  --composer-mask-above: linear-gradient(
+    to bottom,
+    #000 var(--composer-mask-curve),
+    transparent var(--composer-mask-curve)
+  );
+  --composer-mask-pill-position: var(--composer-glass-left, 0px)
+    calc(100% - var(--composer-glass-bottom, 0px));
+  --composer-mask-pill-size: var(--composer-glass-width, 0px) var(--composer-glass-height, 0px);
+  mask-image: var(--composer-mask-fade), var(--composer-mask-pill), var(--composer-mask-above);
+  mask-position:
+    0 0,
+    var(--composer-mask-pill-position),
+    0 0;
+  mask-size:
+    100% 100%,
+    var(--composer-mask-pill-size),
+    100% 100%;
+  mask-repeat: no-repeat;
+  /* (above ∪ pill) ∩ fade; each layer composites onto the ones listed after it. */
+  mask-composite: intersect, add, add;
 }
 /* "Chat scrolls behind composer" off: the conversation stops at the composer's top edge. */
 [data-chat-above-composer] .messages-timeline-scroll {
@@ -3920,13 +3952,19 @@ html[data-content-translucent] .messages-timeline-under-header {
       rgb(0 0 0 / var(--under-header-visible)) var(--workspace-topbar-height),
       #000 var(--workspace-topbar-height)
     ),
-    linear-gradient(
-      to bottom,
-      #000
-        calc(100% - var(--composer-cover, 0px) + max(0px, var(--composer-glass-depth, 0px) - 16px)),
-      transparent calc(100% - var(--composer-cover, 0px) + var(--composer-glass-depth, 0px))
-    );
-  mask-composite: intersect;
+    var(--composer-mask-fade), var(--composer-mask-pill), var(--composer-mask-above);
+  mask-position:
+    0 0,
+    0 0,
+    var(--composer-mask-pill-position),
+    0 0;
+  mask-size:
+    100% 100%,
+    100% 100%,
+    var(--composer-mask-pill-size),
+    100% 100%;
+  mask-repeat: no-repeat;
+  mask-composite: intersect, intersect, add, add;
 }
 
 /* Dark mode: the right panel wears the sidebar's colour, a step above the main area. */

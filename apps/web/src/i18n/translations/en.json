@@ -6177,6 +6177,7 @@
   "9d13b8d79d337e93": ["Tasks ", ["done"], "/", ["total"], " · ", ["current"]],
   "3eea9d71e49b0c3f": ["Tasks ", ["done"], "/", ["total"]],
   "2f4fd2c1c3dd6a80": "Answered questions",
+  "4c3c0d2d7cf6ee1c": "Interrupted by a reload.",
   "e3da1d6d6694b748": "Group by repository",
   "36831bc0db6942ef": "Group by repository path",
   "8d8e2265dc1a2795": "Keep separate",
@@ -7914,9 +7915,9 @@
   "aaaf9d1c347e7d96": "Failed to pin thread",
   "00659cc1f70ba570": "Failed to unpin thread",
   "b1aeecfd907c5d52": "Failed to move thread out of Waiting",
+  "dff11c9fb579760b": "Failed to reorder pinned threads",
   "5f07b4dd4e6a542e": "Failed to move thread to Waiting",
   "b06495be9eda6e6c": "Failed to reorder active threads",
-  "dff11c9fb579760b": "Failed to reorder pinned threads",
   "28aac5ae57d05f80": "Failed to snooze thread",
   "4155b76a259950e4": ["Settle (", ["count"], ")"],
   "09c559484f1464e3": ["Snooze (", ["count"], ")"],
@@ -7989,6 +7990,7 @@
   "08ff4b5e32bc46b8": "No matching projects.",
   "cb1b5635919651d2": "Project icon only",
   "a83a8162c25e0176": "Show timestamps",
+  "5cb46f9daeccee2b": "Header hover",
   "8c58f70add4cc688": "First message",
   "f1ce58a77054f60f": "Snooze button",
   "66387ac0a4c531df": "Waiting section",
@@ -9598,8 +9600,30 @@
   "014fa4b777e09303": "Waiting",
   "d3287679a6193a80": "Running",
   "2188eee8f81b0f51": "Open subagent",
-  "b90e87f4b7125237": "Details",
-  "16dc67f5429d8bae": "Background work",
+  "0ad6e26fba455611": "Changed files",
+  "2c0675cc4a73fd46": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " file changed"],
+        "other": [["count"], " files changed"]
+      }
+    ]
+  ],
+  "3e5271449123f2a9": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " more file in the full diff"],
+        "other": [["count"], " more files in the full diff"]
+      }
+    ]
+  ],
+  "99e80a9caebefc0d": "Review",
+  "452dc9eaa945693b": "Open the full diff",
+  "43c5fbd02c6f330a": "Show less",
   "cd4d7b3556bc9fdf": "The pasted image has not finished copying. Paste again in a moment.",
   "3a630343c380cc91": "Terminal output can't be added to a question answer.",
   "f18898795b277134": "Answer or dismiss the question first, then add it to chat.",
@@ -9733,18 +9757,9 @@
   "346e42415ac6d374": "Earlier output not shown",
   "c1bd3baa29cca071": "More composer controls",
   "45a10661e5110c3a": "Writing",
-  "2c0675cc4a73fd46": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " file changed"],
-        "other": [["count"], " files changed"]
-      }
-    ]
-  ],
   "17b875b68b15c9d7": "Scroll to end",
   "d41420e14426e7ab": ["View all ", ["count"], " agents"],
+  "b90e87f4b7125237": "Details",
   "3276283a85b605cb": "Image attachment",
   "2b42c1091a72572f": "Draft attachment may not persist",
   "92628396c558d315": "Preparing",
@@ -9846,11 +9861,20 @@
   "1c536540feb64924": "Update queued message",
   "1649ccefd902d891": "Compact and send",
   "cafb1572aed1f86a": "Queue message",
+  "6ab5f3ca9963ffb4": "Ask beside the task",
   "5021defe00a6ff4a": "Steer message",
   "e192542627d83ad6": "Submit message",
   "dfbb301a7642e809": "Environment disconnected",
   "a8ecaafbda7d8e05": "Updating queued message",
   "14d579e8d08575cc": "Submitting message",
+  "5d3187efcb6ee941": [
+    "Click to ask beside the task, ",
+    ["modifier"],
+    "-click or ",
+    ["shortcut"],
+    " to steer"
+  ],
+  "2666df35e8f1d4ab": ["Click to ask beside the task, ", ["modifier"], "-click to steer"],
   "3faf4beb96e42f0d": ["Click to steer, ", ["modifier"], "-click or ", ["shortcut"], " to queue"],
   "4af9786a4a690041": ["Click to steer, ", ["modifier"], "-click to queue"],
   "1d299a360bcea728": ["Click to queue, ", ["modifier"], "-click or ", ["shortcut"], " to steer"],
@@ -10575,6 +10599,15 @@
   "a7bd1293b985ad02": "Update this environment's Ghost server to browse issues.",
   "d11234c744676a1e": ["Show ", ["label"]],
   "993dcd04611f9571": "Save securely",
+  "47fc15d6805193d4": "Send this into the running task",
+  "d1fe4716e1918b6d": "Remove from the side chat",
+  "64f4e51979d56717": "No answer came back.",
+  "20e12f3168b14d25": "Sent to the task",
+  "c711b55bc1500f08": "Steer",
+  "88f27ba930d56e82": "Side chat · not in the task until you steer it",
+  "4f113bb0bc732b3d": "Clear",
+  "4b829f39f6b9588b": "Answering beside the task…",
+  "b178e62d3b40556b": "To pass on to the task",
   "37369a29116b293b": "Back to subagents",
   "c4e024a0269050de": ["Delete side chat \"", ["title"], "\"?"],
   "a64b88f40d61fcbb": "This permanently clears its conversation history.",
@@ -10712,7 +10745,6 @@
   "0e88ab9f5175886c": ["Dropped ", ["item"], " at ", ["target"], "."],
   "01c4c228140e4c4d": ["Move ", ["name"]],
   "3ed9c97f8d57c3ee": "Thread details",
-  "43c5fbd02c6f330a": "Show less",
   "28d123ab4d64cf98": [
     "Show ",
     {
@@ -11860,6 +11892,7 @@
   "e83195b8efce45d6": "The side chat is no longer available.",
   "9f2c6d51d49ab51c": "Could not set the side chat's permission mode.",
   "ca4a81232e0343af": "Could not send the side chat message.",
+  "a6e13c4822a7e4ce": "Cancelled.",
   "31cc4741c77c0b87": "Could not reconnect environment",
   "652f4d960cad23e0": "Failed to reconnect.",
   "491887c4084c9d9a": "Could not disconnect server",
@@ -16105,10 +16138,6 @@
   "d8fc1fac73dedc44": "From the main area's sides to the breadcrumb and the top-right buttons.",
   "e557cc28c1785db4": "Browser side padding",
   "bd5d9abce2d61ffb": "Sides of the browser's tabs and toolbar.",
-  "6d66e8bf0a0f162b": "Browser top padding",
-  "5ec59b71ee7c03b3": "Above the browser's toolbar.",
-  "c7bcb66f4c1f9436": "Browser bottom padding",
-  "36f2c2a78c655399": "Below the browser's toolbar.",
   "146eb1d7002cbe34": ["Reset ", ["name"], " to default"],
   "a3334b423efbc177": [["name"], ", light mode"],
   "ab819ac8fcfc5492": [["name"], ", dark mode"],
@@ -16174,6 +16203,9 @@
   "df61974f3d667a0a": "Short lines beside the conversation, one per message you sent. Hover one to preview it, click to jump there.",
   "de6ec54cc23b1488": "Reset chat minimap to default",
   "785126c56d91c037": "Chat minimap",
+  "5c4d299399b4db86": "Lists the files the latest changes touched at the end of the chat, with a button to review them.",
+  "519838d087b1eaf8": "Reset changed files card to default",
+  "9f558bbabf209f71": "Changed files card",
   "15f8759244f621d9": "Where a prompt goes once it wraps: above the + and send buttons, or between them.",
   "78ccf77f58a4884c": "Reset long prompts to default",
   "5d67a79805414c36": "Long prompts",
@@ -19694,6 +19726,11 @@
   "67684646fd3d0740": "Also include skills in the / command menu. Skills always appear when you type $.",
   "5330d83faeb09d76": "Reset skills in slash menu to default",
   "35e215c75ee4d42c": "Follow-ups",
+  "87c54056bd73a528": [
+    "Messages sent while a Claude agent runs get a quick reply beside the task and stay out of it until you click Steer. Press ",
+    ["modifier"],
+    " + Enter to steer one right away. Other agents take them as steers."
+  ],
   "1f17a69cfdc736ab": [
     "Queue follow-ups while the agent runs or steer the current run. Press ",
     ["modifier"],
@@ -19818,7 +19855,7 @@
   "72c7fda6ae301e6d": "System default follows your browser or OS language.",
   "b9ebecdb8db71466": "System default follows your browser or OS clock preference.",
   "62f8a7774dc1ffb7": "Queue",
-  "c711b55bc1500f08": "Steer",
+  "c69d08e56ab21f18": "Side chat",
   "e79128045796685d": "Side panel",
   "d81dc62319ba223e": "Main view",
   "54139af0114a2729": "Red & green (default)",
@@ -21531,7 +21568,6 @@
   "0a53baa69a4cbc2b": "margin inset spacing edge footer settings usage",
   "d90017d81ab8e826": "margin inset spacing edge header breadcrumb chat right buttons",
   "17753433113242f0": "margin inset spacing edge browser panel toolbar tabs address bar",
-  "c3b960a7de40664c": "margin inset spacing edge browser panel toolbar address bar",
   "eae8afb917952690": "composer prompt inline above buttons plus send wrap multiline centered",
   "5597e0d2ae71f2f9": "sleep awake caffeinate power idle energy",
   "621bd3cfb98d4ac9": "red green blue orange additions deletions changes counts palette colorblind",
@@ -21559,6 +21595,7 @@
   "11d55d2e33a6a8b3": "long lines code blocks diffs file previews",
   "d5217bdb62658dec": "conversation messages composer bottom overlap fade mask under input box",
   "94b8a06f9f79eae0": "lines beside the conversation jump to message overview navigator",
+  "d8f85da07e667bbf": "files changed end of chat diff review summary list hide",
   "63b64af0e13c6c2b": "prompt input empty hint text ask anything make it do anything",
   "c545435b9a68df44": "combine matching repositories environments sidebar",
   "39194bef4bf64ce3": "hide show sidebar tabs pull requests issues usage",
@@ -21620,7 +21657,7 @@
   "4a474a930795b92a": "command menu dollar $ slash /",
   "6f260bda07e34519": "composer rich text tiptap bold italic markdown styled wysiwyg",
   "6aa85bf2d9d5f5e1": "enter return command ctrl multiline prompt new line composer",
-  "f4746c09bca05263": "queue steer running turn send default behavior composer",
+  "148283a05cbe316e": "queue steer side chat side reply btw quick reply running turn send default behavior composer",
   "638e14382e89a758": "subagent side chat linked thread click right panel side panel main view command ctrl middle click",
   "dc537c6650e2c7b3": "installed cli versions newer available codex claude cursor grok fx kiro opencode",
   "e53f6cbec5550e10": "resume running active interrupted work restart reboot machine crash desktop update automatically",
@@ -21870,6 +21907,7 @@
   "f2c2d92538d121a6": "Failed",
   "615d2fdc0a93bb24": "Woke",
   "3289313a9cc92802": "Done",
+  "043c87d2d0d42ddf": [["count"], " chats"],
   "915c92ecde05b381": "Pending",
   "edb38fdc9f7c97fa": "Unsent draft",
   "5d951bbad16901a1": "Pinned",

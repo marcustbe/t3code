@@ -6289,6 +6289,7 @@
   "9d13b8d79d337e93": ["Tarefas ", ["done"], "/", ["total"], " · ", ["current"]],
   "3eea9d71e49b0c3f": ["Tarefas ", ["done"], "/", ["total"]],
   "2f4fd2c1c3dd6a80": "Perguntas respondidas",
+  "4c3c0d2d7cf6ee1c": "Interrupted by a reload.",
   "e3da1d6d6694b748": "Agrupar por repositório",
   "36831bc0db6942ef": "Agrupar por caminho do repositório",
   "8d8e2265dc1a2795": "Manter separados",
@@ -8049,9 +8050,9 @@
   "aaaf9d1c347e7d96": "Falha ao fixar a thread",
   "00659cc1f70ba570": "Falha ao desafixar a thread",
   "b1aeecfd907c5d52": "Falha ao tirar a conversa de Aguardando",
+  "dff11c9fb579760b": "Falha ao reordenar as threads fixadas",
   "5f07b4dd4e6a542e": "Falha ao mover a conversa para Aguardando",
   "b06495be9eda6e6c": "Falha ao reordenar as threads ativas",
-  "dff11c9fb579760b": "Falha ao reordenar as threads fixadas",
   "28aac5ae57d05f80": "Falha ao adiar a thread",
   "4155b76a259950e4": ["Concluir (", ["count"], ")"],
   "09c559484f1464e3": ["Adiar (", ["count"], ")"],
@@ -8124,6 +8125,7 @@
   "08ff4b5e32bc46b8": "Nenhum projeto correspondente.",
   "cb1b5635919651d2": "Project icon only",
   "a83a8162c25e0176": "Show timestamps",
+  "5cb46f9daeccee2b": "Header hover",
   "8c58f70add4cc688": "Primeira mensagem",
   "f1ce58a77054f60f": "Snooze button",
   "66387ac0a4c531df": "Seção Aguardando",
@@ -9776,8 +9778,30 @@
   "014fa4b777e09303": "Aguardando",
   "d3287679a6193a80": "Executando",
   "2188eee8f81b0f51": "Abrir subagente",
-  "b90e87f4b7125237": "Detalhes",
-  "16dc67f5429d8bae": "Trabalho em segundo plano",
+  "0ad6e26fba455611": "Arquivos alterados",
+  "2c0675cc4a73fd46": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " arquivo alterado"],
+        "other": [["count"], " arquivos alterados"]
+      }
+    ]
+  ],
+  "3e5271449123f2a9": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Mais ", ["count"], " arquivo no diff completo"],
+        "other": ["Mais ", ["count"], " arquivos no diff completo"]
+      }
+    ]
+  ],
+  "99e80a9caebefc0d": "Revisar",
+  "452dc9eaa945693b": "Abrir o diff completo",
+  "43c5fbd02c6f330a": "Mostrar menos",
   "cd4d7b3556bc9fdf": "A imagem colada ainda não terminou de ser copiada. Cole novamente em instantes.",
   "3a630343c380cc91": "A saída do terminal não pode ser adicionada à resposta de uma pergunta.",
   "f18898795b277134": "Responda ou dispense a pergunta primeiro e depois adicione ao chat.",
@@ -9911,18 +9935,9 @@
   "346e42415ac6d374": "Saída anterior não mostrada",
   "c1bd3baa29cca071": "Mais controles do editor de mensagens",
   "45a10661e5110c3a": "Escrevendo",
-  "2c0675cc4a73fd46": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " arquivo alterado"],
-        "other": [["count"], " arquivos alterados"]
-      }
-    ]
-  ],
   "17b875b68b15c9d7": "Ir para o final",
   "d41420e14426e7ab": ["Ver todos os ", ["count"], " agentes"],
+  "b90e87f4b7125237": "Detalhes",
   "3276283a85b605cb": "Imagem anexada",
   "2b42c1091a72572f": "O anexo do rascunho pode não ser mantido",
   "92628396c558d315": "Preparando",
@@ -10024,11 +10039,20 @@
   "1c536540feb64924": "Atualizar mensagem na fila",
   "1649ccefd902d891": "Compactar e enviar",
   "cafb1572aed1f86a": "Enfileirar mensagem",
+  "6ab5f3ca9963ffb4": "Ask beside the task",
   "5021defe00a6ff4a": "Direcionar com a mensagem",
   "e192542627d83ad6": "Enviar mensagem",
   "dfbb301a7642e809": "Ambiente desconectado",
   "a8ecaafbda7d8e05": "Atualizando a mensagem na fila",
   "14d579e8d08575cc": "Enviando a mensagem",
+  "5d3187efcb6ee941": [
+    "Click to ask beside the task, ",
+    ["modifier"],
+    "-click or ",
+    ["shortcut"],
+    " to steer"
+  ],
+  "2666df35e8f1d4ab": ["Click to ask beside the task, ", ["modifier"], "-click to steer"],
   "3faf4beb96e42f0d": [
     "Clique para direcionar, ",
     ["modifier"],
@@ -10768,6 +10792,15 @@
   "a7bd1293b985ad02": "Update this environment's Ghost server to browse issues.",
   "d11234c744676a1e": ["Mostrar ", ["label"]],
   "993dcd04611f9571": "Salvar com segurança",
+  "47fc15d6805193d4": "Send this into the running task",
+  "d1fe4716e1918b6d": "Remove from the side chat",
+  "64f4e51979d56717": "No answer came back.",
+  "20e12f3168b14d25": "Sent to the task",
+  "c711b55bc1500f08": "Direcionar",
+  "88f27ba930d56e82": "Side chat · not in the task until you steer it",
+  "4f113bb0bc732b3d": "Clear",
+  "4b829f39f6b9588b": "Answering beside the task…",
+  "b178e62d3b40556b": "To pass on to the task",
   "37369a29116b293b": "Voltar para subagentes",
   "c4e024a0269050de": ["Excluir o chat paralelo \"", ["title"], "\"?"],
   "a64b88f40d61fcbb": "Isso apaga permanentemente o histórico dele.",
@@ -10905,7 +10938,6 @@
   "0e88ab9f5175886c": [["item"], " solto em ", ["target"], "."],
   "01c4c228140e4c4d": ["Mover ", ["name"]],
   "3ed9c97f8d57c3ee": "Detalhes da thread",
-  "43c5fbd02c6f330a": "Mostrar menos",
   "28d123ab4d64cf98": [
     "Mostrar mais ",
     {
@@ -12077,6 +12109,7 @@
   "e83195b8efce45d6": "O chat paralelo não está mais disponível.",
   "9f2c6d51d49ab51c": "Não foi possível definir o modo de permissão do chat paralelo.",
   "ca4a81232e0343af": "Não foi possível enviar a mensagem do chat paralelo.",
+  "a6e13c4822a7e4ce": "Cancelled.",
   "31cc4741c77c0b87": "Não foi possível reconectar o ambiente",
   "652f4d960cad23e0": "Falha ao reconectar.",
   "491887c4084c9d9a": "Não foi possível desconectar o servidor",
@@ -16331,10 +16364,6 @@
   "d8fc1fac73dedc44": "From the main area's sides to the breadcrumb and the top-right buttons.",
   "e557cc28c1785db4": "Browser side padding",
   "bd5d9abce2d61ffb": "Sides of the browser's tabs and toolbar.",
-  "6d66e8bf0a0f162b": "Browser top padding",
-  "5ec59b71ee7c03b3": "Above the browser's toolbar.",
-  "c7bcb66f4c1f9436": "Browser bottom padding",
-  "36f2c2a78c655399": "Below the browser's toolbar.",
   "146eb1d7002cbe34": ["Reset ", ["name"], " to default"],
   "a3334b423efbc177": [["name"], ", light mode"],
   "ab819ac8fcfc5492": [["name"], ", dark mode"],
@@ -16400,6 +16429,9 @@
   "df61974f3d667a0a": "Short lines beside the conversation, one per message you sent. Hover one to preview it, click to jump there.",
   "de6ec54cc23b1488": "Reset chat minimap to default",
   "785126c56d91c037": "Chat minimap",
+  "5c4d299399b4db86": "Lista no fim do chat os arquivos das últimas alterações, com um botão para revisá-las.",
+  "519838d087b1eaf8": "Redefinir o cartão de arquivos alterados para o padrão",
+  "9f558bbabf209f71": "Cartão de arquivos alterados",
   "15f8759244f621d9": "Where a prompt goes once it wraps: above the + and send buttons, or between them.",
   "78ccf77f58a4884c": "Reset long prompts to default",
   "5d67a79805414c36": "Long prompts",
@@ -19930,6 +19962,11 @@
   "67684646fd3d0740": "Inclui também as skills no menu de comandos /. As skills sempre aparecem quando você digita $.",
   "5330d83faeb09d76": "Redefinir as skills no menu de barra para o padrão",
   "35e215c75ee4d42c": "Mensagens de acompanhamento",
+  "87c54056bd73a528": [
+    "Messages sent while a Claude agent runs get a quick reply beside the task and stay out of it until you click Steer. Press ",
+    ["modifier"],
+    " + Enter to steer one right away. Other agents take them as steers."
+  ],
   "1f17a69cfdc736ab": [
     "Enfileire mensagens de acompanhamento enquanto o agente trabalha ou direcione a execução atual. Pressione ",
     ["modifier"],
@@ -20054,7 +20091,7 @@
   "72c7fda6ae301e6d": "\"Padrão do sistema\" usa o idioma do navegador ou do sistema operacional.",
   "b9ebecdb8db71466": "\"Padrão do sistema\" usa o formato de horário do navegador ou do sistema operacional.",
   "62f8a7774dc1ffb7": "Enfileirar",
-  "c711b55bc1500f08": "Direcionar",
+  "c69d08e56ab21f18": "Side chat",
   "e79128045796685d": "Painel lateral",
   "d81dc62319ba223e": "Visualização principal",
   "54139af0114a2729": "Vermelho e verde (padrão)",
@@ -21801,7 +21838,6 @@
   "0a53baa69a4cbc2b": "margin inset spacing edge footer settings usage",
   "d90017d81ab8e826": "margin inset spacing edge header breadcrumb chat right buttons",
   "17753433113242f0": "margin inset spacing edge browser panel toolbar tabs address bar",
-  "c3b960a7de40664c": "margin inset spacing edge browser panel toolbar address bar",
   "eae8afb917952690": "composer prompt inline above buttons plus send wrap multiline centered",
   "5597e0d2ae71f2f9": "sleep awake caffeinate power idle energy",
   "621bd3cfb98d4ac9": "vermelho verde azul laranja adições exclusões alterações contagens paleta daltonismo",
@@ -21829,6 +21865,7 @@
   "11d55d2e33a6a8b3": "linhas longas blocos de código diffs pré-visualizações de arquivos",
   "d5217bdb62658dec": "conversation messages composer bottom overlap fade mask under input box",
   "94b8a06f9f79eae0": "lines beside the conversation jump to message overview navigator",
+  "d8f85da07e667bbf": "arquivos alterados fim do chat diff revisar resumo lista ocultar",
   "63b64af0e13c6c2b": "prompt input empty hint text ask anything make it do anything",
   "c545435b9a68df44": "combinar repositórios correspondentes ambientes barra lateral",
   "39194bef4bf64ce3": "ocultar mostrar barra lateral abas pull requests issues uso",
@@ -21890,7 +21927,7 @@
   "4a474a930795b92a": "menu de comandos cifrão $ barra /",
   "6f260bda07e34519": "editor de mensagens rich text tiptap negrito itálico markdown estilizado wysiwyg",
   "6aa85bf2d9d5f5e1": "enter return command ctrl várias linhas prompt nova linha editor de mensagens",
-  "f4746c09bca05263": "fila enfileirar direcionar turno em execução enviar comportamento padrão editor de mensagens",
+  "148283a05cbe316e": "queue steer side chat side reply btw quick reply running turn send default behavior composer",
   "638e14382e89a758": "subagente chat paralelo thread vinculada clique painel direito painel lateral visualização principal comando ctrl clique do meio",
   "dc537c6650e2c7b3": "cli instaladas versões mais novas disponíveis codex claude cursor grok fx kiro opencode",
   "e53f6cbec5550e10": "retomar em execução ativo interrompido trabalho reiniciar reboot máquina falha atualização do desktop automaticamente",
@@ -22144,6 +22181,7 @@
   "f2c2d92538d121a6": "Falhou",
   "615d2fdc0a93bb24": "Despertou",
   "3289313a9cc92802": "Pronta",
+  "043c87d2d0d42ddf": [["count"], " chats"],
   "915c92ecde05b381": "Pendente",
   "edb38fdc9f7c97fa": "Rascunho não enviado",
   "5d951bbad16901a1": "Fixadas",

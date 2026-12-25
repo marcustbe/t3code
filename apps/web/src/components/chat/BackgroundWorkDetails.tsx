@@ -4,29 +4,16 @@ import {
   type OrchestrationV2RemoteTaskChild,
   type ScopedThreadRef,
   type ThreadId,
-  type TurnItemId,
 } from "@t3tools/contracts";
 import type { SideThreadOpenIntent } from "@t3tools/client-runtime/side-thread";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { ThreadStructure } from "@t3tools/client-runtime/state/shell";
 import { backgroundWorkHoldsCompletion } from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
 import { T, useGT } from "gt-react";
-import { useState } from "react";
-import type { CommandOutputView } from "@t3tools/client-runtime/state/command-output";
 
 import { useSideThreadTrigger } from "../../hooks/useSideThreadTrigger";
 import { useLinkedThreadOpener } from "../../state/linkedThreadView";
-import { orchestrationEnvironment } from "../../state/orchestration";
-import { useEnvironmentQuery } from "../../state/query";
-import { Button, InlineButton } from "../ui/button";
-import {
-  Dialog,
-  DialogHeader,
-  DialogPanel,
-  DialogPopup,
-  DialogTitle,
-  DialogTrigger,
-} from "../ui/dialog";
+import { Button } from "../ui/button";
 import { CommandOutputPanel, useCommandOutputStreaming } from "./CommandOutputPanel";
 import { ShellCommandBlock } from "./ShellCommandBlock";
 
@@ -34,7 +21,6 @@ function RemoteSubagentOpenButton(props: {
   readonly parentRef: ScopedThreadRef;
   readonly remoteChild: OrchestrationV2RemoteTaskChild;
   readonly title: string;
-  readonly onOpened: () => void;
 }) {
   const opener = useLinkedThreadOpener(props.parentRef, props.remoteChild, props.title);
   const trigger = useSideThreadTrigger();
@@ -43,19 +29,14 @@ function RemoteSubagentOpenButton(props: {
     <Button
       size="sm"
       variant="outline"
-      {...trigger(
-        (intent) => {
-          props.onOpened();
-          opener.open(intent);
-        },
-        { panel: opener.mode === "linked" },
-      )}
+      {...trigger((intent) => opener.open(intent), { panel: opener.mode === "linked" })}
     >
       <T>Open subagent</T>
     </Button>
   );
 }
 
+/** What the pill above the composer unfolds under background work. */
 export function BackgroundWorkDetails(props: {
   readonly environmentId: EnvironmentId;
   readonly threadId: ThreadId;
@@ -66,8 +47,6 @@ export function BackgroundWorkDetails(props: {
     environmentId?: EnvironmentId,
     intent?: SideThreadOpenIntent,
   ) => void;
-  /** The single task's text as the line shows it; without it, Details is always offered. */
-  readonly lineLabel: string | undefined;
 }) {
   const gt = useGT();
   const trigger = useSideThreadTrigger();
@@ -85,7 +64,6 @@ export function BackgroundWorkDetails(props: {
         return kind.replaceAll("_", " ");
     }
   };
-  const [open, setOpen] = useState(false);
   const streamsOutput = useCommandOutputStreaming(props.environmentId);
   const parentRef = scopeThreadRef(props.environmentId, props.threadId);
   const sections = props.tasks.map((task) => {
@@ -107,11 +85,6 @@ export function BackgroundWorkDetails(props: {
     const childThreadId = task.kind === "subagent" ? task.childThreadId : undefined;
     const remoteChild =
       task.kind === "subagent" && item?.type === "subagent" ? item.remoteChild : undefined;
-    const addsToLine =
-      (describedApart && description !== props.lineLabel) ||
-      (!!command && command.trim() !== props.lineLabel) ||
-      !!childThreadId ||
-      !!remoteChild;
     return {
       task,
       item,
@@ -120,101 +93,55 @@ export function BackgroundWorkDetails(props: {
       outputItemId,
       childThreadId,
       remoteChild,
-      addsToLine,
     };
   });
-  const [only] = sections.length === 1 ? sections : [];
-  const [outputSeenFor, setOutputSeenFor] = useState<TurnItemId | null>(null);
-  // Only the output says whether a running command has printed anything, so watch it until the
-  // first text arrives, then stop. A silent command sends nothing after the first frame.
-  const probedItemId =
-    only && !only.addsToLine && only.outputItemId !== outputSeenFor ? only.outputItemId : undefined;
-  const probe = useEnvironmentQuery<CommandOutputView, unknown>(
-    only && probedItemId
-      ? orchestrationEnvironment.v2.commandOutput({
-          environmentId: props.environmentId,
-          input: {
-            threadId: only.task.sourceThreadId ?? only.item?.threadId ?? props.threadId,
-            itemId: probedItemId,
-          },
-        })
-      : null,
-  );
-  if (probedItemId && probe.data && probe.data.output.text.length > 0) {
-    setOutputSeenFor(probedItemId);
-  }
-  const repeatsLine =
-    !!only && !only.addsToLine && (!only.outputItemId || only.outputItemId !== outputSeenFor);
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger
-        // Opening a dialog that only repeats the line is noise, unless the line is cut off.
-        render={
-          <InlineButton
-            className={repeatsLine ? "hidden in-data-text-cut-off:inline-flex" : undefined}
-          />
-        }
-      >
-        <T>Details</T>
-      </DialogTrigger>
-      <DialogPopup>
-        <DialogHeader>
-          <DialogTitle>
-            <T>Background work</T>
-          </DialogTitle>
-        </DialogHeader>
-        <DialogPanel>
-          <div className="space-y-5">
-            {sections.map(
-              ({ task, item, command, title, outputItemId, childThreadId, remoteChild }) => (
-                <section key={task.taskId} className="space-y-2 text-sm">
-                  <div className="flex items-baseline justify-between gap-3">
-                    <h3 className="font-medium">{title}</h3>
-                    <span className="shrink-0 text-xs text-muted-foreground">
-                      {backgroundWorkHoldsCompletion([task])
-                        ? gt({ context: "status of background work" })`Waiting`
-                        : gt({ context: "status of background work" })`Running`}
-                    </span>
-                  </div>
-                  {command ? (
-                    <div className="rounded-md border border-border bg-muted/20 p-3 font-mono text-xs whitespace-pre-wrap break-words">
-                      <ShellCommandBlock command={command} />
-                    </div>
-                  ) : null}
-                  {outputItemId ? (
-                    <div className="font-mono text-xs whitespace-pre-wrap break-words">
-                      <CommandOutputPanel
-                        environmentId={props.environmentId}
-                        threadId={task.sourceThreadId ?? item?.threadId ?? props.threadId}
-                        itemId={outputItemId}
-                      />
-                    </div>
-                  ) : null}
-                  {childThreadId ? (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      {...trigger((intent) => {
-                        setOpen(false);
-                        props.onOpenThread(childThreadId, undefined, intent);
-                      })}
-                    >
-                      <T>Open subagent</T>
-                    </Button>
-                  ) : remoteChild ? (
-                    <RemoteSubagentOpenButton
-                      parentRef={parentRef}
-                      remoteChild={remoteChild}
-                      title={title}
-                      onOpened={() => setOpen(false)}
-                    />
-                  ) : null}
-                </section>
-              ),
-            )}
-          </div>
-        </DialogPanel>
-      </DialogPopup>
-    </Dialog>
+    <div className="flex max-h-72 flex-col gap-3 overflow-y-auto overscroll-contain">
+      {sections.map(({ task, item, command, title, outputItemId, childThreadId, remoteChild }) => (
+        <section key={task.taskId} className="flex flex-col gap-1.5">
+          {/* A single task is already named by the line above. */}
+          {sections.length > 1 ? (
+            <div className="flex items-baseline justify-between gap-3">
+              <h3 className="min-w-0 truncate font-medium">{title}</h3>
+              <span className="shrink-0 text-muted-foreground">
+                {backgroundWorkHoldsCompletion([task])
+                  ? gt({ context: "status of background work" })`Waiting`
+                  : gt({ context: "status of background work" })`Running`}
+              </span>
+            </div>
+          ) : null}
+          {command ? (
+            <div className="rounded-md bg-foreground/5 px-2.5 py-2 font-mono text-xs whitespace-pre-wrap break-words">
+              <ShellCommandBlock command={command} />
+            </div>
+          ) : null}
+          {outputItemId ? (
+            <div className="font-mono text-xs whitespace-pre-wrap break-words">
+              <CommandOutputPanel
+                environmentId={props.environmentId}
+                threadId={task.sourceThreadId ?? item?.threadId ?? props.threadId}
+                itemId={outputItemId}
+              />
+            </div>
+          ) : null}
+          {childThreadId ? (
+            <Button
+              size="sm"
+              variant="outline"
+              className="self-start"
+              {...trigger((intent) => props.onOpenThread(childThreadId, undefined, intent))}
+            >
+              <T>Open subagent</T>
+            </Button>
+          ) : remoteChild ? (
+            <RemoteSubagentOpenButton
+              parentRef={parentRef}
+              remoteChild={remoteChild}
+              title={title}
+            />
+          ) : null}
+        </section>
+      ))}
+    </div>
   );
 }

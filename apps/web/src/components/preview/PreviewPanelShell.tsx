@@ -13,6 +13,9 @@ import {
   usePreviewPanelInlineSize,
 } from "~/hooks/usePreviewPanelInlineSize";
 import { RESIZABLE_WIDTH_PROPERTY } from "~/hooks/useResizableWidth";
+
+/** The collapsed left sidebar's width, which the inline panel takes on top of its own. */
+const SIDEBAR_EXTRA_WIDTH_PROPERTY = "--panel-sidebar-extra-width";
 import { canReturnFocusTo, workspaceAreaProps } from "../../lib/workspaceFocus";
 import { cn } from "~/lib/utils";
 
@@ -95,27 +98,34 @@ function PreviewPanelShellFrame(
   const focusOrigin = useRef<HTMLElement | null>(null);
   const lastBlurred = useRef<EventTarget | null>(null);
   const pressedToggle = useRef<HTMLElement | null>(null);
-  const { width, handlers, observeRow } = props.inlineSize;
-  // Width animates only for an open or close. Any other width change disables
+  const { width, sidebarExtraWidth, handlers, observeRow } = props.inlineSize;
+  // Width animates only for an open or close, or for the left sidebar collapsing or expanding
+  // (the panel takes or gives back its room in step with the sidebar's slide). Any other width change disables
   // the transition in the same commit that changes the width, so the browser
   // never starts one; the next open or close re-enables it in its own commit,
   // so nothing waits for a paint.
   const [widthTransition, setWidthTransition] = useState(() => ({
     open,
     width,
+    sidebarExtraWidth,
     maximized,
     enabled: true,
   }));
   if (
     widthTransition.open !== open ||
     widthTransition.width !== width ||
+    widthTransition.sidebarExtraWidth !== sidebarExtraWidth ||
     widthTransition.maximized !== maximized
   ) {
     setWidthTransition({
       open,
       width,
+      sidebarExtraWidth,
       maximized,
-      enabled: widthTransition.open !== open,
+      enabled:
+        widthTransition.open !== open ||
+        (widthTransition.sidebarExtraWidth !== sidebarExtraWidth &&
+          (widthTransition.sidebarExtraWidth === 0 || sidebarExtraWidth === 0)),
     });
   }
   const suppressWidthTransition = collapsible && !widthTransition.enabled;
@@ -228,11 +238,12 @@ function PreviewPanelShellFrame(
         isInline
           ? ({
               [RESIZABLE_WIDTH_PROPERTY]: `${width}px`,
+              [SIDEBAR_EXTRA_WIDTH_PROPERTY]: `${sidebarExtraWidth}px`,
               width: maximized
                 ? "100%"
                 : collapsible && (!open || entering)
                   ? "0px"
-                  : `var(${RESIZABLE_WIDTH_PROPERTY})`,
+                  : `calc(var(${RESIZABLE_WIDTH_PROPERTY}) + var(${SIDEBAR_EXTRA_WIDTH_PROPERTY}))`,
               transitionDuration: suppressWidthTransition || entering ? "0ms" : undefined,
             } as CSSProperties)
           : undefined
@@ -248,19 +259,25 @@ function PreviewPanelShellFrame(
         className={cn(
           "h-full min-h-0 w-full",
           collapsible && "overflow-clip",
-          collapsible && !maximized && "flex justify-end [--resizable-width:inherit]",
+          collapsible &&
+            !maximized &&
+            "flex justify-end [--resizable-width:inherit]",
         )}
       >
         <div
           className={cn(
             "flex h-full min-h-0 min-w-0 flex-col",
-            collapsible && !maximized && "shrink-0 [--resizable-width:inherit]",
+            collapsible &&
+              !maximized &&
+              "shrink-0 [--resizable-width:inherit]",
           )}
           style={
             collapsible && !maximized
               ? // The left border is the separator width (2/3px), not 1px: a 1px allowance left a
                 // sliver of panel tint between the line and the content that read as a second line.
-                { width: `calc(var(${RESIZABLE_WIDTH_PROPERTY}) - var(--separator-width))` }
+                {
+                  width: `calc(var(${RESIZABLE_WIDTH_PROPERTY}) + var(${SIDEBAR_EXTRA_WIDTH_PROPERTY}) - var(--separator-width))`,
+                }
               : undefined
           }
         >

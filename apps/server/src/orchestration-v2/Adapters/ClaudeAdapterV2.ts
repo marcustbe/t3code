@@ -998,6 +998,11 @@ export interface ClaudeAgentSdkQuerySession {
     readonly tool: string;
     readonly arguments: Record<string, unknown>;
   }) => Effect.Effect<unknown, ClaudeAgentSdkQueryRunnerError>;
+  /** Answers from the session's context without tools or touching the running turn (`/btw`). */
+  readonly sideQuestion?: (input: {
+    readonly question: string;
+    readonly history: ReadonlyArray<{ readonly question: string; readonly response: string }>;
+  }) => Effect.Effect<ProviderAdapter.ProviderAdapterV2SideAnswer, ClaudeAgentSdkQueryRunnerError>;
   /** Where Claude auto-compacts this session, or undefined with auto-compaction off. */
   readonly autoCompactThreshold?: Effect.Effect<number | undefined, ClaudeAgentSdkQueryRunnerError>;
   readonly listPermissionRules: Effect.Effect<
@@ -1220,7 +1225,8 @@ async function sendClaudeControlRequest(
       | "list_permission_rules"
       | "rename_session"
       | "mcp_authenticate"
-      | "mcp_oauth_callback_url";
+      | "mcp_oauth_callback_url"
+      | "side_question";
     readonly [key: string]: unknown;
   },
 ): Promise<unknown> {
@@ -1231,6 +1237,13 @@ async function sendClaudeControlRequest(
   const reply: unknown = await Reflect.apply(send, queryRuntime, [request]);
   return Predicate.isObject(reply) ? reply.response : undefined;
 }
+
+const decodeClaudeSideQuestionReply = Schema.decodeUnknownEffect(
+  Schema.Struct({
+    response: Schema.NullOr(Schema.String),
+    unfinished: Schema.optional(Schema.Boolean),
+  }),
+);
 
 const decodeClaudeMcpAuthenticateReply = Schema.decodeUnknownEffect(
   Schema.Struct({
@@ -2444,6 +2457,23 @@ export const layerQueryRunner: Layer.Layer<
               }),
             catch: (cause) => queryRunnerError(cause, "callMcpTool"),
           }),
+        sideQuestion: ({ question, history }) =>
+          Effect.tryPromise({
+            try: () =>
+              sendClaudeControlRequest(queryRuntime, {
+                subtype: "side_question",
+                question,
+                ...(history.length > 0 ? { history: [...history] } : {}),
+              }),
+            catch: (cause) => queryRunnerError(cause, "sideQuestion"),
+          }).pipe(
+            Effect.flatMap(decodeClaudeSideQuestionReply),
+            Effect.map((reply) => ({
+              response: reply.response,
+              ...(reply.unfinished === true ? { unfinished: true } : {}),
+            })),
+            Effect.mapError((cause) => queryRunnerError(cause, "sideQuestion")),
+          ),
         // The summary answers from the last response and local estimates, without API calls.
         autoCompactThreshold: Effect.tryPromise({
           try: () => queryRuntime.getContextUsage({ detail: "summary" }),
@@ -17298,6 +17328,26 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
               ),
             ),
           steerTurn,
+          sideQuestion: Effect.fn("ClaudeAdapterV2.sideQuestion")(function* (input) {
+            const liveQuery = yield* liveQueryForThread(input.providerThread);
+            const ask = liveQuery.query.sideQuestion;
+            if (ask === undefined) {
+              return yield* new ProviderAdapter.ProviderAdapterProtocolError({
+                driver: CLAUDE_PROVIDER,
+                detail: "This Claude process cannot answer side questions.",
+              });
+            }
+            return yield* ask({ question: input.question, history: input.history }).pipe(
+              Effect.mapError(
+                (cause) =>
+                  new ProviderAdapter.ProviderAdapterProtocolError({
+                    driver: CLAUDE_PROVIDER,
+                    detail: "Claude could not answer the side question.",
+                    cause,
+                  }),
+              ),
+            );
+          }),
           mcpApps: {
             listTools: Effect.fn("ClaudeAdapterV2.listMcpTools")(function* ({
               providerThread,

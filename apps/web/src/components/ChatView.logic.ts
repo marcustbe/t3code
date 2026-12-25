@@ -1539,10 +1539,12 @@ export function planComposerTurn(input: {
     input.resumeCompactionTokens !== null &&
     !input.keepFullHistory &&
     !COMPACT_COMMAND_PATTERN.test(input.messageText);
+  // A side reply never reaches here as such; a message that could not take one steers.
+  const requestedMode = input.dispatchMode === "side" ? "steer" : input.dispatchMode;
   const dispatchMode =
-    input.freshContext && (input.dispatchMode === "steer" || input.dispatchMode === "restart")
+    input.freshContext && (requestedMode === "steer" || requestedMode === "restart")
       ? "queue"
-      : input.dispatchMode;
+      : requestedMode;
   return {
     // In worktree mode, require an explicit base branch so we don't silently
     // fall back to local execution when branch selection is missing.

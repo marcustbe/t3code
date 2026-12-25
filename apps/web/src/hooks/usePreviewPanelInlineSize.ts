@@ -2,9 +2,15 @@ import { useState } from "react";
 
 import { type ResizableWidthHandlers, useResizableWidth } from "./useResizableWidth";
 import { observeResize } from "../lib/observeResize";
+import { useSidebarCollapsedOnDesktop } from "../components/ui/sidebar";
 
 export interface PreviewPanelInlineSize {
   readonly width: number;
+  /**
+   * Added to `width` while the left sidebar is collapsed: the panel takes the room the
+   * sidebar gave up, so the chat column keeps its width. Not part of the stored width.
+   */
+  readonly sidebarExtraWidth: number;
   readonly handlers: ResizableWidthHandlers;
   /** Ref-callback body for the panel host: measures the row the panel shares. */
   readonly observeRow: (host: HTMLElement) => () => void;
@@ -31,6 +37,8 @@ export function usePreviewPanelInlineSize(
   const [maxWidth, setMaxWidth] = useState(() =>
     getPreviewPanelMaxWidth(typeof window === "undefined" ? 1280 : window.innerWidth),
   );
+  const sidebarCollapsed = useSidebarCollapsedOnDesktop();
+  const [sidebarWidth, setSidebarWidth] = useState(0);
   const { width, handlers } = useResizableWidth({
     storageKey: options.widthStorageKey ?? PREVIEW_PANEL_WIDTH_STORAGE_KEY,
     defaultWidth: options.defaultWidth ?? PREVIEW_PANEL_DEFAULT_WIDTH,
@@ -47,7 +55,14 @@ export function usePreviewPanelInlineSize(
     // flash on mount. Only the derived cap is stored: the row resizes every frame
     // of a sidebar drag, but an unchanged cap skips re-rendering the owner.
     const measure = () => {
-      setMaxWidth(getPreviewPanelMaxWidth(view.innerWidth, row?.clientWidth));
+      const sidebar = measureLeftSidebar(row ?? host);
+      setSidebarWidth(sidebar?.width ?? 0);
+      // Bounds come from the row as it is with the sidebar open, so they hold still while the
+      // sidebar slides (the row resizes every frame) and the collapsed sidebar's room goes on
+      // top as `sidebarExtraWidth`.
+      const rowWidth =
+        row === null ? undefined : row.clientWidth + (sidebar ? sidebar.gap - sidebar.width : 0);
+      setMaxWidth(getPreviewPanelMaxWidth(view.innerWidth, rowWidth));
     };
     measure();
     let frame = 0;
@@ -66,7 +81,19 @@ export function usePreviewPanelInlineSize(
       stopObserving?.();
     };
   };
-  return { width, handlers, observeRow };
+  return { width, sidebarExtraWidth: sidebarCollapsed ? sidebarWidth : 0, handlers, observeRow };
+}
+
+/** The left app sidebar's open width and the room its gap takes in the layout right now. */
+function measureLeftSidebar(element: HTMLElement): { width: number; gap: number } | null {
+  const wrapper = element.closest<HTMLElement>('[data-slot="sidebar-wrapper"]');
+  const gap = wrapper?.querySelector<HTMLElement>(
+    ':scope > [data-slot="sidebar"][data-side="left"][data-collapsible-mode="offcanvas"] > [data-slot="sidebar-gap"]',
+  );
+  if (!wrapper || !gap) return null;
+  const width = Number.parseFloat(getComputedStyle(wrapper).getPropertyValue("--sidebar-width"));
+  if (!Number.isFinite(width)) return null;
+  return { width, gap: gap.getBoundingClientRect().width };
 }
 
 function getPreviewPanelMaxWidth(viewportWidth: number, containerWidth?: number): number {

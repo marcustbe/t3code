@@ -13,6 +13,10 @@ export interface ThreadNowItem {
   readonly title: ReactNode;
   readonly description?: ReactNode;
   readonly actions?: ReactNode;
+  /** Pill only: how long it has run, before the actions. */
+  readonly elapsed?: ReactNode;
+  /** Pill only: what its Details button unfolds. */
+  readonly details?: ReactNode;
 }
 
 /** Matches ThreadStatusLine, so every line at the end of the timeline reads as one family. Sits

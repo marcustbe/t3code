@@ -5852,6 +5852,7 @@
   "9d13b8d79d337e93": ["작업 ", ["done"], "/", ["total"], " · ", ["current"]],
   "3eea9d71e49b0c3f": ["작업 ", ["done"], "/", ["total"]],
   "2f4fd2c1c3dd6a80": "질문에 답변함",
+  "4c3c0d2d7cf6ee1c": "Interrupted by a reload.",
   "e3da1d6d6694b748": "저장소별로 그룹화",
   "36831bc0db6942ef": "저장소 경로별로 그룹화",
   "8d8e2265dc1a2795": "따로 유지",
@@ -7572,9 +7573,9 @@
   "aaaf9d1c347e7d96": "스레드를 고정하지 못했습니다",
   "00659cc1f70ba570": "스레드 고정을 해제하지 못했습니다",
   "b1aeecfd907c5d52": "스레드를 대기 중에서 옮기지 못했습니다",
+  "dff11c9fb579760b": "고정된 스레드 순서를 바꾸지 못했습니다",
   "5f07b4dd4e6a542e": "스레드를 대기 중으로 옮기지 못했습니다",
   "b06495be9eda6e6c": "활성 스레드 순서를 바꾸지 못했습니다",
-  "dff11c9fb579760b": "고정된 스레드 순서를 바꾸지 못했습니다",
   "28aac5ae57d05f80": "스레드에 다시 알림을 설정하지 못했습니다",
   "4155b76a259950e4": ["정리(", ["count"], ")"],
   "09c559484f1464e3": ["다시 알림(", ["count"], ")"],
@@ -7644,6 +7645,7 @@
   "08ff4b5e32bc46b8": "일치하는 프로젝트가 없습니다.",
   "cb1b5635919651d2": "Project icon only",
   "a83a8162c25e0176": "Show timestamps",
+  "5cb46f9daeccee2b": "Header hover",
   "8c58f70add4cc688": "첫 메시지",
   "f1ce58a77054f60f": "Snooze button",
   "66387ac0a4c531df": "대기 중 섹션",
@@ -9151,8 +9153,28 @@
   "014fa4b777e09303": "대기 중",
   "d3287679a6193a80": "실행 중",
   "2188eee8f81b0f51": "서브에이전트 열기",
-  "b90e87f4b7125237": "세부 정보",
-  "16dc67f5429d8bae": "백그라운드 작업",
+  "0ad6e26fba455611": "변경된 파일",
+  "2c0675cc4a73fd46": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["파일 ", ["count"], "개 변경됨"]
+      }
+    ]
+  ],
+  "3e5271449123f2a9": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["전체 변경 사항에 파일 ", ["count"], "개 더 있음"]
+      }
+    ]
+  ],
+  "99e80a9caebefc0d": "검토",
+  "452dc9eaa945693b": "전체 변경 사항 열기",
+  "43c5fbd02c6f330a": "간략히 보기",
   "cd4d7b3556bc9fdf": "붙여넣은 이미지가 아직 복사되지 않았습니다. 잠시 후 다시 붙여넣으세요.",
   "3a630343c380cc91": "질문 답변에는 터미널 출력을 추가할 수 없습니다.",
   "f18898795b277134": "먼저 질문에 답하거나 닫은 후 채팅에 추가하세요.",
@@ -9282,17 +9304,9 @@
   "346e42415ac6d374": "이전 출력은 표시되지 않음",
   "c1bd3baa29cca071": "입력창 컨트롤 더 보기",
   "45a10661e5110c3a": "작성 중",
-  "2c0675cc4a73fd46": [
-    [
-      "count",
-      "plural",
-      {
-        "other": ["파일 ", ["count"], "개 변경됨"]
-      }
-    ]
-  ],
   "17b875b68b15c9d7": "끝으로 스크롤",
   "d41420e14426e7ab": ["에이전트 ", ["count"], "개 모두 보기"],
+  "b90e87f4b7125237": "세부 정보",
   "3276283a85b605cb": "이미지 첨부 파일",
   "2b42c1091a72572f": "초안 첨부 파일이 유지되지 않을 수 있음",
   "92628396c558d315": "준비 중",
@@ -9393,11 +9407,20 @@
   "1c536540feb64924": "대기열 메시지 업데이트",
   "1649ccefd902d891": "압축하고 보내기",
   "cafb1572aed1f86a": "메시지 대기열에 추가",
+  "6ab5f3ca9963ffb4": "Ask beside the task",
   "5021defe00a6ff4a": "메시지로 방향 조정",
   "e192542627d83ad6": "메시지 제출",
   "dfbb301a7642e809": "환경 연결 끊김",
   "a8ecaafbda7d8e05": "대기열 메시지 업데이트 중",
   "14d579e8d08575cc": "메시지 제출 중",
+  "5d3187efcb6ee941": [
+    "Click to ask beside the task, ",
+    ["modifier"],
+    "-click or ",
+    ["shortcut"],
+    " to steer"
+  ],
+  "2666df35e8f1d4ab": ["Click to ask beside the task, ", ["modifier"], "-click to steer"],
   "3faf4beb96e42f0d": [
     "클릭하면 방향 조정, ",
     ["modifier"],
@@ -10111,6 +10134,15 @@
   "a7bd1293b985ad02": "Update this environment's Ghost server to browse issues.",
   "d11234c744676a1e": [["label"], " 표시"],
   "993dcd04611f9571": "안전하게 저장",
+  "47fc15d6805193d4": "Send this into the running task",
+  "d1fe4716e1918b6d": "Remove from the side chat",
+  "64f4e51979d56717": "No answer came back.",
+  "20e12f3168b14d25": "Sent to the task",
+  "c711b55bc1500f08": "방향 조정",
+  "88f27ba930d56e82": "Side chat · not in the task until you steer it",
+  "4f113bb0bc732b3d": "Clear",
+  "4b829f39f6b9588b": "Answering beside the task…",
+  "b178e62d3b40556b": "To pass on to the task",
   "37369a29116b293b": "서브에이전트 목록으로 돌아가기",
   "c4e024a0269050de": ["사이드 채팅 \"", ["title"], "\"을(를) 삭제할까요?"],
   "a64b88f40d61fcbb": "대화 기록이 영구적으로 삭제됩니다.",
@@ -10248,7 +10280,6 @@
   "0e88ab9f5175886c": [["item"], "을(를) ", ["target"], "에 놓았습니다."],
   "01c4c228140e4c4d": [["name"], " 이동"],
   "3ed9c97f8d57c3ee": "스레드 세부 정보",
-  "43c5fbd02c6f330a": "간략히 보기",
   "28d123ab4d64cf98": [
     {
       "i": 1,
@@ -11360,6 +11391,7 @@
   "e83195b8efce45d6": "사이드 채팅을 더 이상 사용할 수 없습니다.",
   "9f2c6d51d49ab51c": "사이드 채팅의 권한 모드를 설정할 수 없습니다.",
   "ca4a81232e0343af": "사이드 채팅 메시지를 보낼 수 없습니다.",
+  "a6e13c4822a7e4ce": "Cancelled.",
   "31cc4741c77c0b87": "환경에 다시 연결할 수 없습니다",
   "652f4d960cad23e0": "다시 연결하지 못했습니다.",
   "491887c4084c9d9a": "서버 연결을 끊을 수 없습니다",
@@ -15410,10 +15442,6 @@
   "d8fc1fac73dedc44": "From the main area's sides to the breadcrumb and the top-right buttons.",
   "e557cc28c1785db4": "Browser side padding",
   "bd5d9abce2d61ffb": "Sides of the browser's tabs and toolbar.",
-  "6d66e8bf0a0f162b": "Browser top padding",
-  "5ec59b71ee7c03b3": "Above the browser's toolbar.",
-  "c7bcb66f4c1f9436": "Browser bottom padding",
-  "36f2c2a78c655399": "Below the browser's toolbar.",
   "146eb1d7002cbe34": ["Reset ", ["name"], " to default"],
   "a3334b423efbc177": [["name"], ", light mode"],
   "ab819ac8fcfc5492": [["name"], ", dark mode"],
@@ -15479,6 +15507,9 @@
   "df61974f3d667a0a": "Short lines beside the conversation, one per message you sent. Hover one to preview it, click to jump there.",
   "de6ec54cc23b1488": "Reset chat minimap to default",
   "785126c56d91c037": "Chat minimap",
+  "5c4d299399b4db86": "최근 변경된 파일을 채팅 끝에 나열하고 검토 버튼을 표시합니다.",
+  "519838d087b1eaf8": "변경된 파일 카드를 기본값으로 재설정",
+  "9f558bbabf209f71": "변경된 파일 카드",
   "15f8759244f621d9": "Where a prompt goes once it wraps: above the + and send buttons, or between them.",
   "78ccf77f58a4884c": "Reset long prompts to default",
   "5d67a79805414c36": "Long prompts",
@@ -18902,6 +18933,11 @@
   "67684646fd3d0740": "/ 명령 메뉴에도 스킬을 포함합니다. $를 입력하면 스킬이 항상 표시됩니다.",
   "5330d83faeb09d76": "슬래시 메뉴의 스킬 기본값으로 재설정",
   "35e215c75ee4d42c": "후속 메시지",
+  "87c54056bd73a528": [
+    "Messages sent while a Claude agent runs get a quick reply beside the task and stay out of it until you click Steer. Press ",
+    ["modifier"],
+    " + Enter to steer one right away. Other agents take them as steers."
+  ],
   "1f17a69cfdc736ab": [
     "에이전트가 실행되는 동안 후속 메시지를 대기열에 넣거나 현재 실행의 방향을 조정합니다. 한 메시지에 대해 반대로 동작하려면 한 줄 프롬프트는 ",
     ["modifier"],
@@ -19026,7 +19062,7 @@
   "72c7fda6ae301e6d": "시스템 기본값은 브라우저 또는 OS 언어를 따릅니다.",
   "b9ebecdb8db71466": "시스템 기본값은 브라우저 또는 OS의 시간 형식 설정을 따릅니다.",
   "62f8a7774dc1ffb7": "대기열",
-  "c711b55bc1500f08": "방향 조정",
+  "c69d08e56ab21f18": "Side chat",
   "e79128045796685d": "사이드 패널",
   "d81dc62319ba223e": "메인 보기",
   "54139af0114a2729": "빨강 및 초록(기본값)",
@@ -20737,7 +20773,6 @@
   "0a53baa69a4cbc2b": "margin inset spacing edge footer settings usage",
   "d90017d81ab8e826": "margin inset spacing edge header breadcrumb chat right buttons",
   "17753433113242f0": "margin inset spacing edge browser panel toolbar tabs address bar",
-  "c3b960a7de40664c": "margin inset spacing edge browser panel toolbar address bar",
   "eae8afb917952690": "composer prompt inline above buttons plus send wrap multiline centered",
   "5597e0d2ae71f2f9": "sleep awake caffeinate power idle energy",
   "621bd3cfb98d4ac9": "빨간색 녹색 파란색 주황색 추가 삭제 변경 개수 팔레트 색맹",
@@ -20765,6 +20800,7 @@
   "11d55d2e33a6a8b3": "긴 줄 코드 블록 변경 사항 파일 미리 보기",
   "d5217bdb62658dec": "conversation messages composer bottom overlap fade mask under input box",
   "94b8a06f9f79eae0": "lines beside the conversation jump to message overview navigator",
+  "d8f85da07e667bbf": "변경된 파일 채팅 끝 diff 검토 요약 목록 숨기기",
   "63b64af0e13c6c2b": "prompt input empty hint text ask anything make it do anything",
   "c545435b9a68df44": "같은 저장소 묶기 환경 사이드바",
   "39194bef4bf64ce3": "숨기기 표시 사이드바 탭 풀 리퀘스트 이슈 사용량",
@@ -20826,7 +20862,7 @@
   "4a474a930795b92a": "명령 메뉴 달러 $ 슬래시 /",
   "6f260bda07e34519": "입력창 서식 있는 텍스트 tiptap 굵게 기울임 마크다운 스타일 wysiwyg",
   "6aa85bf2d9d5f5e1": "enter return command ctrl 여러 줄 프롬프트 새 줄 입력창",
-  "f4746c09bca05263": "대기열 방향 조정 실행 중 턴 보내기 기본 동작 입력창",
+  "148283a05cbe316e": "queue steer side chat side reply btw quick reply running turn send default behavior composer",
   "638e14382e89a758": "서브에이전트 사이드 채팅 연결된 스레드 클릭 오른쪽 패널 사이드 패널 메인 보기 커맨드 ctrl 가운데 클릭",
   "dc537c6650e2c7b3": "설치된 CLI 버전 최신 사용 가능 Codex Claude Cursor Grok fx Kiro OpenCode",
   "e53f6cbec5550e10": "재개 실행 중 활성 중단된 작업 다시 시작 재부팅 머신 충돌 데스크톱 업데이트 자동",
@@ -21059,6 +21095,7 @@
   "f2c2d92538d121a6": "실패",
   "615d2fdc0a93bb24": "깨어남",
   "3289313a9cc92802": "완료",
+  "043c87d2d0d42ddf": [["count"], " chats"],
   "915c92ecde05b381": "대기 중",
   "edb38fdc9f7c97fa": "보내지 않은 초안",
   "5d951bbad16901a1": "고정됨",

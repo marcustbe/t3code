@@ -637,6 +637,7 @@ export const ClientSettingsSchema = Schema.Struct({
   sidebarWaitingShelfEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
   // Sidebar chat rows show the user's first message as a muted line under the title.
   sidebarShowMessagePreview: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
+  sidebarSectionHover: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
   // The sidebar toggle always shows its collapsed-sidebar icon instead of morphing between the
   // open and collapsed icons.
   sidebarToggleStaticIcon: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
@@ -684,8 +685,6 @@ export const ClientSettingsSchema = Schema.Struct({
   sidebarBottomPadding: EdgePadding.pipe(Schema.withDecodingDefault(Effect.succeed(12))),
   topBarSidePadding: EdgePadding.pipe(Schema.withDecodingDefault(Effect.succeed(16))),
   browserSidePadding: EdgePadding.pipe(Schema.withDecodingDefault(Effect.succeed(8))),
-  browserTopPadding: EdgePadding.pipe(Schema.withDecodingDefault(Effect.succeed(0))),
-  browserBottomPadding: EdgePadding.pipe(Schema.withDecodingDefault(Effect.succeed(8))),
   // "inline" keeps a long prompt between + and send instead of moving it above them.
   composerPromptLayout: ComposerPromptLayout.pipe(
     Schema.withDecodingDefault(Effect.succeed("stack" as const)),
@@ -708,6 +707,8 @@ export const ClientSettingsSchema = Schema.Struct({
   chatScrollsBehindComposer: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
   // The chat minimap: the short lines beside the conversation, one per sent message.
   chatMinimapVisible: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
+  // The card at the end of a chat listing the files its newest changing turn touched.
+  chatChangesCardVisible: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
   fontSizeCode: CodeFontSize.pipe(
     Schema.withDecodingDefault(Effect.succeed(DEFAULT_CODE_FONT_SIZE)),
   ),
@@ -748,8 +749,9 @@ export const ClientSettingsSchema = Schema.Struct({
   sendShortcut: Schema.Literals(["enter", "mod-enter-multiline", "mod-enter"]).pipe(
     Schema.withDecodingDefault(Effect.succeed("enter")),
   ),
-  followUpBehavior: Schema.Literals(["queue", "steer"]).pipe(
-    Schema.withDecodingDefault(Effect.succeed("steer")),
+  // "side" answers a message sent mid-turn beside the turn (Claude); the message reaches the turn only when steered.
+  followUpBehavior: Schema.Literals(["queue", "steer", "side"]).pipe(
+    Schema.withDecodingDefault(Effect.succeed("side")),
   ),
   sideThreadOpenTarget: SideThreadOpenTarget.pipe(
     Schema.withDecodingDefault(Effect.succeed(DEFAULT_SIDE_THREAD_OPEN_TARGET)),
@@ -2706,6 +2708,7 @@ export const ClientSettingsPatch = Schema.Struct({
   sidebarShowSnoozeButton: Schema.optionalKey(Schema.Boolean),
   sidebarWaitingShelfEnabled: Schema.optionalKey(Schema.Boolean),
   sidebarShowMessagePreview: Schema.optionalKey(Schema.Boolean),
+  sidebarSectionHover: Schema.optionalKey(Schema.Boolean),
   sidebarToggleStaticIcon: Schema.optionalKey(Schema.Boolean),
   sidebarSurfaceOpacity: Schema.optionalKey(WindowSurfaceOpacity),
   contentSurfaceOpacity: Schema.optionalKey(WindowSurfaceOpacity),
@@ -2734,8 +2737,6 @@ export const ClientSettingsPatch = Schema.Struct({
   sidebarBottomPadding: Schema.optionalKey(EdgePadding),
   topBarSidePadding: Schema.optionalKey(EdgePadding),
   browserSidePadding: Schema.optionalKey(EdgePadding),
-  browserTopPadding: Schema.optionalKey(EdgePadding),
-  browserBottomPadding: Schema.optionalKey(EdgePadding),
   composerPromptLayout: Schema.optionalKey(ComposerPromptLayout),
   preventSleepWhileOpen: Schema.optionalKey(Schema.Boolean),
   onboardingCompletedAt: Schema.optionalKey(Schema.NullOr(Schema.String)),
@@ -2746,6 +2747,7 @@ export const ClientSettingsPatch = Schema.Struct({
   fontWeightChat: Schema.optionalKey(ChatFontWeight),
   chatScrollsBehindComposer: Schema.optionalKey(Schema.Boolean),
   chatMinimapVisible: Schema.optionalKey(Schema.Boolean),
+  chatChangesCardVisible: Schema.optionalKey(Schema.Boolean),
   fontSizeCode: Schema.optionalKey(CodeFontSize),
   fontSizeTerminal: Schema.optionalKey(TerminalFontSize),
   fontFamilyCode: Schema.optionalKey(FontFamilyPreference),
@@ -2764,7 +2766,7 @@ export const ClientSettingsPatch = Schema.Struct({
   contextWindowMeterVisible: Schema.optionalKey(Schema.Boolean),
   composerRichTextEnabled: Schema.optionalKey(Schema.Boolean),
   sendShortcut: Schema.optionalKey(Schema.Literals(["enter", "mod-enter-multiline", "mod-enter"])),
-  followUpBehavior: Schema.optionalKey(Schema.Literals(["queue", "steer"])),
+  followUpBehavior: Schema.optionalKey(Schema.Literals(["queue", "steer", "side"])),
   sideThreadOpenTarget: Schema.optionalKey(SideThreadOpenTarget),
   proactivePanelsEnabled: Schema.optionalKey(Schema.Boolean),
   showSkillsInSlashMenu: Schema.optionalKey(Schema.Boolean),

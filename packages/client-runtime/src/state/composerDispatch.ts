@@ -3,20 +3,23 @@ import { isUsageLimitsCommand } from "@t3tools/shared/usageLimits";
 
 import { parseCodexFeedbackCommand } from "./threadFeedback.ts";
 
-export type ComposerDispatchMode = "auto" | "queue" | "steer" | "restart";
-export type ActiveTurnComposerAction = Exclude<ComposerDispatchMode, "auto">;
+/** "side" asks the running agent beside its turn; the message reaches the turn only when steered. */
+export type ComposerDispatchMode = "auto" | "queue" | "steer" | "restart" | "side";
+export type ActiveTurnComposerAction = Exclude<ComposerDispatchMode, "auto" | "side">;
+/** What sending mid-turn does by default; only clients with side replies offer "side". */
+export type ActiveTurnDefault = ActiveTurnComposerAction | "side";
 
 export function resolveComposerDispatchMode(input: {
   readonly running: boolean;
   readonly alternateModifier: boolean;
-  readonly activeTurnDefault?: ActiveTurnComposerAction;
+  readonly activeTurnDefault?: ActiveTurnDefault;
   /** False while the active turn cannot take steering input, such as an explicit /compact. */
   readonly canSteer?: boolean;
 }): ComposerDispatchMode {
   if (!input.running) return "auto";
   if (input.canSteer === false) return "queue";
   const defaultAction = input.activeTurnDefault ?? "steer";
-  if (input.alternateModifier) return defaultAction === "queue" ? "steer" : "queue";
+  if (input.alternateModifier) return defaultAction === "steer" ? "queue" : "steer";
   return defaultAction;
 }
 
@@ -46,7 +49,7 @@ export function compactionBlocksSteering(input: {
 }
 
 export function alternateComposerDispatchAction(
-  activeTurnDefault?: ActiveTurnComposerAction,
+  activeTurnDefault?: ActiveTurnDefault,
 ): ActiveTurnComposerAction {
   return resolveComposerDispatchMode({
     running: true,

@@ -5947,6 +5947,7 @@
   "9d13b8d79d337e93": ["タスク ", ["done"], "/", ["total"], " · ", ["current"]],
   "3eea9d71e49b0c3f": ["タスク ", ["done"], "/", ["total"]],
   "2f4fd2c1c3dd6a80": "質問に回答しました",
+  "4c3c0d2d7cf6ee1c": "Interrupted by a reload.",
   "e3da1d6d6694b748": "リポジトリでグループ化",
   "36831bc0db6942ef": "リポジトリのパスでグループ化",
   "8d8e2265dc1a2795": "別々に表示",
@@ -7666,9 +7667,9 @@
   "aaaf9d1c347e7d96": "スレッドをピン留めできませんでした",
   "00659cc1f70ba570": "スレッドのピン留めを解除できませんでした",
   "b1aeecfd907c5d52": "スレッドを待機中から移動できませんでした",
+  "dff11c9fb579760b": "ピン留めしたスレッドを並べ替えられませんでした",
   "5f07b4dd4e6a542e": "スレッドを待機中に移動できませんでした",
   "b06495be9eda6e6c": "アクティブなスレッドを並べ替えられませんでした",
-  "dff11c9fb579760b": "ピン留めしたスレッドを並べ替えられませんでした",
   "28aac5ae57d05f80": "スレッドをスヌーズできませんでした",
   "4155b76a259950e4": ["対応済みにする (", ["count"], ")"],
   "09c559484f1464e3": ["スヌーズ (", ["count"], ")"],
@@ -7738,6 +7739,7 @@
   "08ff4b5e32bc46b8": "一致するプロジェクトはありません。",
   "cb1b5635919651d2": "Project icon only",
   "a83a8162c25e0176": "Show timestamps",
+  "5cb46f9daeccee2b": "Header hover",
   "8c58f70add4cc688": "最初のメッセージ",
   "f1ce58a77054f60f": "Snooze button",
   "66387ac0a4c531df": "待機中セクション",
@@ -9241,8 +9243,28 @@
   "014fa4b777e09303": "待機中",
   "d3287679a6193a80": "実行中",
   "2188eee8f81b0f51": "サブエージェントを開く",
-  "b90e87f4b7125237": "詳細",
-  "16dc67f5429d8bae": "バックグラウンドの作業",
+  "0ad6e26fba455611": "変更されたファイル",
+  "2c0675cc4a73fd46": [
+    [
+      "count",
+      "plural",
+      {
+        "other": [["count"], " 個のファイルを変更"]
+      }
+    ]
+  ],
+  "3e5271449123f2a9": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["完全な差分には他に ", ["count"], " 個のファイルがあります"]
+      }
+    ]
+  ],
+  "99e80a9caebefc0d": "確認",
+  "452dc9eaa945693b": "完全な差分を開く",
+  "43c5fbd02c6f330a": "表示を減らす",
   "cd4d7b3556bc9fdf": "貼り付けた画像のコピーがまだ完了していません。少し待ってからもう一度貼り付けてください。",
   "3a630343c380cc91": "質問への回答にターミナルの出力は追加できません。",
   "f18898795b277134": "先に質問に回答するか閉じてから、チャットに追加してください。",
@@ -9373,17 +9395,9 @@
   "346e42415ac6d374": "以前の出力は表示されていません",
   "c1bd3baa29cca071": "その他の入力欄のコントロール",
   "45a10661e5110c3a": "執筆中",
-  "2c0675cc4a73fd46": [
-    [
-      "count",
-      "plural",
-      {
-        "other": [["count"], " 個のファイルを変更"]
-      }
-    ]
-  ],
   "17b875b68b15c9d7": "最後までスクロール",
   "d41420e14426e7ab": [["count"], " 件のエージェントをすべて表示"],
+  "b90e87f4b7125237": "詳細",
   "3276283a85b605cb": "画像の添付ファイル",
   "2b42c1091a72572f": "下書きの添付ファイルは保持されない可能性があります",
   "92628396c558d315": "準備中",
@@ -9484,11 +9498,20 @@
   "1c536540feb64924": "キュー内のメッセージを更新",
   "1649ccefd902d891": "圧縮して送信",
   "cafb1572aed1f86a": "メッセージをキューに追加",
+  "6ab5f3ca9963ffb4": "Ask beside the task",
   "5021defe00a6ff4a": "メッセージで軌道修正",
   "e192542627d83ad6": "メッセージを送信",
   "dfbb301a7642e809": "環境が切断されました",
   "a8ecaafbda7d8e05": "キュー内のメッセージを更新しています",
   "14d579e8d08575cc": "メッセージを送信しています",
+  "5d3187efcb6ee941": [
+    "Click to ask beside the task, ",
+    ["modifier"],
+    "-click or ",
+    ["shortcut"],
+    " to steer"
+  ],
+  "2666df35e8f1d4ab": ["Click to ask beside the task, ", ["modifier"], "-click to steer"],
   "3faf4beb96e42f0d": [
     "クリックで軌道修正、",
     ["modifier"],
@@ -10212,6 +10235,15 @@
   "a7bd1293b985ad02": "Update this environment's Ghost server to browse issues.",
   "d11234c744676a1e": [["label"], "を表示"],
   "993dcd04611f9571": "安全に保存",
+  "47fc15d6805193d4": "Send this into the running task",
+  "d1fe4716e1918b6d": "Remove from the side chat",
+  "64f4e51979d56717": "No answer came back.",
+  "20e12f3168b14d25": "Sent to the task",
+  "c711b55bc1500f08": "軌道修正",
+  "88f27ba930d56e82": "Side chat · not in the task until you steer it",
+  "4f113bb0bc732b3d": "Clear",
+  "4b829f39f6b9588b": "Answering beside the task…",
+  "b178e62d3b40556b": "To pass on to the task",
   "37369a29116b293b": "サブエージェント一覧に戻る",
   "c4e024a0269050de": ["サイドチャット「", ["title"], "」を削除しますか？"],
   "a64b88f40d61fcbb": "会話履歴が完全に消去されます。",
@@ -10349,7 +10381,6 @@
   "0e88ab9f5175886c": [["item"], " を ", ["target"], " に置きました。"],
   "01c4c228140e4c4d": [["name"], " を移動"],
   "3ed9c97f8d57c3ee": "スレッドの詳細",
-  "43c5fbd02c6f330a": "表示を減らす",
   "28d123ab4d64cf98": [
     "さらに ",
     {
@@ -11490,6 +11521,7 @@
   "e83195b8efce45d6": "サイドチャットは利用できなくなりました。",
   "9f2c6d51d49ab51c": "サイドチャットの権限モードを設定できませんでした。",
   "ca4a81232e0343af": "サイドチャットのメッセージを送信できませんでした。",
+  "a6e13c4822a7e4ce": "Cancelled.",
   "31cc4741c77c0b87": "環境に再接続できませんでした",
   "652f4d960cad23e0": "再接続に失敗しました。",
   "491887c4084c9d9a": "サーバーを切断できませんでした",
@@ -15480,10 +15512,6 @@
   "d8fc1fac73dedc44": "From the main area's sides to the breadcrumb and the top-right buttons.",
   "e557cc28c1785db4": "Browser side padding",
   "bd5d9abce2d61ffb": "Sides of the browser's tabs and toolbar.",
-  "6d66e8bf0a0f162b": "Browser top padding",
-  "5ec59b71ee7c03b3": "Above the browser's toolbar.",
-  "c7bcb66f4c1f9436": "Browser bottom padding",
-  "36f2c2a78c655399": "Below the browser's toolbar.",
   "146eb1d7002cbe34": ["Reset ", ["name"], " to default"],
   "a3334b423efbc177": [["name"], ", light mode"],
   "ab819ac8fcfc5492": [["name"], ", dark mode"],
@@ -15549,6 +15577,9 @@
   "df61974f3d667a0a": "Short lines beside the conversation, one per message you sent. Hover one to preview it, click to jump there.",
   "de6ec54cc23b1488": "Reset chat minimap to default",
   "785126c56d91c037": "Chat minimap",
+  "5c4d299399b4db86": "最新の変更が加えられたファイルをチャットの最後に一覧表示し、確認用のボタンを添えます。",
+  "519838d087b1eaf8": "変更されたファイルのカードをデフォルトに戻す",
+  "9f558bbabf209f71": "変更されたファイルのカード",
   "15f8759244f621d9": "Where a prompt goes once it wraps: above the + and send buttons, or between them.",
   "78ccf77f58a4884c": "Reset long prompts to default",
   "5d67a79805414c36": "Long prompts",
@@ -19013,6 +19044,11 @@
   "67684646fd3d0740": "/ コマンドメニューにもスキルを表示します。$ を入力したときは常にスキルが表示されます。",
   "5330d83faeb09d76": "スラッシュメニューのスキルをデフォルトにリセット",
   "35e215c75ee4d42c": "フォローアップ",
+  "87c54056bd73a528": [
+    "Messages sent while a Claude agent runs get a quick reply beside the task and stay out of it until you click Steer. Press ",
+    ["modifier"],
+    " + Enter to steer one right away. Other agents take them as steers."
+  ],
   "1f17a69cfdc736ab": [
     "エージェントの実行中にフォローアップをキューに追加するか、現在の実行を軌道修正します。1 つのメッセージだけ逆の動作にするには、1 行のプロンプトでは ",
     ["modifier"],
@@ -19137,7 +19173,7 @@
   "72c7fda6ae301e6d": "「システムのデフォルト」を選ぶと、ブラウザーまたは OS の言語に従います。",
   "b9ebecdb8db71466": "「システムのデフォルト」を選ぶと、ブラウザーまたは OS の時刻形式に従います。",
   "62f8a7774dc1ffb7": "キュー",
-  "c711b55bc1500f08": "軌道修正",
+  "c69d08e56ab21f18": "Side chat",
   "e79128045796685d": "サイドパネル",
   "d81dc62319ba223e": "メインビュー",
   "54139af0114a2729": "赤と緑 (デフォルト)",
@@ -20863,7 +20899,6 @@
   "0a53baa69a4cbc2b": "margin inset spacing edge footer settings usage",
   "d90017d81ab8e826": "margin inset spacing edge header breadcrumb chat right buttons",
   "17753433113242f0": "margin inset spacing edge browser panel toolbar tabs address bar",
-  "c3b960a7de40664c": "margin inset spacing edge browser panel toolbar address bar",
   "eae8afb917952690": "composer prompt inline above buttons plus send wrap multiline centered",
   "5597e0d2ae71f2f9": "sleep awake caffeinate power idle energy",
   "621bd3cfb98d4ac9": "赤 緑 青 オレンジ 追加 削除 変更 件数 パレット 色覚 colorblind",
@@ -20891,6 +20926,7 @@
   "11d55d2e33a6a8b3": "長い行 コードブロック 差分 ファイルプレビュー 折り返し wrap",
   "d5217bdb62658dec": "conversation messages composer bottom overlap fade mask under input box",
   "94b8a06f9f79eae0": "lines beside the conversation jump to message overview navigator",
+  "d8f85da07e667bbf": "変更されたファイル チャットの最後 差分 レビュー 概要 一覧 非表示",
   "63b64af0e13c6c2b": "prompt input empty hint text ask anything make it do anything",
   "c545435b9a68df44": "まとめる 同じ リポジトリ 環境 サイドバー combine repositories",
   "39194bef4bf64ce3": "非表示 表示 サイドバー タブ プルリクエスト 課題 使用量",
@@ -20952,7 +20988,7 @@
   "4a474a930795b92a": "コマンドメニュー ドル $ スラッシュ / command menu",
   "6f260bda07e34519": "入力欄 リッチテキスト Tiptap 太字 斜体 Markdown スタイル WYSIWYG rich text",
   "6aa85bf2d9d5f5e1": "Enter Return Command Ctrl 複数行 プロンプト 改行 入力欄 shortcut",
-  "f4746c09bca05263": "キュー 軌道修正 実行中 ターン 送信 デフォルト 動作 入力欄 queue steer",
+  "148283a05cbe316e": "queue steer side chat side reply btw quick reply running turn send default behavior composer",
   "638e14382e89a758": "サブエージェント サイドチャット リンクされたスレッド クリック 右パネル サイドパネル メインビュー コマンド ctrl 中クリック",
   "dc537c6650e2c7b3": "インストール済み CLI バージョン 新しい 利用可能 Codex Claude Cursor Grok fx Kiro OpenCode update",
   "e53f6cbec5550e10": "再開 実行中 アクティブ 中断 作業 再起動 マシン クラッシュ デスクトップ 更新 自動 resume",
@@ -21199,6 +21235,7 @@
   "f2c2d92538d121a6": "失敗",
   "615d2fdc0a93bb24": "再開",
   "3289313a9cc92802": "完了",
+  "043c87d2d0d42ddf": [["count"], " chats"],
   "915c92ecde05b381": "保留中",
   "edb38fdc9f7c97fa": "未送信の下書き",
   "5d951bbad16901a1": "ピン留め済み",

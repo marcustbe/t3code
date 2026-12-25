@@ -74,6 +74,7 @@ import {
 import { type PendingApproval, type TimelineEntry } from "../../session-logic";
 import type { CodexArtifactTemplate } from "@t3tools/shared/codexArtifactTemplates";
 import { type ChatFileAttachment, type TurnDiffSummary } from "../../types";
+import { ChatChangesCard, latestChangedTurn } from "./ChatChangesCard";
 import {
   ArrowRightIcon,
   BotIcon,
@@ -300,6 +301,8 @@ interface MessagesTimelineProps {
   /** Off where another region already speaks the thread's status, like a subagent's bar. */
   announceTurnStatus?: boolean;
   onOpenToolDiff?: (target: ToolCallDiffTarget) => void;
+  /** Unset where there is no turn diff to open, so the chat's end shows no changes card. */
+  onOpenTurnDiff?: (runId: RunId, filePath?: string) => void;
   onOpenThread: (
     threadId: OrchestrationV2TurnItem["threadId"],
     environmentId?: EnvironmentId,
@@ -437,6 +440,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
   displayThreadKey,
   announceTurnStatus = true,
   onOpenToolDiff,
+  onOpenTurnDiff,
   onOpenThread,
   renderHtmlRender,
   turnItemSource,
@@ -636,6 +640,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
 
   const preferredToolCallVisibility = useClientSettings((settings) => settings.toolCallVisibility);
   const chatMinimapVisible = useClientSettings((settings) => settings.chatMinimapVisible);
+  const chatChangesCardVisible = useClientSettings((settings) => settings.chatChangesCardVisible);
   const screenReaderAnnouncements = useClientSettings(
     (settings) => settings.screenReaderAnnouncements,
   );
@@ -1705,6 +1710,10 @@ const ConversationTimeline = memo(function ConversationTimeline({
     gapRowsKey,
     gapLoading: gapSeamsByRow.size > 0 && historyLoading,
   };
+  const latestChanges =
+    !chatChangesCardVisible || onOpenTurnDiff === undefined || isWorking
+      ? null
+      : latestChangedTurn(turnDiffSummaries);
   const timelineListFooter = (
     <TimelineListFooter
       composerInset={anchoredEndSpace ? 0 : contentInsetEndAdjustment}
@@ -1712,6 +1721,18 @@ const ConversationTimeline = memo(function ConversationTimeline({
       status={footerStatus}
     >
       {gapControls(null)}
+      {latestChanges === null || onOpenTurnDiff === undefined ? null : (
+        <div className="messages-timeline-row-frame">
+          <div className="chat-content-lane overflow-x-clip pt-1 pb-3">
+            <ChatChangesCard
+              key={latestChanges.runId}
+              summary={latestChanges}
+              resolvedTheme={resolvedTheme}
+              onOpenTurnDiff={onOpenTurnDiff}
+            />
+          </div>
+        </div>
+      )}
       {footer}
       {unmatchedPendingApprovals.length > 0 ? (
         <TimelineRowCtx value={sharedState}>

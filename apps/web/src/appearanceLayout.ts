@@ -122,6 +122,4 @@ export function applyAppearanceLayout(root: HTMLElement, settings: ClientSetting
   style.setProperty("--sidebar-bottom-padding", `${settings.sidebarBottomPadding}px`);
   style.setProperty("--topbar-side-padding", `${settings.topBarSidePadding}px`);
   style.setProperty("--browser-side-padding", `${settings.browserSidePadding}px`);
-  style.setProperty("--browser-top-padding", `${settings.browserTopPadding}px`);
-  style.setProperty("--browser-bottom-padding", `${settings.browserBottomPadding}px`);
 }

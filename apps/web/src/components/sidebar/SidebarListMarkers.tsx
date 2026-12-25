@@ -3,6 +3,7 @@ import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { type CSSProperties, type ReactNode, useLayoutEffect } from "react";
 import { cn } from "~/lib/utils";
+import { useClientSettings } from "../../hooks/useSettings";
 import {
   animateSidebarLayoutChanges,
   sidebarMarkerId,
@@ -148,6 +149,7 @@ export function SidebarSectionHeader(props: {
   /** Working, while something runs: the label shimmers like a regenerating title. */
   shimmer?: boolean;
 }) {
+  const sectionHover = useClientSettings((settings) => settings.sidebarSectionHover);
   const shelf =
     props.marker === "waiting-header"
       ? "waiting"
@@ -170,6 +172,7 @@ export function SidebarSectionHeader(props: {
         onClick={props.toggle.onToggle}
         expanded={props.toggle.expanded}
         chevronAfterLabel
+        hoverBackground={sectionHover}
         shimmer={props.shimmer === true}
         tone={props.isDropTarget ? "accent" : props.dragging ? "emphasized" : "muted"}
         data-testid={`sidebar-${shelf}-shelf-toggle`}

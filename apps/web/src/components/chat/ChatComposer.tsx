@@ -1945,9 +1945,9 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   useLayoutEffect(() => {
     const box = promptEditorBoxRef.current;
     if (!box || promptWrapped) return;
-    // One line is 44px tall; anything taller has wrapped.
+    // One line is 38px tall; anything taller has wrapped.
     const measure = () => {
-      if (box.getBoundingClientRect().height > 48) setPromptMultiline(true);
+      if (box.getBoundingClientRect().height > 42) setPromptMultiline(true);
     };
     measure();
     return observeResize(box, measure);
@@ -4909,17 +4909,17 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                         importContextFragment={importContextFragmentStable}
                         skills={selectedProviderSkills}
                         className={cn(
-                          "my-0 min-h-11",
-                          // One line: a 24px line in the 44px box centres the text on + and send
+                          "my-0 min-h-9.5",
+                          // One line: a 24px line in the 38px box centres the text on + and send
                           // (leading-relaxed left it 1.5–2.5px high, more with Inter).
-                          promptMultiline ? "pt-3 pb-1" : "py-2.5 leading-6",
+                          promptMultiline ? "pt-3 pb-1" : "py-1.75 leading-6",
                           showMobilePendingAnswerActions && "max-sm:pb-12",
                         )}
                         placeholderClassName={cn(
                           // Quieter than other fields' placeholders, and a regular weight so the
                           // grey reads light rather than smudgy at the chat text's 450.
                           "truncate font-normal opacity-65",
-                          promptMultiline ? "pt-3 pb-1" : "py-2.5 leading-6",
+                          promptMultiline ? "pt-3 pb-1" : "py-1.75 leading-6",
                         )}
                         onChange={onPromptChangeStable}
                         onCommandKeyDown={onComposerCommandKeyStable}
@@ -5013,8 +5013,10 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                 </div>
                 <div
                   className={cn(
-                    "flex min-w-0 items-center ps-2 pb-2",
-                    promptMultiline ? "order-2 flex-1" : "order-1 shrink-0",
+                    "flex min-w-0 items-center",
+                    promptMultiline
+                      ? "order-2 flex-1 ps-2 pb-2"
+                      : "order-1 shrink-0 ps-1.25 pb-1.25",
                   )}
                 >
                   {composerAttachButton}
@@ -5026,7 +5028,9 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                     isComposerPrimaryActionsCompact ? "true" : "false"
                   }
                   className={cn(
-                    "relative order-3 flex shrink-0 items-center gap-2 pe-2 pb-2",
+                    "relative order-3 flex shrink-0 items-center gap-2",
+                    // The gap the pill's round end leaves under send is the gap beside it too.
+                    promptMultiline ? "pe-2 pb-2" : "pe-1.25 pb-1.25",
                     showMobilePendingAnswerActions && "hidden sm:flex",
                   )}
                 >

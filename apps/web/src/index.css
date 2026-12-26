@@ -196,7 +196,7 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   --spacing-icon-lg: 16px;
   --spacing-icon-tile: 20px;
   --spacing-status-dot: 6px;
-  /* A pill at one line (the 46px pill clamps 24px to a full half-round), soft corners once it grows. */
+  /* A pill at one line (the 40px pill clamps 24px to a full half-round), soft corners once it grows. */
   --radius-composer: 24px;
   /* Between regular and medium: message times under the actions (500 read too bold). */
   --font-weight-book: 450;

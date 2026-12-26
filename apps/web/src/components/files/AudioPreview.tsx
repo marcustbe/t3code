@@ -142,7 +142,7 @@ function togglePlayback(audio: HTMLAudioElement | null, onError: () => void) {
 }
 
 const AUDIO_BUBBLE_CLASS_NAME =
-  "flex w-full items-center gap-2.5 rounded-2xl bg-foreground/6 py-1.5 ps-1.5 pe-3";
+  "flex w-full items-center gap-2.5 rounded-full bg-foreground/6 py-1.5 ps-1.5 pe-4";
 
 /** A voice message: a round play button, the waveform under the name when there is one, the time. */
 function AudioTransport(props: {

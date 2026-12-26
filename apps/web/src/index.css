@@ -1335,64 +1335,89 @@ html[data-window-translucent]:has([data-slot="command-dialog-popup"]) body::befo
     outline: none;
   }
 
-  /* Audio card seek bar: the track fills to --audio-progress in the text colour. */
-  .audio-seek {
+  /* Audio and video seek line: fills to --media-progress in the text colour. The knob shows
+     while the line is hovered, dragged or focused; touch has no hover, so it always shows. */
+  .media-seek {
+    --media-seek-track: linear-gradient(
+      to right,
+      currentColor var(--media-progress),
+      color-mix(in srgb, currentColor 16%, transparent) var(--media-progress)
+    );
+    direction: ltr;
     display: block;
+    flex: 1 1 0%;
     width: 100%;
-    height: 12px;
+    min-width: 0;
+    height: 20px;
     appearance: none;
     background: transparent;
     color: var(--foreground);
     cursor: pointer;
   }
 
-  .audio-seek:disabled {
+  .media-seek:disabled {
     cursor: default;
   }
 
-  .audio-seek:focus-visible {
+  .media-seek:focus-visible {
     outline: none;
   }
 
-  .audio-seek::-webkit-slider-runnable-track {
-    height: 3px;
+  .media-seek::-webkit-slider-runnable-track {
+    height: 4px;
     border-radius: 9999px;
-    background: linear-gradient(
-      to right,
-      currentColor var(--audio-progress),
-      color-mix(in srgb, currentColor 25%, transparent) var(--audio-progress)
-    );
+    background: var(--media-seek-track);
   }
 
-  .audio-seek::-moz-range-track {
-    height: 3px;
+  .media-seek::-moz-range-track {
+    height: 4px;
     border-radius: 9999px;
-    background: linear-gradient(
-      to right,
-      currentColor var(--audio-progress),
-      color-mix(in srgb, currentColor 25%, transparent) var(--audio-progress)
-    );
+    background: var(--media-seek-track);
   }
 
-  .audio-seek::-webkit-slider-thumb {
+  .media-seek::-webkit-slider-thumb {
     appearance: none;
-    width: 10px;
-    height: 10px;
-    margin-top: -3.5px;
+    width: 12px;
+    height: 12px;
+    margin-top: -4px;
     border-radius: 9999px;
     background: currentColor;
+    opacity: 0;
   }
 
-  .audio-seek::-moz-range-thumb {
-    width: 10px;
-    height: 10px;
+  .media-seek::-moz-range-thumb {
+    width: 12px;
+    height: 12px;
     border: 0;
     border-radius: 9999px;
     background: currentColor;
+    opacity: 0;
   }
 
-  .audio-seek:focus-visible::-webkit-slider-thumb {
-    box-shadow: 0 0 0 2px color-mix(in srgb, currentColor 40%, transparent);
+  .media-seek:is(:hover, :active, :focus-visible):enabled::-webkit-slider-thumb {
+    opacity: 1;
+  }
+
+  .media-seek:is(:hover, :active, :focus-visible):enabled::-moz-range-thumb {
+    opacity: 1;
+  }
+
+  @media (pointer: coarse) {
+    .media-seek:enabled::-webkit-slider-thumb {
+      opacity: 1;
+    }
+
+    .media-seek:enabled::-moz-range-thumb {
+      opacity: 1;
+    }
+  }
+
+  .media-seek:focus-visible::-webkit-slider-thumb {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--contrast-ring) 60%, transparent);
+  }
+
+  .media-seek:focus-visible::-moz-range-thumb {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--contrast-ring) 60%, transparent);
   }
 
   .settings-slider:focus-visible::-webkit-slider-thumb {
@@ -1408,6 +1433,16 @@ html[data-window-translucent]:has([data-slot="command-dialog-popup"]) body::befo
   }
 
   @media (forced-colors: active) {
+    .media-seek {
+      appearance: auto;
+      accent-color: Highlight;
+    }
+
+    .media-seek::-webkit-slider-runnable-track,
+    .media-seek::-webkit-slider-thumb {
+      all: revert;
+    }
+
     .settings-slider {
       appearance: auto;
       accent-color: Highlight;

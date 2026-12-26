@@ -23,6 +23,7 @@ import { cancelDetachedImage } from "../media/cancelDetachedImage";
 import { MediaActions, type MediaActionSource } from "../media/MediaActions";
 import { MediaVideoPlayer } from "../media/MediaVideoPlayer";
 import type { ExpandedImagePreview } from "./ExpandedImagePreview";
+import { OptionPreviewContext } from "./optionPreview";
 import { markdownImageGallery, markdownImageItems } from "./markdownImageGallery";
 
 const CHAT_MARKDOWN_MEDIA_MAX_WIDTH_CLASS_NAME = "max-w-[min(100%,30rem)]";
@@ -356,6 +357,7 @@ export function ChatMarkdownVideo(props: {
   readonly actionsSource?: MediaActionSource | undefined;
   readonly onRetry?: (() => Promise<unknown>) | undefined;
 }) {
+  const optionPreview = use(OptionPreviewContext);
   return (
     <MediaVideoPlayer
       key={props.mediaIdentity ?? props.copyMarkdown ?? props.src}
@@ -368,7 +370,7 @@ export function ChatMarkdownVideo(props: {
       copyMarkdown={props.copyMarkdown}
       className={cn(
         CHAT_MARKDOWN_MEDIA_LAYOUT_CLASS_NAME,
-        CHAT_MARKDOWN_MEDIA_MAX_WIDTH_CLASS_NAME,
+        optionPreview ? "max-w-[min(100%,16rem)]" : CHAT_MARKDOWN_MEDIA_MAX_WIDTH_CLASS_NAME,
         "w-full",
       )}
       videoClassName={cn(

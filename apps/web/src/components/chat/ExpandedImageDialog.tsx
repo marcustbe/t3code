@@ -222,7 +222,13 @@ export const ExpandedImageDialog = memo(function ExpandedImageDialog({
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.defaultPrevented || isContextMenuOpen() || event.target instanceof HTMLVideoElement)
+    // The arrows seek while the video's line has focus.
+    if (
+      event.defaultPrevented ||
+      isContextMenuOpen() ||
+      event.target instanceof HTMLVideoElement ||
+      event.target instanceof HTMLInputElement
+    )
       return;
     if (!editing && zoomableImageRef.current?.pan(event.key)) {
       event.preventDefault();

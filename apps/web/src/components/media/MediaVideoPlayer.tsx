@@ -2,7 +2,7 @@ import { settlePromise } from "@t3tools/client-runtime/state/runtime";
 import { AsyncResult } from "effect/reactivity";
 import { PlayIcon, RotateCwIcon, TriangleAlertIcon } from "lucide-react";
 import { useGT } from "gt-react";
-import { useState, type CSSProperties } from "react";
+import { useRef, useState, type CSSProperties, type PointerEvent } from "react";
 
 import { observeIntersection } from "../../lib/observeIntersection";
 import { cn } from "../../lib/utils";
@@ -11,6 +11,9 @@ import { Button } from "../ui/button";
 import { OpenMediaLink } from "./OpenMediaLink";
 import { MediaActions, type MediaActionSource } from "./MediaActions";
 import { claimExclusivePlayback } from "./exclusivePlayback";
+import { enterVideoFullscreen, toggleVideo, VideoControls } from "./VideoControls";
+
+const CONTROLS_IDLE_MS = 2000;
 
 interface MediaVideoPlayerProps {
   readonly src: string | null;
@@ -28,6 +31,8 @@ interface MediaVideoPlayerProps {
   readonly style?: CSSProperties | undefined;
   readonly copyMarkdown?: string | undefined;
   readonly onRetry?: (() => Promise<unknown>) | undefined;
+  /** Set by a surface that shows its own failure. */
+  readonly onError?: (() => void) | undefined;
   readonly actionsSource?: MediaActionSource | undefined;
 }
 
@@ -47,6 +52,7 @@ export function MediaVideoPlayer({
   style,
   copyMarkdown,
   onRetry,
+  onError,
   actionsSource,
 }: MediaVideoPlayerProps) {
   const gt = useGT();
@@ -55,6 +61,9 @@ export function MediaVideoPlayer({
     revision: string | null;
   } | null>(null);
   const [playing, setPlaying] = useState(false);
+  const [idle, setIdle] = useState(true);
+  const idleTimer = useRef<number | undefined>(undefined);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const [retrying, setRetrying] = useState(false);
   const [loadAttempt, setLoadAttempt] = useState(0);
@@ -78,6 +87,11 @@ export function MediaVideoPlayer({
 
   // Retry and failure remount the element, so its listeners live and die with it.
   const attachVideo = (video: HTMLVideoElement) => {
+    videoRef.current = video;
+    const swapControls = () => {
+      video.controls = video.ownerDocument.fullscreenElement === video;
+    };
+    video.addEventListener("fullscreenchange", swapControls);
     const pauseWhenHidden = () => {
       // Native fullscreen can hide the inline page while this video is still visible.
       const fullscreen =
@@ -92,6 +106,8 @@ export function MediaVideoPlayer({
       document.removeEventListener("visibilitychange", pauseWhenHidden);
       document.removeEventListener("fullscreenchange", pauseWhenHidden);
       video.removeEventListener("webkitendfullscreen", pauseWhenHidden);
+      video.removeEventListener("fullscreenchange", swapControls);
+      videoRef.current = null;
       video.pause();
       // Pausing leaves the download open. React can reattach the ref in the same commit.
       queueMicrotask(() => {
@@ -102,6 +118,14 @@ export function MediaVideoPlayer({
       // A detached element's pause event never reaches onPause.
       setPlaying(false);
     };
+  };
+
+  // Playing hides the controls until the pointer moves over the video again.
+  const showControls = (event: PointerEvent) => {
+    window.clearTimeout(idleTimer.current);
+    if (event.type === "pointerleave") return setIdle(true);
+    setIdle(false);
+    idleTimer.current = window.setTimeout(() => setIdle(true), CONTROLS_IDLE_MS);
   };
 
   // On the wrapper, not the video: re-running the video's ref callback would pause playback.
@@ -138,6 +162,7 @@ export function MediaVideoPlayer({
       className={cn("relative inline-block align-middle", className)}
       style={style}
       data-markdown-copy={copyMarkdown}
+      {...(onOpen ? {} : { onPointerMove: showControls, onPointerLeave: showControls })}
     >
       {failed && !onOpen ? (
         <span
@@ -167,40 +192,59 @@ export function MediaVideoPlayer({
           </span>
         </span>
       ) : src !== null && !failed ? (
-        <video
-          key={loadAttempt}
-          ref={attachVideo}
-          src={src}
-          aria-label={label || gt`Video preview`}
-          aria-hidden={onOpen ? true : undefined}
-          autoPlay={onOpen ? false : autoPlay}
-          controls={!onOpen}
-          muted={onOpen ? true : undefined}
-          playsInline
-          preload={preload === "metadata" || preloaded ? "metadata" : "none"}
-          className={cn(
-            "aspect-video max-h-full w-full bg-black object-contain",
-            onOpen && "pointer-events-none",
-            videoClassName,
+        <>
+          <video
+            key={loadAttempt}
+            ref={attachVideo}
+            src={src}
+            aria-label={label || gt`Video preview`}
+            aria-hidden={onOpen ? true : undefined}
+            autoPlay={onOpen ? false : autoPlay}
+            muted={onOpen ? true : undefined}
+            playsInline
+            preload={preload === "metadata" || preloaded ? "metadata" : "none"}
+            className={cn(
+              "aspect-video max-h-full w-full bg-black object-contain",
+              onOpen && "pointer-events-none",
+              videoClassName,
+            )}
+            style={style}
+            onClick={(event) => {
+              // In fullscreen the browser's own controls handle the click.
+              if (!onOpen && !event.currentTarget.controls) toggleVideo(event.currentTarget);
+            }}
+            onDoubleClick={(event) => {
+              if (!onOpen && !event.currentTarget.controls)
+                enterVideoFullscreen(event.currentTarget);
+            }}
+            onLoadedMetadata={(event) => {
+              prepareVideoFirstFrame(event.currentTarget);
+              if (sourceRevision !== null) setPlaybackSource({ src, revision: sourceRevision });
+            }}
+            onPlay={(event) => {
+              claimExclusivePlayback(event.currentTarget);
+              setPlaying(true);
+              setPlaybackSource({ src, revision: sourceRevision });
+            }}
+            onPause={() => setPlaying(false)}
+            onEnded={() => setPlaying(false)}
+            onError={() => {
+              setPlaying(false);
+              setPlaybackSource(null);
+              if (latestSrc === null || src === latestSrc) setFailedSrc(src);
+              onError?.();
+            }}
+          />
+          {onOpen ? null : (
+            <VideoControls
+              key={`controls:${loadAttempt}`}
+              video={videoRef}
+              name={label || gt`Video preview`}
+              playing={playing}
+              hidden={playing && idle}
+            />
           )}
-          style={style}
-          onLoadedMetadata={(event) => {
-            prepareVideoFirstFrame(event.currentTarget);
-            if (sourceRevision !== null) setPlaybackSource({ src, revision: sourceRevision });
-          }}
-          onPlay={(event) => {
-            claimExclusivePlayback(event.currentTarget);
-            setPlaying(true);
-            setPlaybackSource({ src, revision: sourceRevision });
-          }}
-          onPause={() => setPlaying(false)}
-          onEnded={() => setPlaying(false)}
-          onError={() => {
-            setPlaying(false);
-            setPlaybackSource(null);
-            if (latestSrc === null || src === latestSrc) setFailedSrc(src);
-          }}
-        />
+        </>
       ) : (
         <span
           role="status"
@@ -216,8 +260,8 @@ export function MediaVideoPlayer({
           onClick={onOpen}
           className="absolute inset-0 flex cursor-pointer items-center justify-center rounded-lg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
         >
-          <span className="flex size-8 items-center justify-center rounded-full bg-black/50 text-white">
-            <PlayIcon aria-hidden className="size-4 fill-current" />
+          <span className="surface-glass flex size-8 items-center justify-center rounded-full text-foreground shadow-(--hairline-edge-shadow)">
+            <PlayIcon aria-hidden className="size-3.5 fill-current" />
           </span>
         </button>
       ) : null}

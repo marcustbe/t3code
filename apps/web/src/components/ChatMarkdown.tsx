@@ -74,6 +74,7 @@ import {
 import { mediaUrlReference } from "@t3tools/client-runtime/media-reference";
 import { mediaKindFromPath, mediaMimeTypeFromExtension } from "@t3tools/shared/mediaPreview";
 import { InlineAudioPreview } from "./files/InlineAudioPreview";
+import { OptionPreviewContext } from "./chat/optionPreview";
 import { HostImageUrlContext } from "./chat/hostImageUrl";
 import * as Cause from "effect/Cause";
 import * as Option from "effect/Option";
@@ -1834,6 +1835,7 @@ const CHAT_MARKDOWN_COMPONENTS = {
       resolvedTheme,
     } = use(ChatMarkdownRendererContext);
     const insideLink = use(MarkdownLinkContext);
+    const optionPreview = use(OptionPreviewContext);
     const imageExpand = insideLink ? undefined : expandMedia;
     const contextReference = typeof src === "string" ? parseComposerContextHref(src) : null;
     if (contextReference) {
@@ -1857,17 +1859,16 @@ const CHAT_MARKDOWN_COMPONENTS = {
     const mediaKind = mediaKindFromPath(classifiedSrc);
     if (mediaKind === "audio") {
       const filePath = imageSource._tag === "WorkspaceFile" ? imageSource.path : null;
-      const name =
-        (filePath ?? classifiedSrc.split(/[?#]/, 1)[0] ?? "").split(/[\\/]/).at(-1) ||
-        altText ||
-        "Audio";
+      const fileName = (filePath ?? classifiedSrc.split(/[?#]/, 1)[0] ?? "").split(/[\\/]/).at(-1);
+      const name = (optionPreview && altText) || fileName || altText || "Audio";
       if (imageSource._tag !== "Direct" && !(filePath && threadRef)) {
         return <ChatMarkdownImageFallback alt={altText} copyMarkdown={copyMarkdown} kind="audio" />;
       }
       return (
         <InlineAudioPreview
           key={classifiedSrc}
-          variant="card"
+          variant={optionPreview ? "row" : "card"}
+          showName={optionPreview?.nameClips ?? true}
           name={name}
           copyMarkdown={copyMarkdown}
           {...(filePath && threadRef

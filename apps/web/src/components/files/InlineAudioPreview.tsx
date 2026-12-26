@@ -14,7 +14,8 @@ export function InlineAudioPreview(props: {
   readonly src?: string;
   readonly copyMarkdown?: string;
   readonly onOpen?: () => void;
-  readonly variant?: "chip" | "bubble" | "card";
+  readonly variant?: "chip" | "bubble" | "card" | "row";
+  readonly showName?: boolean;
   readonly workspaceMutationId?: string | null | undefined;
 }) {
   const container = useRef<HTMLSpanElement>(null);
@@ -66,11 +67,18 @@ export function InlineAudioPreview(props: {
       ref={container}
       data-markdown-copy={props.copyMarkdown}
       // Stacked cards get their spacing here, not from the line break between embeds.
-      className={props.variant === "card" ? "my-1.5 block [&+br]:hidden" : undefined}
+      className={
+        props.variant === "card"
+          ? "my-1.5 block [&+br]:hidden"
+          : props.variant === "row"
+            ? "block [&+br]:hidden"
+            : undefined
+      }
     >
       <AudioPreview
         compact
         variant={props.variant ?? "chip"}
+        showName={props.showName}
         name={props.name}
         src={src ?? ""}
         revision={

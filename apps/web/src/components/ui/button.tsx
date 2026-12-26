@@ -24,6 +24,7 @@ const buttonVariants = cva(
           "icon-xl",
           "icon-xs",
           "icon-xs-pill",
+          "icon-xs-round",
         ],
         className:
           "data-pressed:bg-sidebar-row-selected [:hover,[data-pressed]]:bg-sidebar-row-selected",
@@ -55,6 +56,9 @@ const buttonVariants = cva(
           "size-7 sm:size-6 rounded-md before:rounded-[calc(var(--radius-md)-1px)] active:scale-100! not-in-data-[slot=input-group]:[&_svg:not([class*='size-'])]:size-4 sm:not-in-data-[slot=input-group]:[&_svg:not([class*='size-'])]:size-3.5",
         "icon-xs-pill":
           "size-6 rounded-full before:rounded-full sm:size-5 [&_svg:not([class*='size-'])]:size-4 sm:[&_svg:not([class*='size-'])]:size-3.5 active:scale-100!",
+        // icon-xs as a circle, for the ends of a pill-shaped bar.
+        "icon-xs-round":
+          "size-7 rounded-full before:rounded-full sm:size-6 [&_svg:not([class*='size-'])]:size-4 sm:[&_svg:not([class*='size-'])]:size-3.5 active:scale-100!",
         lg: "h-10 px-[calc(--spacing(3.5)-1px)] sm:h-9",
         micro:
           "h-5 gap-1.5 rounded-sm px-[calc(--spacing(1.5)-1px)] text-xs before:rounded-[calc(var(--radius-sm)-1px)] sm:text-xs [&_svg:not([class*='size-'])]:size-3 sm:[&_svg:not([class*='size-'])]:size-3",

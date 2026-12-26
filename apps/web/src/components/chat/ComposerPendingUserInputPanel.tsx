@@ -25,6 +25,7 @@ import { useOwnerWindow } from "~/lib/ownerWindow";
 import { isInSideChatPane } from "~/lib/sideChatPane";
 import { ComposerBanner } from "./ComposerBanner";
 import ChatMarkdown from "../ChatMarkdown";
+import { OptionPreviewContext, optionPreviewMedia } from "./optionPreview";
 
 interface PendingUserInputPanelProps {
   pendingUserInputs: PendingUserInput[];
@@ -194,7 +195,9 @@ const ComposerPendingUserInputCard = memo(function ComposerPendingUserInputCard(
         digit = answerBoxShortcutDigit(event);
       } else {
         if (event.metaKey || event.ctrlKey || event.altKey) return;
-        if (isEditableFocused(target)) return;
+        // A seek line is an input too, but digits mean nothing to it.
+        const seeking = target instanceof HTMLInputElement && target.type === "range";
+        if (!seeking && isEditableFocused(target)) return;
         if (
           target instanceof HTMLElement &&
           target.closest(
@@ -363,13 +366,15 @@ const ComposerPendingUserInputCard = memo(function ComposerPendingUserInputCard(
                     {content}
                   </button>
                   {option.preview ? (
-                    <ChatMarkdown
-                      text={option.preview}
-                      cwd={cwd}
-                      threadRef={threadRef}
-                      lineBreaks
-                      className="ps-9 pe-2 pb-1.5 text-xs text-foreground/70 sm:ps-8"
-                    />
+                    <OptionPreviewContext value={optionPreviewMedia(option.preview)}>
+                      <ChatMarkdown
+                        text={option.preview}
+                        cwd={cwd}
+                        threadRef={threadRef}
+                        lineBreaks
+                        className="ps-9 pe-2 pb-1.5 text-xs text-foreground/70 sm:ps-8"
+                      />
+                    </OptionPreviewContext>
                   ) : null}
                 </div>
               );

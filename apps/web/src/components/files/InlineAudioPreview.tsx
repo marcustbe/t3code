@@ -14,7 +14,7 @@ export function InlineAudioPreview(props: {
   readonly src?: string;
   readonly copyMarkdown?: string;
   readonly onOpen?: () => void;
-  readonly variant?: "chip" | "bubble" | "card" | "row";
+  readonly variant?: "chip" | "bubble" | "card";
   readonly showName?: boolean;
   readonly workspaceMutationId?: string | null | undefined;
 }) {
@@ -69,10 +69,11 @@ export function InlineAudioPreview(props: {
       // Stacked cards get their spacing here, not from the line break between embeds.
       className={
         props.variant === "card"
-          ? "my-1.5 block [&+br]:hidden"
-          : props.variant === "row"
-            ? "block [&+br]:hidden"
-            : undefined
+          ? props.showName === false
+            ? // Under a question's option: close to its label and as wide as its shortcut.
+              "-me-2 mb-0.5 block [&+br]:hidden"
+            : "my-1.5 block [&+br]:hidden"
+          : undefined
       }
     >
       <AudioPreview

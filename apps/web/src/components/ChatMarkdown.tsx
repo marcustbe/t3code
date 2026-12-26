@@ -1867,7 +1867,7 @@ const CHAT_MARKDOWN_COMPONENTS = {
       return (
         <InlineAudioPreview
           key={classifiedSrc}
-          variant={optionPreview ? "row" : "card"}
+          variant="card"
           showName={optionPreview?.nameClips ?? true}
           name={name}
           copyMarkdown={copyMarkdown}

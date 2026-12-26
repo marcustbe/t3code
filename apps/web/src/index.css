@@ -1335,89 +1335,118 @@ html[data-window-translucent]:has([data-slot="command-dialog-popup"]) body::befo
     outline: none;
   }
 
-  /* Audio and video seek line: fills to --media-progress in the text colour. The knob shows
-     while the line is hovered, dragged or focused; touch has no hover, so it always shows. */
+  /* Seeking in audio and video: a clear range input over whatever draws the progress. */
   .media-seek {
-    --media-seek-track: linear-gradient(
-      to right,
-      currentColor var(--media-progress),
-      color-mix(in srgb, currentColor 16%, transparent) var(--media-progress)
-    );
-    direction: ltr;
+    position: relative;
     display: block;
-    flex: 1 1 0%;
-    width: 100%;
     min-width: 0;
-    height: 20px;
+    direction: ltr;
+  }
+
+  .media-seek > input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    border-radius: 4px;
     appearance: none;
     background: transparent;
-    color: var(--foreground);
+    color: inherit;
     cursor: pointer;
   }
 
-  .media-seek:disabled {
+  .media-seek > input:disabled {
     cursor: default;
   }
 
-  .media-seek:focus-visible {
-    outline: none;
+  .media-seek > input:focus-visible {
+    outline: 2px solid var(--contrast-ring);
+    outline-offset: 2px;
   }
 
-  .media-seek::-webkit-slider-runnable-track {
-    height: 4px;
-    border-radius: 9999px;
-    background: var(--media-seek-track);
+  .media-seek > input::-webkit-slider-runnable-track {
+    height: 100%;
   }
 
-  .media-seek::-moz-range-track {
-    height: 4px;
-    border-radius: 9999px;
-    background: var(--media-seek-track);
+  .media-seek > input::-moz-range-track {
+    height: 100%;
   }
 
-  .media-seek::-webkit-slider-thumb {
+  .media-seek > input::-webkit-slider-thumb {
     appearance: none;
-    width: 12px;
-    height: 12px;
-    margin-top: -4px;
-    border-radius: 9999px;
-    background: currentColor;
+    width: 2px;
+    height: 100%;
     opacity: 0;
   }
 
-  .media-seek::-moz-range-thumb {
-    width: 12px;
-    height: 12px;
+  .media-seek > input::-moz-range-thumb {
+    width: 2px;
+    height: 100%;
     border: 0;
-    border-radius: 9999px;
-    background: currentColor;
     opacity: 0;
   }
 
-  .media-seek:is(:hover, :active, :focus-visible):enabled::-webkit-slider-thumb {
-    opacity: 1;
+  /* Some touch browsers only seek by dragging the thumb, so it gets a finger's width. */
+  @media (pointer: coarse) {
+    .media-seek > input::-webkit-slider-thumb {
+      width: 24px;
+    }
+
+    .media-seek > input::-moz-range-thumb {
+      width: 24px;
+    }
   }
 
-  .media-seek:is(:hover, :active, :focus-visible):enabled::-moz-range-thumb {
-    opacity: 1;
+  .media-wave {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    fill: color-mix(in srgb, currentColor 24%, transparent);
+  }
+
+  .media-wave-played {
+    fill: currentColor;
+    clip-path: inset(0 calc(100% - var(--media-progress)) 0 0);
+  }
+
+  .media-seek:hover:has(> input:enabled) > .media-wave:not(.media-wave-played) {
+    fill: color-mix(in srgb, currentColor 36%, transparent);
+  }
+
+  /* The progress along a video's bottom edge: a hairline to look at, a taller strip to grab. */
+  .media-seek-edge {
+    position: absolute;
+    inset: auto 0 0;
+    height: 14px;
+    color: white;
+  }
+
+  .media-seek-edge::before {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 3px;
+    background:
+      linear-gradient(currentColor, currentColor) 0 0 / var(--media-progress) 100% no-repeat,
+      rgb(255 255 255 / 35%);
+    transition: height 120ms ease-out;
+  }
+
+  .media-seek-edge:is(:hover, :active, :focus-within)::before {
+    height: 6px;
+  }
+
+  .media-seek-edge > input:focus-visible {
+    outline-color: white;
+    outline-offset: -2px;
   }
 
   @media (pointer: coarse) {
-    .media-seek:enabled::-webkit-slider-thumb {
-      opacity: 1;
+    .media-seek-edge {
+      height: 24px;
     }
-
-    .media-seek:enabled::-moz-range-thumb {
-      opacity: 1;
-    }
-  }
-
-  .media-seek:focus-visible::-webkit-slider-thumb {
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--contrast-ring) 60%, transparent);
-  }
-
-  .media-seek:focus-visible::-moz-range-thumb {
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--contrast-ring) 60%, transparent);
   }
 
   .settings-slider:focus-visible::-webkit-slider-thumb {
@@ -1433,14 +1462,12 @@ html[data-window-translucent]:has([data-slot="command-dialog-popup"]) body::befo
   }
 
   @media (forced-colors: active) {
-    .media-seek {
-      appearance: auto;
-      accent-color: Highlight;
+    .media-wave-played {
+      fill: Highlight;
     }
 
-    .media-seek::-webkit-slider-runnable-track,
-    .media-seek::-webkit-slider-thumb {
-      all: revert;
+    .media-seek-edge {
+      forced-color-adjust: none;
     }
 
     .settings-slider {

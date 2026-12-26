@@ -6,7 +6,7 @@ import { observeResize } from "../../lib/observeResize";
 import { cn } from "../../lib/utils";
 import { Button } from "../ui/button";
 import { Spinner } from "../ui/spinner";
-import { MediaSeekBar, mediaTime } from "./MediaSeekBar";
+import { MediaSeekBar } from "./MediaSeekBar";
 
 type FullscreenVideo = HTMLVideoElement & { webkitEnterFullscreen?: () => void };
 
@@ -38,22 +38,27 @@ function coverVideo(cover: HTMLSpanElement, video: HTMLVideoElement) {
     cover.style.top = `${video.offsetTop}px`;
     cover.style.width = `${video.offsetWidth}px`;
     cover.style.height = `${video.offsetHeight}px`;
+    cover.style.borderRadius = getComputedStyle(video).borderRadius;
   };
   place();
   return observeResize(cover.parentElement ? [video, cover.parentElement] : video, place);
 }
 
-/** Ghost's own controls over an inline video. Fullscreen keeps the browser's. */
+/**
+ * Play in the middle, sound in the corner and the progress along the bottom edge, so the picture
+ * stays clear. Fullscreen keeps the browser's controls.
+ */
 export function VideoControls({
   video,
   name,
   playing,
-  hidden,
+  idle,
 }: {
   readonly video: RefObject<HTMLVideoElement | null>;
   readonly name: string;
   readonly playing: boolean;
-  readonly hidden: boolean;
+  /** The pointer is away, or has rested on the video for a while. */
+  readonly idle: boolean;
 }) {
   const gt = useGT();
   const [duration, setDuration] = useState(0);
@@ -86,23 +91,23 @@ export function VideoControls({
     };
   };
 
+  const buttonsClassName = cn(
+    "pointer-events-auto absolute flex gap-1.5 transition-opacity duration-150 focus-within:opacity-100 motion-reduce:transition-none",
+    playing && idle && !waiting && "pointer-events-none opacity-0",
+  );
+
   return (
     <span
       ref={attach}
-      className="@container pointer-events-none absolute flex items-end p-2"
+      role="group"
+      aria-label={gt`Video controls`}
+      className="pointer-events-none absolute overflow-hidden"
       data-thread-find-ignore
     >
-      <span
-        role="group"
-        aria-label={gt`Video controls`}
-        className={cn(
-          "surface-glass pointer-events-auto flex h-8 w-full min-w-0 items-center gap-1.5 rounded-full px-1 text-foreground shadow-(--hairline-edge-shadow) transition-opacity duration-150 focus-within:opacity-100 motion-reduce:transition-none",
-          hidden && "pointer-events-none opacity-0",
-        )}
-      >
+      <span className={cn(buttonsClassName, "top-1/2 left-1/2 -translate-1/2")}>
         <Button
-          variant="ghost"
-          size="icon-xs-round"
+          variant="media-close"
+          size="icon-media"
           aria-label={playing ? gt`Pause ${{ name }}` : gt`Play ${{ name }}`}
           onClick={() => toggleVideo(video.current)}
         >
@@ -111,43 +116,49 @@ export function VideoControls({
           ) : playing ? (
             <PauseIcon aria-hidden className="fill-current" />
           ) : (
-            <PlayIcon aria-hidden className="fill-current" />
+            <PlayIcon aria-hidden className="translate-x-px fill-current" />
           )}
         </Button>
-        <MediaSeekBar
-          media={video}
-          name={name}
-          duration={duration}
-          elapsed={elapsed}
-          playing={playing}
-          disabled={false}
-          onSeek={setElapsed}
-        />
+      </span>
+      <span className={cn(buttonsClassName, "end-2.5 bottom-4")}>
         <span
-          dir="ltr"
-          className="min-w-8 shrink-0 text-end text-xs text-muted-foreground tabular-nums @max-[11rem]:hidden"
+          className={cn(
+            "transition-opacity duration-150 focus-within:opacity-100 motion-reduce:transition-none pointer-coarse:opacity-100",
+            idle && "opacity-0",
+          )}
         >
-          {mediaTime(elapsed > 0 || playing ? elapsed : duration)}
-        </span>
-        <span className="flex shrink-0 items-center">
           <Button
-            variant="ghost"
-            size="icon-xs-round"
-            aria-label={muted ? gt`Unmute ${{ name }}` : gt`Mute ${{ name }}`}
-            onClick={() => setVideoMuted(video.current, !muted)}
-          >
-            {muted ? <VolumeXIcon aria-hidden /> : <Volume2Icon aria-hidden />}
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon-xs-round"
+            variant="media-close"
+            size="icon-sm-pill"
             aria-label={gt`Show ${{ name }} in full screen`}
             onClick={() => enterVideoFullscreen(video.current)}
           >
-            <MaximizeIcon aria-hidden />
+            <MaximizeIcon aria-hidden className="size-3.5" />
           </Button>
         </span>
+        <Button
+          variant="media-close"
+          size="icon-sm-pill"
+          aria-label={muted ? gt`Unmute ${{ name }}` : gt`Mute ${{ name }}`}
+          onClick={() => setVideoMuted(video.current, !muted)}
+        >
+          {muted ? (
+            <VolumeXIcon aria-hidden className="size-3.5" />
+          ) : (
+            <Volume2Icon aria-hidden className="size-3.5" />
+          )}
+        </Button>
       </span>
+      <MediaSeekBar
+        media={video}
+        name={name}
+        duration={duration}
+        elapsed={elapsed}
+        playing={playing}
+        disabled={false}
+        className="media-seek-edge pointer-events-auto"
+        onSeek={setElapsed}
+      />
     </span>
   );
 }

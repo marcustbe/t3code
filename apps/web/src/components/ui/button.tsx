@@ -24,7 +24,6 @@ const buttonVariants = cva(
           "icon-xl",
           "icon-xs",
           "icon-xs-pill",
-          "icon-xs-round",
         ],
         className:
           "data-pressed:bg-sidebar-row-selected [:hover,[data-pressed]]:bg-sidebar-row-selected",
@@ -50,15 +49,15 @@ const buttonVariants = cva(
         // 4px corners, concentric inside the composer (its attach button).
         "icon-sm-composer": "size-8 rounded-md before:rounded-md sm:size-7 active:scale-100!",
         "icon-sm-pill": "size-8 rounded-full before:rounded-full sm:size-7 active:scale-100!",
+        // The play button in the middle of a video.
+        "icon-media":
+          "size-12 rounded-full before:rounded-full [&_svg:not([class*='size-'])]:size-5 active:scale-100!",
         "icon-xl":
           "size-11 sm:size-10 [&_svg:not([class*='size-'])]:size-5 sm:[&_svg:not([class*='size-'])]:size-4.5 active:scale-100!",
         "icon-xs":
           "size-7 sm:size-6 rounded-md before:rounded-[calc(var(--radius-md)-1px)] active:scale-100! not-in-data-[slot=input-group]:[&_svg:not([class*='size-'])]:size-4 sm:not-in-data-[slot=input-group]:[&_svg:not([class*='size-'])]:size-3.5",
         "icon-xs-pill":
           "size-6 rounded-full before:rounded-full sm:size-5 [&_svg:not([class*='size-'])]:size-4 sm:[&_svg:not([class*='size-'])]:size-3.5 active:scale-100!",
-        // icon-xs as a circle, for the ends of a pill-shaped bar.
-        "icon-xs-round":
-          "size-7 rounded-full before:rounded-full sm:size-6 [&_svg:not([class*='size-'])]:size-4 sm:[&_svg:not([class*='size-'])]:size-3.5 active:scale-100!",
         lg: "h-10 px-[calc(--spacing(3.5)-1px)] sm:h-9",
         micro:
           "h-5 gap-1.5 rounded-sm px-[calc(--spacing(1.5)-1px)] text-xs before:rounded-[calc(var(--radius-sm)-1px)] sm:text-xs [&_svg:not([class*='size-'])]:size-3 sm:[&_svg:not([class*='size-'])]:size-3",
@@ -77,6 +76,9 @@ const buttonVariants = cva(
           "h-6 gap-1 rounded-full px-[calc(--spacing(2)-1px)] text-sm before:rounded-full sm:h-5 sm:text-xs [&_svg:not([class*='size-'])]:size-4 sm:[&_svg:not([class*='size-'])]:size-3.5",
       },
       variant: {
+        // The page's own text and background swapped: a neutral button that still stands out.
+        contrast:
+          "[--control-icon-color:currentColor] border-transparent bg-foreground text-background [:hover,[data-pressed]]:bg-foreground/85",
         default:
           "not-disabled:inset-shadow-[0_1px_--theme(--color-white/16%)] border-primary bg-primary text-primary-foreground shadow-primary/24 shadow-xs [:active,[data-pressed]]:inset-shadow-[0_1px_--theme(--color-black/8%)] [:disabled,:active,[data-pressed]]:shadow-none [:hover,[data-pressed]]:bg-primary/90",
         destructive:

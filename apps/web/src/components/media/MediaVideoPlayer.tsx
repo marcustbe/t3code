@@ -120,7 +120,7 @@ export function MediaVideoPlayer({
     };
   };
 
-  // Playing hides the controls until the pointer moves over the video again.
+  // Playing hides the buttons until the pointer moves over the video again.
   const showControls = (event: PointerEvent) => {
     window.clearTimeout(idleTimer.current);
     if (event.type === "pointerleave") return setIdle(true);
@@ -241,7 +241,7 @@ export function MediaVideoPlayer({
               video={videoRef}
               name={label || gt`Video preview`}
               playing={playing}
-              hidden={playing && idle}
+              idle={idle}
             />
           )}
         </>
@@ -260,7 +260,7 @@ export function MediaVideoPlayer({
           onClick={onOpen}
           className="absolute inset-0 flex cursor-pointer items-center justify-center rounded-lg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
         >
-          <span className="surface-glass flex size-8 items-center justify-center rounded-full text-foreground shadow-(--hairline-edge-shadow)">
+          <span className="flex size-8 items-center justify-center rounded-full bg-black/65 text-white shadow-sm ring-1 ring-white/20">
             <PlayIcon aria-hidden className="size-3.5 fill-current" />
           </span>
         </button>

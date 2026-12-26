@@ -7,7 +7,8 @@ import { useStableCallback } from "~/hooks/useStableCallback";
 import { cn } from "~/lib/utils";
 import { ContextChip, ContextChipAction, ContextChipLabel } from "../ContextChip";
 import { claimExclusivePlayback } from "../media/exclusivePlayback";
-import { MediaSeekBar, mediaTime } from "../media/MediaSeekBar";
+import { useAudioPeaks } from "../media/audioPeaks";
+import { MediaSeekBar, MediaWave, mediaTime } from "../media/MediaSeekBar";
 import { middleTruncateAttachmentName } from "../composerInlineChip";
 import { Button } from "../ui/button";
 import { Spinner } from "../ui/spinner";
@@ -35,8 +36,8 @@ type AudioPreviewProps = {
   readonly revision?: string | null;
   readonly onError?: () => void;
   readonly compact?: boolean;
-  /** `row` is a bare line for a place that already names the clip, such as a question's option. */
-  readonly variant?: "chip" | "bubble" | "card" | "row";
+  readonly variant?: "chip" | "bubble" | "card";
+  /** Off where the place already names the clip, such as a question's option. */
   readonly showName?: boolean | undefined;
   readonly failed?: boolean;
   readonly onOpen?: (() => void) | undefined;
@@ -73,6 +74,7 @@ function StandardAudioPreview(props: AudioPreviewProps) {
     setLoadedSource(revision === null ? null : { src: props.src, revision });
   }
   const src = loadedSource?.src ?? props.src;
+  const peaks = useAudioPeaks(loadedSource?.revision ?? revision ?? src, src, duration);
   const fail = () => {
     setPlaying(false);
     setLoadedSource(null);
@@ -80,11 +82,11 @@ function StandardAudioPreview(props: AudioPreviewProps) {
   };
   return (
     <div className="flex min-h-0 flex-1 items-center justify-center p-6">
-      <div className="flex w-full max-w-xl items-center gap-2 rounded-xl bg-foreground/5 py-1.5 ps-1.5 pe-3">
+      <div className={cn(AUDIO_BUBBLE_CLASS_NAME, "max-w-xl")}>
         <AudioTransport
           audio={audio}
           name={props.name}
-          size="icon-sm"
+          peaks={peaks}
           actionLabel={
             playing ? gt`Pause ${{ name: props.name }}` : gt`Play ${{ name: props.name }}`
           }
@@ -139,11 +141,14 @@ function togglePlayback(audio: HTMLAudioElement | null, onError: () => void) {
     });
 }
 
-/** Play, the name when there is one, the seek line and the time, all on one line. */
+const AUDIO_BUBBLE_CLASS_NAME =
+  "flex w-full items-center gap-2.5 rounded-2xl bg-foreground/6 py-1.5 ps-1.5 pe-3";
+
+/** A voice message: a round play button, the waveform under the name when there is one, the time. */
 function AudioTransport(props: {
   readonly audio: { readonly current: HTMLAudioElement | null };
   readonly name: string;
-  readonly size: "icon-xs" | "icon-sm";
+  readonly peaks: readonly number[] | null;
   readonly actionLabel: string;
   readonly icon: ReactNode;
   readonly label?: ReactNode;
@@ -157,29 +162,34 @@ function AudioTransport(props: {
   readonly onSeek: (seconds: number) => void;
 }) {
   const { duration, elapsed, playing } = props;
-  // One time at a time, so the line keeps its length: the total at rest, then the position.
+  // One time at a time, so the waveform keeps its length: the total at rest, then the position.
   const time = mediaTime(elapsed > 0 || playing ? elapsed : duration);
   return (
     <>
       <Button
-        variant="ghost"
-        size={props.size}
+        variant="contrast"
+        size="icon-sm-pill"
         aria-label={props.actionLabel}
         disabled={props.disabled}
         onClick={props.onToggle}
       >
         {props.icon}
       </Button>
-      {props.label}
-      <MediaSeekBar
-        media={props.audio}
-        name={props.name}
-        duration={duration}
-        elapsed={elapsed}
-        playing={playing}
-        disabled={props.disabled || props.seekDisabled === true}
-        onSeek={props.onSeek}
-      />
+      <span className="flex min-w-0 flex-1 flex-col gap-1">
+        {props.label}
+        <MediaSeekBar
+          media={props.audio}
+          name={props.name}
+          duration={duration}
+          elapsed={elapsed}
+          playing={playing}
+          disabled={props.disabled || props.seekDisabled === true}
+          className={props.label ? "h-4.5" : "h-5.5"}
+          onSeek={props.onSeek}
+        >
+          <MediaWave peaks={props.peaks} />
+        </MediaSeekBar>
+      </span>
       <span
         dir="ltr"
         className="min-w-8 shrink-0 text-end text-xs text-muted-foreground tabular-nums"
@@ -209,6 +219,11 @@ function AudioChip(props: AudioPreviewProps) {
         audio.current = null;
       };
   });
+  const peaks = useAudioPeaks(
+    props.revision ?? src,
+    props.variant === "card" && !props.failed ? src : "",
+    duration,
+  );
   const loading = !props.failed && !ready;
   const open = props.onOpen ?? (props.failed ? props.onRetry : undefined);
   const actionLabel = props.failed
@@ -282,72 +297,61 @@ function AudioChip(props: AudioPreviewProps) {
       />
     ) : null;
 
-  if (props.variant === "card" || props.variant === "row") {
-    const card = props.variant === "card";
-    const nameClassName = cn("max-w-[60%] shrink-0 truncate text-foreground", card && "text-sm");
-    const transport = (
-      <AudioTransport
-        audio={audio}
-        name={props.name}
-        size={card ? "icon-sm" : "icon-xs"}
-        actionLabel={actionLabel}
-        icon={
-          loading && props.src ? (
-            <Spinner aria-hidden />
-          ) : (
-            <Icon aria-hidden className={cn(!props.failed && !loading && "fill-current")} />
-          )
-        }
-        label={
-          !card && !props.showName ? null : open ? (
-            <button
-              type="button"
-              className={cn(
-                nameClassName,
-                "cursor-pointer rounded-sm text-start focus-visible:outline-2 focus-visible:outline-foreground",
-              )}
-              onClick={open}
-              aria-label={
-                props.failed && !props.onOpen
-                  ? gt`Retry ${{ name: props.name }}`
-                  : gt`Preview ${{ name: props.name }}`
-              }
-            >
-              {props.name}
-            </button>
-          ) : (
-            <span className={nameClassName}>{props.name}</span>
-          )
-        }
-        status={props.failed ? timeLabel : loading ? "" : undefined}
-        playing={playing}
-        duration={duration}
-        elapsed={elapsed}
-        disabled={loading}
-        seekDisabled={props.failed === true}
-        onToggle={toggle}
-        onSeek={setElapsed}
-      />
+  if (props.variant === "card") {
+    const named = props.showName !== false;
+    const nameClassName = "truncate text-start text-xs font-medium text-foreground";
+    const bubbleClassName = cn(AUDIO_BUBBLE_CLASS_NAME, "max-w-[min(100%,30rem)]");
+    const content = (
+      <>
+        <AudioTransport
+          audio={audio}
+          name={props.name}
+          peaks={peaks}
+          actionLabel={actionLabel}
+          icon={
+            loading && props.src ? (
+              <Spinner aria-hidden />
+            ) : (
+              <Icon aria-hidden className={cn(!props.failed && !loading && "fill-current")} />
+            )
+          }
+          label={
+            !named ? null : open ? (
+              <button
+                type="button"
+                className={cn(
+                  nameClassName,
+                  "max-w-full cursor-pointer self-start rounded-sm focus-visible:outline-2 focus-visible:outline-foreground",
+                )}
+                onClick={open}
+                aria-label={
+                  props.failed && !props.onOpen
+                    ? gt`Retry ${{ name: props.name }}`
+                    : gt`Preview ${{ name: props.name }}`
+                }
+              >
+                {props.name}
+              </button>
+            ) : (
+              <span className={nameClassName}>{props.name}</span>
+            )
+          }
+          status={props.failed ? timeLabel : loading ? "" : undefined}
+          playing={playing}
+          duration={duration}
+          elapsed={elapsed}
+          disabled={loading}
+          seekDisabled={props.failed === true}
+          onToggle={toggle}
+          onSeek={setElapsed}
+        />
+        {audioElement}
+      </>
     );
-    if (!card) {
-      return (
-        // The play glyph lines up with the option's label, and the time with its shortcut.
-        <span className="-ms-1.25 -me-2 flex items-center gap-1.5">
-          {transport}
-          {audioElement}
-        </span>
-      );
-    }
+    if (!named) return <span className={bubbleClassName}>{content}</span>;
     return (
       <Tooltip>
-        <TooltipTrigger
-          render={
-            <span className="flex w-full max-w-[min(100%,30rem)] items-center gap-2 rounded-xl bg-foreground/5 py-1.5 ps-1.5 pe-3" />
-          }
-        >
-          {transport}
-          {audioElement}
-        </TooltipTrigger>
+        <TooltipTrigger render={<span className={bubbleClassName} />}>{content}</TooltipTrigger>
         <TooltipPopup side="top">
           {props.failed ? gt`Audio unavailable. Open the file or retry playback.` : props.name}
         </TooltipPopup>
